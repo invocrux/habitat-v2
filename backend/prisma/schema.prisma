@@ -8,24 +8,32 @@ datasource db {
 enum EstadoUsuario {
   ACTIVO
   INACTIVO
+
+  @@map("estado_usuario")
 }
 enum EstadoProyecto {
   PLANEACION
   EN_EJECUCION
   COMPLETADO
   CANCELADO
+
+  @@map("estado_proyecto")
 }
 enum FaseProyecto {
   FORMULACION
   EJECUCION
   FACTURACION
   RECHAZADO
+
+  @@map("fase_proyecto")
 }
 enum EstadoBeneficiario {
   FORMULACION
   EJECUCION
   FACTURACION
   RECHAZADO
+
+  @@map("estado_beneficiario")
 }
 model Usuario {
   id                  String    @id @default(uuid())

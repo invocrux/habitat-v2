@@ -1,6 +1,7 @@
 import express, { Express } from "express";
 import { DependencyInjectionContainer } from "./infrastructure/config/dependency-injection.js";
-
+import swaggerUi from "swagger-ui-express";
+import { swaggerSpec } from "./infrastructure/config/swagger.config.js";
 export class App {
   private app: Express;
 
@@ -17,6 +18,7 @@ export class App {
     this.app.use(
       DependencyInjectionContainer.obtenerErrorHandlerMiddleware().ejecutar,
     );
+    this.app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
   }
 
   private configurarMiddlewares() {

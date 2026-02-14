@@ -1,4 +1,8 @@
+import dotenv from 'dotenv';
 import { App } from "./app.js";
+
+// Cargar variables de entorno
+dotenv.config();
 
 async function main() {
     try {

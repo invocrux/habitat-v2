@@ -8,8 +8,8 @@ import { EstadoUsuario } from '../../../shared/enums/estado-usuario.enum.js';
 
 export class UsuarioPrismaRepository implements IUsuarioRepository {
   constructor(private prisma: PrismaClient) {}
-  async guardar(usuario: Usuario): Promise<void> {
-    await this.prisma.usuario.create({
+  async guardar(usuario: Usuario): Promise<Usuario> {
+    const usuarioDB = await this.prisma.usuario.create({
       data: {
         email: usuario.obtenerEmail(),
         password: usuario.obtenerPassword(),
@@ -21,6 +21,7 @@ export class UsuarioPrismaRepository implements IUsuarioRepository {
         estado: usuario.obtenerEstado(),
       },
     });
+    return this.mapearDesdeDB(usuarioDB);
   }
   async obtenerPorId(id: string): Promise<Usuario | null> {
     const usuarioDB = await this.prisma.usuario.findUnique({

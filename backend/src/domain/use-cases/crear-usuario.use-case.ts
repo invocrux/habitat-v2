@@ -1,11 +1,12 @@
 import { Usuario } from '../entities/usuario.entity.js';
-import { IUsuarioRepository } from '../ports/repositories/usuario.repository.port.js';
+// import { IUsuarioRepository } from '../ports/repositories/usuario.repository.port.js'; este era el que estaba antes
 import { IContrasenaEncriptacionService } from '../ports/services/contrasena-encriptacion.service.port.js';
 import { ValidationException } from '../../shared/exceptions/validation.exception.js';
+import { UsuarioPrismaRepository } from '../../infrastructure/adapters/repositories/usuario.prisma.repository.js';
 
 export class CrearUsuarioUseCase {
   constructor(
-    private usuarioRepository: IUsuarioRepository,
+    private usuarioRepository: UsuarioPrismaRepository,
     private contrasenaService: IContrasenaEncriptacionService
   ) {}
   async ejecutar(
@@ -13,7 +14,7 @@ export class CrearUsuarioUseCase {
     password: string,
     nombre: string,
     apellido?: string,
-    rolId: string = 'default-role-id'
+    rolId: string = '6b0b19b2-16c1-43f3-957c-d3f9f0c95c24'
   ): Promise<Usuario> {
     // Verificar que el email no exista
     const usuarioExistente = await this.usuarioRepository.obtenerPorEmail(email);
@@ -34,8 +35,8 @@ export class CrearUsuarioUseCase {
       usuario.obtenerRolId(),
       usuario.obtenerEstado()
     );
-    // Guardar en la BD
-    await this.usuarioRepository.guardar(usuarioConPasswordHasheada);
-    return usuarioConPasswordHasheada;
+    // Guardar en la BD y obtener el usuario con ID real
+    const usuarioCreado = await this.usuarioRepository.guardar(usuarioConPasswordHasheada);
+    return usuarioCreado;
   }
 }
