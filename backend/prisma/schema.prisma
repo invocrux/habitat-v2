@@ -1,0 +1,130 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+enum EstadoUsuario {
+  ACTIVO
+  INACTIVO
+}
+enum EstadoProyecto {
+  PLANEACION
+  EN_EJECUCION
+  COMPLETADO
+  CANCELADO
+}
+enum FaseProyecto {
+  FORMULACION
+  EJECUCION
+  FACTURACION
+  RECHAZADO
+}
+enum EstadoBeneficiario {
+  FORMULACION
+  EJECUCION
+  FACTURACION
+  RECHAZADO
+}
+model Usuario {
+  id                  String    @id @default(uuid())
+  email               String    @unique
+  password            String
+  nombre              String
+  segundo_nombre      String?
+  apellido            String
+  segundo_apellido    String?
+  estado              EstadoUsuario @default(ACTIVO)
+  photo_url           String?
+  fecha_creacion      DateTime  @default(now())
+  fecha_actualizacion DateTime  @default(now()) @updatedAt
+  rol_id              String
+  rol                 Rol       @relation(fields: [rol_id], references: [id], onDelete: Restrict)
+  proyectos           Proyecto[]
+  beneficiarios       Beneficiario[]
+  @@map("usuario")
+  @@index([email])
+  @@index([rol_id])
+}
+model Rol {
+  id                              String    @id @default(uuid())
+  nombre                          String    @unique
+  descripcion                     String?
+  usuarios                        Usuario[]
+  rol_modulo_proceso_permisos     RolModuloProcesoPermiso[]
+  @@map("rol")
+}
+model Modulo {
+  id                              String    @id @default(uuid())
+  nombre                          String    @unique
+  descripcion                     String?
+  rol_modulo_proceso_permisos     RolModuloProcesoPermiso[]
+  @@map("modulo")
+}
+model Proceso {
+  id                              String    @id @default(uuid())
+  nombre                          String    @unique
+  descripcion                     String?
+  rol_modulo_proceso_permisos     RolModuloProcesoPermiso[]
+  @@map("proceso")
+}
+model Permiso {
+  id                              String    @id @default(uuid())
+  nombre                          String    @unique
+  descripcion                     String?
+  rol_modulo_proceso_permisos     RolModuloProcesoPermiso[]
+  @@map("permiso")
+}
+model RolModuloProcesoPermiso {
+  id              String    @id @default(uuid())
+  rol_id          String
+  modulo_id       String
+  proceso_id      String
+  permiso_id      String
+  fecha_creacion  DateTime  @default(now())
+  
+  rol             Rol       @relation(fields: [rol_id], references: [id], onDelete: Cascade)
+  modulo          Modulo    @relation(fields: [modulo_id], references: [id], onDelete: Cascade)
+  proceso         Proceso   @relation(fields: [proceso_id], references: [id], onDelete: Cascade)
+  permiso         Permiso   @relation(fields: [permiso_id], references: [id], onDelete: Cascade)
+  @@unique([rol_id, modulo_id, proceso_id, permiso_id])
+  @@map("rol_modulo_proceso_permiso")
+  @@index([rol_id])
+}
+model Proyecto {
+  id                  String    @id @default(uuid())
+  nombre              String
+  estado              EstadoProyecto @default(PLANEACION)
+  fase                FaseProyecto @default(FORMULACION)
+  total_beneficiarios Int       @default(0)
+  creado_by           String
+  fecha_creacion      DateTime  @default(now())
+  fecha_actualizacion DateTime  @default(now()) @updatedAt
+  
+  usuario             Usuario   @relation(fields: [creado_by], references: [id], onDelete: Restrict)
+  beneficiarios       Beneficiario[]
+  @@map("proyecto")
+  @@index([creado_by])
+}
+model Beneficiario {
+  id                  String    @id @default(uuid())
+  proyecto_id         String
+  nombre              String
+  apellido            String
+  cedula              String    @unique
+  direccion           String
+  telefono            String?
+  email               String?
+  estado              EstadoBeneficiario @default(FORMULACION)
+  modificado_by       String
+  fecha_creacion      DateTime  @default(now())
+  fecha_actualizacion DateTime  @default(now()) @updatedAt
+  
+  proyecto            Proyecto  @relation(fields: [proyecto_id], references: [id], onDelete: Cascade)
+  usuario             Usuario   @relation(fields: [modificado_by], references: [id], onDelete: Restrict)
+  @@map("beneficiario")
+  @@index([proyecto_id])
+  @@index([cedula])
+  @@index([modificado_by])
+}
