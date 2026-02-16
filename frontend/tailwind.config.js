@@ -1,8 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
-  content: [
-    "./src/**/*.{html,ts}",
-  ],
+  content: ["./src/**/*.{html,ts}"],
   theme: {
     extend: {
       colors: {
@@ -19,13 +17,8 @@ module.exports = {
           900: '#7C2E12',
           950: '#431407',
         },
-        title: '#111827',
-        subtitle: '#6B7280',
-        inputPlaceholder: '#94A3B8',
-        inputBorder: '#CBD5E1',
-        inputLabel: '#334155',
       },
     },
   },
   plugins: [],
-}
+};

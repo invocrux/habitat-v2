@@ -1,1 +1,22 @@
-<p>home works!</p>
+<div class="space-y-8">
+  <!-- Metrics Cards -->
+  <div class="grid grid-cols-5 gap-4">
+    @for (metric of metrics; track metric.label) {
+      <app-metric-card
+        [label]="metric.label"
+        [value]="metric.value"
+        [badge]="metric.badge"
+      />
+    }
+  </div>
+
+  <!-- Table Section -->
+  <div>
+    <h2 class="text-base font-bold text-gray-900 mb-4">Seguimiento Operativo</h2>
+    <app-table
+      [headers]="tableHeaders"
+      [rows]="tableRows"
+      [itemsPerPage]="5"
+    />
+  </div>
+</div>

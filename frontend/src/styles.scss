@@ -1,1 +1,21 @@
-/* You can add global styles to this file, and also import other style files */
+@use "tailwindcss";
+
+@theme {
+  --color-primary-50: #FFF7ED;
+  --color-primary-100: #FFEDD5;
+  --color-primary-200: #FED8AA;
+  --color-primary-300: #FDBB74;
+  --color-primary-400: #FB933C;
+  --color-primary-500: #F97415;
+  --color-primary-600: #EA5A0C;
+  --color-primary-700: #C2420C;
+  --color-primary-800: #9A3512;
+  --color-primary-900: #7C2E12;
+  --color-primary-950: #431407;
+
+  --color-title: #111827;
+  --color-subtitle: #6B7280;
+  --color-inputPlaceholder: #94A3B8;
+  --color-inputBorder: #CBD5E1;
+  --color-inputLabel: #334155;
+}

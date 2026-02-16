@@ -1,0 +1,11 @@
+<div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+  <p class="text-xs font-bold text-gray-500 uppercase tracking-wider">{{ label() }}</p>
+  <div class="flex items-end justify-between mt-2">
+    <h4 class="text-2xl font-bold text-gray-900">{{ value() }}</h4>
+    @if (badge()) {
+      <span [class]="'text-xs font-bold px-2 py-1 rounded ' + badge()!.className">
+        {{ badge()!.text }}
+      </span>
+    }
+  </div>
+</div>

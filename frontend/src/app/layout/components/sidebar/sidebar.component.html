@@ -1,1 +1,17 @@
-<p>sidebar works!</p>
+<aside class="flex flex-col h-full w-64 bg-white border-r border-gray-200">
+  <div class="flex items-center justify-center p-4 border-b border-gray-200">
+    <img src="assets/habitat-horizontal.svg" alt="Habitat" class="h-8" />
+  </div>
+
+  <nav class="flex flex-col flex-1 gap-1 p-3 overflow-y-auto">
+    @for (item of navItems; track item.route) {
+      <a
+        [routerLink]="item.route"
+        routerLinkActive="bg-primary-100 text-primary-600"
+        class="px-3 py-2.5 rounded-lg text-gray-600 text-sm font-medium hover:bg-gray-100 transition-colors"
+      >
+        {{ item.label }}
+      </a>
+    }
+  </nav>
+</aside>
