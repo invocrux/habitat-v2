@@ -1,0 +1,122 @@
+<div class="bg-white rounded-xl border border-gray-200 p-4 mb-4 shadow-sm">
+  <div class="flex items-center gap-4">
+    
+    <!-- Buscador inteligente -->
+    <div class="relative flex-1">
+      <ng-icon name="lucideSearch" size="20" class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></ng-icon>
+      <input
+        type="text"
+        [ngModel]="searchTerm()"
+        (ngModelChange)="onSearchChange($event)"
+        placeholder="Buscar... (pegar varios valores separados por coma para busqueda multiple)"
+        class="w-full pl-10 pr-4 py-2.5 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all"
+      />
+      @if (searchTerm()) {
+        <button
+          (click)="onSearchChange('')"
+          class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+        >
+          <ng-icon name="lucideX" size="18"></ng-icon>
+        </button>
+      }
+    </div>
+
+    <!-- Boton Filtros -->
+    <button
+      (click)="openFilterModal()"
+      [class.ring-2]="activeFiltersCount() > 0"
+      [class.ring-primary-500]="activeFiltersCount() > 0"
+      [class.bg-primary-50]="activeFiltersCount() > 0"
+      class="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-gray-600 bg-gray-50 hover:bg-gray-100 rounded-lg border border-gray-200 transition-all"
+    >
+      <ng-icon name="lucideFilter" size="18"></ng-icon>
+      Filtros
+      @if (activeFiltersCount() > 0) {
+        <span class="flex items-center justify-center w-5 h-5 text-xs font-bold text-white bg-primary-500 rounded-full">
+          {{ activeFiltersCount() }}
+        </span>
+      }
+    </button>
+
+    <!-- Limpiar todo (si hay filtros activos) -->
+    @if (hasActiveFilters()) {
+      <button
+        (click)="clearAll()"
+        class="flex items-center gap-1 px-3 py-2.5 text-sm font-medium text-primary-600 hover:text-primary-700 hover:bg-primary-50 rounded-lg transition-colors"
+        title="Limpiar todos los filtros"
+      >
+        <ng-icon name="lucideFilterX" size="18"></ng-icon>
+      </button>
+    }
+
+    <!-- Separador -->
+    <div class="w-px h-8 bg-gray-200"></div>
+
+    <!-- Dropdown Exportar -->
+    <div class="relative">
+      <button
+        (click)="toggleExportDropdown()"
+        class="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-gray-600 bg-gray-50 hover:bg-gray-100 rounded-lg border border-gray-200 transition-all"
+      >
+        <ng-icon name="lucideDownload" size="18"></ng-icon>
+        Exportar
+        <ng-icon [name]="isExportDropdownOpen() ? 'lucideChevronUp' : 'lucideChevronDown'" size="18"></ng-icon>
+      </button>
+
+      <!-- Dropdown menu -->
+      @if (isExportDropdownOpen()) {
+        <div class="absolute top-full right-0 mt-1 bg-white rounded-lg border border-gray-200 shadow-lg z-50 min-w-[200px] overflow-hidden">
+          <button
+            (click)="onExportCSV()"
+            class="flex items-center gap-3 w-full px-4 py-3 hover:bg-gray-50 transition-colors text-left"
+          >
+            <ng-icon name="lucideFileText" size="20" class="text-emerald-500"></ng-icon>
+            <div>
+              <p class="text-sm font-medium text-gray-700">Exportar CSV</p>
+              <p class="text-xs text-gray-400">Archivo de datos</p>
+            </div>
+          </button>
+          <button
+            (click)="onExportExcel()"
+            class="flex items-center gap-3 w-full px-4 py-3 hover:bg-gray-50 transition-colors text-left border-t border-gray-100"
+          >
+            <ng-icon name="lucideFileSpreadsheet" size="20" class="text-emerald-600"></ng-icon>
+            <div>
+              <p class="text-sm font-medium text-gray-700">Exportar Excel</p>
+              <p class="text-xs text-gray-400">Hoja de calculo</p>
+            </div>
+          </button>
+        </div>
+      }
+    </div>
+
+    <!-- Boton Importar -->
+    <button
+      (click)="onImport()"
+      class="flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium text-white bg-primary-500 hover:bg-primary-600 rounded-lg transition-colors"
+      title="Importar datos"
+    >
+      <ng-icon name="lucideUpload" size="18"></ng-icon>
+      Importar
+    </button>
+
+  </div>
+</div>
+
+<!-- Overlay para cerrar dropdown -->
+@if (isExportDropdownOpen()) {
+  <div
+    class="fixed inset-0 z-40"
+    (click)="closeExportDropdown()"
+  ></div>
+}
+
+<!-- Modal de Filtros -->
+<app-filter-modal
+  [isOpen]="isFilterModalOpen()"
+  [headers]="headers()"
+  [rows]="rows()"
+  [currentFilters]="appliedFilters()"
+  (closed)="closeFilterModal()"
+  (filtersApplied)="onFiltersApplied($event)"
+/>

@@ -1,0 +1,25 @@
+<div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm h-full flex flex-col">
+  <!-- Header -->
+  <h3 class="text-sm font-bold text-slate-800 mb-4">Actividad Reciente</h3>
+
+  <!-- Timeline -->
+  <div class="space-y-4 relative before:absolute before:left-2 before:top-2 before:bottom-2 before:w-px before:bg-slate-100 flex-1">
+    @for (activity of activities; track activity.title) {
+      <div class="flex gap-4 relative">
+        <div 
+          class="w-4 h-4 rounded-full bg-white border-2 z-10 shrink-0 mt-1"
+          [ngClass]="getBorderColorClass(activity.color)"
+        ></div>
+        <div>
+          <p class="text-xs font-medium text-slate-700">{{ activity.title }}</p>
+          <p class="text-[10px] text-slate-400 uppercase tracking-tighter mt-0.5">{{ activity.timestamp }}</p>
+        </div>
+      </div>
+    }
+  </div>
+
+  <!-- Footer Button -->
+  <button class="w-full mt-6 py-2 text-[11px] font-bold text-primary-500 hover:underline transition-all">
+    Ver Historial Completo
+  </button>
+</div>

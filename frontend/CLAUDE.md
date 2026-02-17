@@ -4,12 +4,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-**Habitat V2** is an Angular 19 web application featuring a modular architecture with lazy-loaded feature modules. The app uses Tailwind CSS v4 for styling and follows a feature-based folder structure for scalability.
+**Habitat V2** is an Angular 19 web application featuring a modular architecture with lazy-loaded feature modules. The app uses Tailwind CSS v3 for styling and follows a feature-based folder structure for scalability.
 
 **Tech Stack:**
 - Angular 19.2.0 with standalone components
 - TypeScript 5.7 with strict mode
-- Tailwind CSS v4 (with custom color theme)
+- Tailwind CSS v3 (downgraded from v4 due to compatibility issues)
+- `@ng-icons/core` + `@ng-icons/lucide` for icons
 - Karma + Jasmine for testing
 - Standalone API (no NgModules)
 
@@ -76,10 +77,19 @@ export const fasesRoutes: Routes = [
 
 ### Styling
 
-- **Tailwind CSS v4** with custom theme defined in `src/styles.css`
-- **Custom Colors:** Primary color (orange) palette defined via CSS custom properties (`--color-primary-*`)
+- **Tailwind CSS v3** with custom theme defined in `tailwind.config.js`
+- **Custom Colors:** Primary color (orange) palette defined (`primary-500: #F97415`)
+- **Use `primary-*`** classes instead of hardcoded `orange-*` for consistency
 - **Component Styles:** SCSS files (configured in `angular.json` schematics)
-- **PostCSS:** Configured in `postcss.config.js`
+- **IMPORTANT:** Don't use `[class.bg-red-50/50]` syntax with `/` - Angular template parser fails. Use methods that return class strings instead:
+  ```typescript
+  getClasses(type: string): string {
+    return type === 'critical' ? 'bg-red-50/50 border-red-100' : 'bg-amber-50/50';
+  }
+  ```
+  ```html
+  <div [class]="getClasses(alert.type)">
+  ```
 
 ### Services
 
@@ -128,3 +138,67 @@ export const fasesRoutes: Routes = [
 - **Lazy Loading:** Feature modules are loaded on-demand through routes
 - **Component Schematics:** Angular CLI configured to generate SCSS by default
 - **TypeScript Strict:** All strict checks enabled; follow type safety practices
+
+## Icons (ng-icons + Lucide)
+
+**IMPORTANT:** `lucide-angular` is NOT compatible with Angular 19 standalone components. Use `@ng-icons/core` + `@ng-icons/lucide` instead.
+
+### Usage Pattern
+```typescript
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideBell, lucidePlus } from '@ng-icons/lucide';
+
+@Component({
+  imports: [NgIcon],
+  viewProviders: [provideIcons({ lucideBell, lucidePlus })],
+})
+```
+```html
+<ng-icon name="lucideBell" size="20"></ng-icon>
+```
+
+### Icon Naming Convention
+- Icons use camelCase with `lucide` prefix
+- Names may differ from Lucide website (e.g., `lucideCircleAlert` NOT `lucideAlertCircle`)
+- To find correct names: `cat node_modules/@ng-icons/lucide/index.d.ts | grep -i "search-term"`
+
+### Commonly Used Icons
+- `lucideLayoutDashboard`, `lucidePencilRuler`, `lucideHardHat`, `lucideReceipt`
+- `lucideBan` (for rejected/banned - `lucideXCircle` doesn't exist)
+- `lucideUsers`, `lucideSettings`, `lucidePanelLeft`, `lucidePlus`
+- `lucideCircleAlert`, `lucideClock` (for alerts)
+- `lucideChevronLeft`, `lucideChevronRight` (for pagination)
+
+## Key Components
+
+### Layout (`layout/components/`)
+- **Header** - Top navigation with notifications
+- **Sidebar** - Collapsible navigation with:
+  - Logo swap on collapse (habitat-icono.svg → lucidePanelLeft on hover)
+  - Tooltips with slide-in animation
+  - Active state indicator (orange bar)
+
+### Shared (`shared/components/`)
+- **MetricCard** - Dashboard metric display
+- **Table** - Dynamic table with pagination, sorting, column reorder, editable cells
+- **TableToolbar** - Search, filters, export/import
+- **FilterModal** - Advanced filtering
+
+### Feature-specific (`features/home/components/`)
+- **AlertsCard** - Alerts and pending items with severity colors
+- **ActivityCard** - Recent activity timeline
+
+## File Locations
+
+### Configuration
+- `tailwind.config.js` - Primary color palette
+- `src/app/app.config.ts` - App configuration
+
+### Assets
+- `src/assets/habitat-horizontal.svg` - Logo for expanded sidebar
+- `src/assets/habitat-icono.svg` - Icon for collapsed sidebar
+
+### Barrel Exports
+- `shared/components/index.ts`
+- `shared/services/index.ts`
+- `features/home/components/index.ts`

@@ -1,17 +1,75 @@
-<aside class="flex flex-col h-full w-64 bg-white border-r border-gray-200">
-  <div class="flex items-center justify-center p-4 border-b border-gray-200">
-    <img src="assets/habitat-horizontal.svg" alt="Habitat" class="h-8" />
+<aside
+  class="flex flex-col h-full bg-white border-r border-gray-200 transition-all duration-300"
+  [class.w-48]="!isCollapsed()"
+  [class.w-[72px]]="isCollapsed()"
+>
+  <!-- Logo (clickeable para abrir/cerrar) -->
+  <div
+    class="flex items-center justify-center p-4 border-b border-gray-200 h-16 cursor-pointer group relative"
+    (click)="toggleSidebar()"
+  >
+    @if (isCollapsed()) {
+      <!-- Icono Habitat por defecto, PanelLeft en hover -->
+      <div class="relative w-8 h-8 flex items-center justify-center">
+        <img
+          src="assets/habitat-icono.svg"
+          alt="Habitat"
+          class="h-8 absolute transition-opacity duration-200 group-hover:opacity-0"
+        />
+        <ng-icon
+          name="lucidePanelLeft"
+          size="24"
+          class="text-gray-400 group-hover:text-primary-500 transition-all duration-200 opacity-0 group-hover:opacity-100"
+        ></ng-icon>
+      </div>
+
+      <!-- Tooltip "Abrir menú" -->
+      <span class="nav-tooltip">Abrir menú</span>
+    } @else {
+      <img src="assets/habitat-horizontal.svg" alt="Habitat" class="h-8" />
+    }
   </div>
 
-  <nav class="flex flex-col flex-1 gap-1 p-3 overflow-y-auto">
+  <!-- Navigation -->
+  <nav class="flex flex-col flex-1 gap-1 p-3 overflow-visible">
     @for (item of navItems; track item.route) {
       <a
         [routerLink]="item.route"
-        routerLinkActive="bg-primary-100 text-primary-600"
-        class="px-3 py-2.5 rounded-lg text-gray-600 text-sm font-medium hover:bg-gray-100 transition-colors"
+        routerLinkActive="nav-item-active"
+        class="nav-item group relative"
+        [class.justify-center]="isCollapsed()"
       >
-        {{ item.label }}
+        <ng-icon [name]="item.icon" size="20" class="shrink-0"></ng-icon>
+        @if (!isCollapsed()) {
+          <span class="truncate">{{ item.label }}</span>
+        }
+
+        <!-- Tooltip (solo cuando está colapsado) -->
+        @if (isCollapsed()) {
+          <span class="nav-tooltip">{{ item.label }}</span>
+        }
       </a>
     }
   </nav>
+
+  <!-- Bottom Section: Config -->
+  <div class="p-3 border-t border-gray-200">
+    <!-- Config Item -->
+    <a
+      [routerLink]="configItem.route"
+      routerLinkActive="nav-item-active"
+      class="nav-item group relative"
+      [class.justify-center]="isCollapsed()"
+    >
+      <ng-icon [name]="configItem.icon" size="20" class="shrink-0"></ng-icon>
+      @if (!isCollapsed()) {
+        <span class="truncate">{{ configItem.label }}</span>
+      }
+
+      <!-- Tooltip -->
+      @if (isCollapsed()) {
+        <span class="nav-tooltip">{{ configItem.label }}</span>
+      }
+    </a>
+  </div>
 </aside>

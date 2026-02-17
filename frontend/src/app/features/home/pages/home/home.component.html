@@ -12,11 +12,37 @@
 
   <!-- Table Section -->
   <div>
-    <h2 class="text-base font-bold text-gray-900 mb-4">Seguimiento Operativo</h2>
-    <app-table
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-base font-bold text-gray-900">Seguimiento Operativo</h2>
+      <button class="flex items-center gap-2 px-4 py-2 text-sm font-bold text-white bg-primary-500 rounded-lg hover:bg-primary-600 shadow-lg shadow-orange-200 transition-all">
+        <ng-icon name="lucidePlus" size="18"></ng-icon>
+        Nuevo Proyecto
+      </button>
+    </div>
+
+    <!-- Toolbar: recibe datos crudos, emite datos filtrados -->
+    <app-table-toolbar
       [headers]="tableHeaders"
       [rows]="tableRows"
-      [itemsPerPage]="5"
+      (filteredData)="onFilteredData($event)"
+      (exportRequested)="onExport($event)"
+      (importRequested)="onImport()"
     />
+
+    <!-- Tabla: recibe datos filtrados (o los originales si no hay filtros) -->
+    <app-table
+      [headers]="tableHeaders"
+      [rows]="filteredRows().length > 0 ? filteredRows() : tableRows"
+      [itemsPerPage]="5"
+      [editable]="false"
+      (dataAutoSaved)="onAutoSave($event)"
+      (dataSaveRequested)="onManualSave($event)"
+    />
+  </div>
+
+  <!-- Cards Section -->
+  <div class="grid grid-cols-2 gap-6">
+    <app-alerts-card />
+    <app-activity-card />
   </div>
 </div>

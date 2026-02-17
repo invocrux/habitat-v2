@@ -1,0 +1,30 @@
+<div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm h-full">
+  <!-- Header -->
+  <div class="flex items-center justify-between mb-4">
+    <h3 class="text-sm font-bold text-slate-800">Alertas y Pendientes</h3>
+    <span class="px-2 py-0.5 rounded-full bg-red-100 text-red-600 text-[10px] font-bold">
+      {{ criticalCount }} CRÍTICAS
+    </span>
+  </div>
+
+  <!-- Alerts List -->
+  <div class="space-y-4">
+    @for (alert of alerts; track alert.title) {
+      <div 
+        class="flex gap-3 p-3 rounded-lg border"
+        [class]="getAlertClasses(alert.type)"
+      >
+        <ng-icon 
+          [name]="getIcon(alert.type)" 
+          size="18"
+          [class]="getIconClasses(alert.type)"
+        ></ng-icon>
+        <div>
+          <p class="text-xs font-bold text-slate-800">{{ alert.title }}</p>
+          <p class="text-[10px] text-slate-500 mt-0.5 italic">{{ alert.subtitle }}</p>
+          <span class="text-[9px] text-slate-400 font-medium uppercase mt-1 block">{{ alert.time }}</span>
+        </div>
+      </div>
+    }
+  </div>
+</div>

@@ -1,4 +1,6 @@
 import { Component, input } from '@angular/core';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideBell } from '@ng-icons/lucide';
 
 interface UserInfo {
   name: string;
@@ -9,7 +11,8 @@ interface UserInfo {
 
 @Component({
   selector: 'app-header',
-  imports: [],
+  imports: [NgIcon],
+  viewProviders: [provideIcons({ lucideBell })],
   templateUrl: './header.component.html',
   styleUrl: './header.component.scss'
 })

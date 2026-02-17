@@ -1,5 +1,8 @@
-import { Component } from '@angular/core';
-import { MetricCardComponent, TableComponent, TableHeader, TableRow } from '../../../../shared/components';
+import { Component, signal, ViewChild } from '@angular/core';
+import { MetricCardComponent, TableComponent, TableHeader, TableRow, TableToolbarComponent } from '../../../../shared/components';
+import { AlertsCardComponent, ActivityCardComponent } from '../../components';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucidePlus } from '@ng-icons/lucide';
 
 interface Metric {
   label: string;
@@ -12,11 +15,16 @@ interface Metric {
 
 @Component({
   selector: 'app-home',
-  imports: [MetricCardComponent, TableComponent],
+  imports: [MetricCardComponent, TableComponent, TableToolbarComponent, AlertsCardComponent, ActivityCardComponent, NgIcon],
+  viewProviders: [provideIcons({ lucidePlus })],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss'
 })
 export class HomeComponent {
+  @ViewChild(TableComponent) table!: TableComponent;
+
+  // Datos filtrados que recibe la tabla
+  filteredRows = signal<TableRow[]>([]);
   metrics: Metric[] = [
     {
       label: 'Total Projects',
@@ -152,4 +160,83 @@ export class HomeComponent {
       estado: 'Aprobado'
     }
   ];
+
+  onAutoSave(modifiedRows: TableRow[]): void {
+    // Aquí simulas el guardado automático
+    console.log('Auto-guardando:', modifiedRows);
+    // TODO: Llamar a un servicio para guardar en el backend
+    // Por ahora, solo marcamos como éxito después de 1 segundo
+    setTimeout(() => {
+      this.table.setSaveStatus('success');
+    }, 1000);
+  }
+
+  onManualSave(modifiedRows: TableRow[]): void {
+    // Aquí manejas el guardado manual
+    console.log('Guardando manualmente:', modifiedRows);
+    // TODO: Llamar a un servicio para guardar en el backend
+    this.table.isSaving.set(true);
+    this.table.saveStatus.set('saving');
+    
+    setTimeout(() => {
+      // Simular respuesta del backend
+      const success = Math.random() > 0.3; // 70% de éxito
+      if (success) {
+        this.table.setSaveStatus('success');
+      } else {
+        this.table.setSaveStatus('error', 'El servidor rechazó los cambios');
+      }
+    }, 1500);
+  }
+
+  // Toolbar handlers
+  onFilteredData(rows: TableRow[]): void {
+    this.filteredRows.set(rows);
+  }
+
+  onExport(format: 'csv' | 'excel'): void {
+    const data = this.filteredRows().length > 0 ? this.filteredRows() : this.tableRows;
+    console.log(`Exportando ${data.length} filas en formato ${format.toUpperCase()}`);
+    // TODO: Implementar lógica de exportación
+    if (format === 'csv') {
+      this.exportToCSV(data);
+    } else {
+      this.exportToExcel(data);
+    }
+  }
+
+  onImport(): void {
+    console.log('Importar datos - abrir modal o componente de importación');
+    // TODO: Abrir modal/componente de importación
+  }
+
+  private exportToCSV(data: TableRow[]): void {
+    const headers = this.tableHeaders.map(h => h.label).join(',');
+    const rows = data.map(row => 
+      this.tableHeaders.map(h => `"${row[h.key] ?? ''}"`).join(',')
+    );
+    const csv = [headers, ...rows].join('\n');
+    
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `export_${new Date().toISOString().split('T')[0]}.csv`;
+    link.click();
+  }
+
+  private exportToExcel(data: TableRow[]): void {
+    // Para Excel real necesitarías una librería como xlsx
+    // Por ahora exportamos como CSV con extensión .xls (funciona en Excel)
+    const headers = this.tableHeaders.map(h => h.label).join('\t');
+    const rows = data.map(row => 
+      this.tableHeaders.map(h => row[h.key] ?? '').join('\t')
+    );
+    const content = [headers, ...rows].join('\n');
+    
+    const blob = new Blob([content], { type: 'application/vnd.ms-excel' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `export_${new Date().toISOString().split('T')[0]}.xls`;
+    link.click();
+  }
 }

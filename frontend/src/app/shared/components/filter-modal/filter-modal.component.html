@@ -1,0 +1,108 @@
+@if (isOpen()) {
+  <!-- Backdrop -->
+  <div
+    class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
+    (click)="onBackdropClick($event)"
+  >
+    <!-- Modal -->
+    <div class="bg-white rounded-xl shadow-xl w-full max-w-4xl max-h-[85vh] flex flex-col">
+      
+      <!-- Header -->
+      <div class="flex items-center justify-between px-6 py-4 border-b border-gray-200">
+        <div class="flex items-center gap-2">
+          <ng-icon name="lucideFilter" size="20" class="text-primary-500"></ng-icon>
+          <h2 class="text-lg font-bold text-gray-900">Filtros Inteligentes</h2>
+          @if (totalSelectedFilters() > 0) {
+            <span class="px-2 py-0.5 text-xs font-medium text-primary-600 bg-primary-50 rounded-full">
+              {{ totalSelectedFilters() }} activos
+            </span>
+          }
+        </div>
+        <button
+          (click)="close()"
+          class="p-1 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+        >
+          <ng-icon name="lucideX" size="20"></ng-icon>
+        </button>
+      </div>
+
+      <!-- Body: Grid de filtros -->
+      <div class="flex-1 overflow-y-auto p-6">
+        <div class="grid grid-cols-3 gap-6">
+          @for (filter of availableFilters(); track filter.key) {
+            <div class="border border-gray-200 rounded-lg overflow-hidden">
+              <!-- Filter header -->
+              <div class="px-4 py-2.5 bg-gray-50 border-b border-gray-200">
+                <h3 class="text-xs font-bold text-gray-700 uppercase tracking-wider">
+                  {{ filter.label }}
+                </h3>
+              </div>
+              
+              <!-- Filter options con scroll -->
+              <div class="max-h-48 overflow-y-auto">
+                @for (option of filter.options; track option.value) {
+                  <label
+                    class="flex items-center justify-between px-4 py-2 hover:bg-gray-50 cursor-pointer transition-colors border-b border-gray-100 last:border-b-0"
+                  >
+                    <div class="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        [checked]="isSelected(filter.key, option.value)"
+                        (change)="toggleFilterValue(filter.key, option.value)"
+                        class="w-4 h-4 text-primary-500 border-gray-300 rounded focus:ring-primary-500"
+                      />
+                      <span class="text-sm text-gray-700">{{ option.value }}</span>
+                    </div>
+                    <span class="px-2 py-0.5 text-xs font-medium text-gray-500 bg-gray-100 rounded">
+                      {{ option.count }}
+                    </span>
+                  </label>
+                }
+              </div>
+            </div>
+          }
+        </div>
+
+        @if (availableFilters().length === 0) {
+          <div class="flex flex-col items-center justify-center py-12 text-gray-500">
+            <ng-icon name="lucideFilterX" size="48" class="mb-2"></ng-icon>
+            <p>No hay filtros disponibles para estos datos</p>
+          </div>
+        }
+      </div>
+
+      <!-- Footer -->
+      <div class="flex items-center justify-between px-6 py-4 border-t border-gray-200 bg-gray-50/50">
+        <div class="flex items-center gap-4">
+          <p class="text-sm text-gray-600">
+            Mostrando <span class="font-semibold text-gray-900">{{ filteredCount() }}</span> de 
+            <span class="font-semibold text-gray-900">{{ rows().length }}</span> registros
+          </p>
+          @if (totalSelectedFilters() > 0) {
+            <button
+              (click)="clearAllFilters()"
+              class="text-sm text-primary-600 hover:text-primary-700 font-medium"
+            >
+              Limpiar filtros
+            </button>
+          }
+        </div>
+        <div class="flex items-center gap-3">
+          <button
+            (click)="close()"
+            class="px-4 py-2 text-sm font-medium text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors"
+          >
+            Cancelar
+          </button>
+          <button
+            (click)="applyFilters()"
+            class="px-4 py-2 text-sm font-medium text-white bg-primary-500 hover:bg-primary-600 rounded-lg transition-colors"
+          >
+            Aplicar Filtros
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+}
