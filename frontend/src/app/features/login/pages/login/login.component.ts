@@ -1,14 +1,12 @@
 import { Component, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideEye, lucideEyeOff } from '@ng-icons/lucide';
 import { AuthService } from '../../../../core/services/auth.service';
+import { FormFieldComponent } from '../../../../shared/components';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, RouterLink, NgIcon],
-  viewProviders: [provideIcons({ lucideEye, lucideEyeOff })],
+  imports: [ReactiveFormsModule, FormFieldComponent, RouterLink],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss'
 })
@@ -17,7 +15,6 @@ export class LoginComponent {
   private authService = inject(AuthService);
   private router = inject(Router);
 
-  showPassword = signal(false);
   isLoading = signal(false);
   errorMessage = signal<string | null>(null);
 
@@ -26,8 +23,13 @@ export class LoginComponent {
     password: ['', [Validators.required, Validators.minLength(6)]]
   });
 
-  togglePasswordVisibility(): void {
-    this.showPassword.update(v => !v);
+  // Getters para pasar los controles al FormFieldComponent
+  get emailControl(): FormControl {
+    return this.loginForm.get('email') as FormControl;
+  }
+
+  get passwordControl(): FormControl {
+    return this.loginForm.get('password') as FormControl;
   }
 
   onSubmit(): void {

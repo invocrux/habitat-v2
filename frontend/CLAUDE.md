@@ -183,15 +183,295 @@ import { lucideBell, lucidePlus } from '@ng-icons/lucide';
 - **Table** - Dynamic table with pagination, sorting, column reorder, editable cells
 - **TableToolbar** - Search, filters, export/import
 - **FilterModal** - Advanced filtering
+- **FormFieldComponent** - Reusable form input with validation display (receives `FormControl` as input)
+- **Toast** - Individual toast notification with icon, title, message, progress bar
+- **ToastContainer** - Stacks toasts in bottom-right corner (auto-included in app.component)
+- **Alert** - Inline feedback component (success, error, warning, info) for contextual messages
+- **Spinner** - Loading spinner with sizes (sm, md, lg) for buttons and small areas
+- **Skeleton** - Loading placeholder (text, card, table, avatar, button) for content areas
 
 ### Feature-specific (`features/home/components/`)
 - **AlertsCard** - Alerts and pending items with severity colors
 - **ActivityCard** - Recent activity timeline
 
+## Authentication Module (`features/login/`)
+
+### Architecture
+Uses `AuthLayoutComponent` as a layout with child routes. Left panel (branding/illustration) stays fixed, right panel renders child components via `<router-outlet>`.
+
+### Routes
+| Route | Component | Description |
+|-------|-----------|-------------|
+| `/auth` | Redirect | Redirects to `/auth/login` |
+| `/auth/login` | `LoginComponent` | Login form with email/password |
+| `/auth/register` | `RegisterFormComponent` | Registration form |
+| `/auth/forgot-password` | `ForgotPasswordComponent` | Password reset request |
+| `/auth/privacy` | `PrivacyPolicyComponent` | Privacy policy document |
+| `/auth/terms` | `TermsOfServiceComponent` | Terms of service document |
+| `/auth/contact` | `ContactSupportComponent` | Contact/support form |
+
+### File Structure
+```
+features/login/
+├── pages/
+│   ├── auth-layout/          # Layout with split-screen (left branding, right router-outlet)
+│   └── login/                # Login form card
+├── components/
+│   ├── register-form/        # Registration form
+│   ├── forgot-password/      # Password reset form
+│   ├── privacy-policy/       # Privacy policy text
+│   ├── terms-of-service/     # Terms of service text
+│   ├── contact-support/      # Contact form
+│   └── index.ts              # Barrel export
+└── login.routes.ts           # Auth routes configuration
+```
+
+### Auth Services (`core/`)
+- **AuthService** (`core/services/auth.service.ts`) - JWT auth with signals, login/logout, token management
+- **authGuard** (`core/guards/auth.guard.ts`) - Protects routes, redirects to `/auth/login`
+- **authInterceptor** (`core/interceptors/auth.interceptor.ts`) - Attaches Bearer token to requests
+
+## UI Feedback System
+
+Habitat uses a non-invasive, contextual feedback system. NO global loading overlays.
+
+### Flow Pattern
+```
+Usuario hace acción → Spinner aparece → Petición → Spinner desaparece → Toast (éxito/error)
+```
+
+```typescript
+async onSave() {
+  this.isLoading.set(true);
+  
+  try {
+    await this.projectService.save(this.data);
+    this.toast.success({ title: 'Proyecto guardado' });
+  } catch (error) {
+    this.toast.error({ message: 'No se pudo guardar el proyecto' });
+  } finally {
+    this.isLoading.set(false);
+  }
+}
+```
+
+---
+
+## Alert Component (`shared/components/alert/`)
+
+Inline feedback for contextual messages within forms or sections.
+
+### Usage
+```html
+<!-- Basic -->
+<app-alert type="error" message="El correo ya está registrado" />
+
+<!-- With title -->
+<app-alert type="success" title="¡Listo!" message="Los cambios se guardaron" />
+
+<!-- Dismissible -->
+<app-alert 
+  type="warning" 
+  message="Tu sesión expira pronto" 
+  [dismissible]="true"
+  (dismissed)="onAlertClosed()"
+/>
+```
+
+### Types & Colors
+| Type | Icon | Colors |
+|------|------|--------|
+| `success` | Circle Check | Green (emerald) |
+| `error` | Circle Alert | Red |
+| `warning` | Triangle Alert | Yellow (amber) |
+| `info` | Info | Orange (primary) |
+
+---
+
+## Spinner Component (`shared/components/spinner/`)
+
+Minimal loading spinner for buttons and small areas.
+
+### Usage
+```html
+<!-- In a button -->
+<button [disabled]="isLoading()">
+  @if (isLoading()) {
+    <app-spinner size="sm" />
+  } @else {
+    Guardar
+  }
+</button>
+
+<!-- Standalone -->
+<app-spinner size="md" />
+```
+
+### Sizes
+| Size | Dimensions | Use Case |
+|------|------------|----------|
+| `sm` | 16x16px | Buttons |
+| `md` | 32x32px | Default, cards |
+| `lg` | 48x48px | Large areas |
+
+---
+
+## Skeleton Component (`shared/components/skeleton/`)
+
+Loading placeholder that mimics content structure.
+
+### Usage
+```html
+<!-- Text paragraphs -->
+<app-skeleton type="text" [rows]="4" />
+
+<!-- Metric card -->
+<app-skeleton type="card" />
+
+<!-- Table with 5 rows -->
+<app-skeleton type="table" [rows]="5" />
+
+<!-- Avatar with text -->
+<app-skeleton type="avatar" [showAvatar]="true" />
+
+<!-- Button placeholder -->
+<app-skeleton type="button" />
+```
+
+### Types
+| Type | Description |
+|------|-------------|
+| `text` | Paragraph lines (configurable rows) |
+| `card` | Metric card structure |
+| `table` | Table with header and rows |
+| `avatar` | Circle with optional text lines |
+| `button` | Button placeholder |
+
+---
+
+## Toast System (`shared/services/toast.service.ts`)
+
+Global notification system with minimal, non-invasive toasts. Slides in from the right with a progress bar indicating auto-dismiss countdown.
+
+### Usage
+```typescript
+import { ToastService } from '@shared/services';
+
+private toast = inject(ToastService);
+
+// Success (auto-dismisses in 5s)
+this.toast.success({ title: 'Guardado', message: 'Los cambios se guardaron correctamente' });
+
+// Error (persists until dismissed)
+this.toast.error({ title: 'Error', message: 'No se pudo guardar' });
+
+// Warning
+this.toast.warning({ title: 'Atención', message: 'El almacenamiento está llegando al límite' });
+
+// Info (uses primary/orange color)
+this.toast.info({ title: 'Actualización', message: 'Nueva versión disponible' });
+
+// With action button
+this.toast.info({
+  title: 'Actualización disponible',
+  message: 'Version 2.4 incluye nuevas herramientas',
+  action: { label: 'Ver cambios', callback: () => this.showChangelog() }
+});
+
+// Custom duration (ms) - 0 means persistent
+this.toast.success({ title: 'Hecho', duration: 3000 });
+```
+
+### Toast Types & Colors
+| Type | Icon Color | Progress Bar |
+|------|------------|--------------|
+| `success` | Emerald/Green | `bg-emerald-500` |
+| `error` | Red | `bg-red-500` |
+| `warning` | Amber/Yellow | `bg-amber-500` |
+| `info` | Primary/Orange | `bg-primary-500` |
+
+### Behavior
+- **Auto-dismiss**: 5 seconds by default (errors persist until manual dismiss)
+- **Stacking**: Multiple toasts stack vertically, newest at bottom
+- **Manual dismiss**: X button always visible
+- **Progress bar**: Shows remaining time before auto-dismiss
+
+### Default Messages
+When called without arguments, toasts use default messages:
+```typescript
+this.toast.success();  // "Operación exitosa" / "El registro se guardó correctamente"
+this.toast.error();    // "Error" / "Ocurrió un error al procesar la solicitud"
+this.toast.warning();  // "Atención" / "Hay una situación que requiere tu atención"
+this.toast.info();     // "Información" / "Hay información nueva disponible"
+```
+
+---
+
+## Error Handler Service (`shared/services/error-handler.service.ts`)
+
+Centralized HTTP error handling. Parses errors and shows appropriate toasts automatically.
+
+### Usage
+```typescript
+private errorHandler = inject(ErrorHandlerService);
+
+// Direct in catchError - no extra steps
+this.projectService.getProjects()
+  .pipe(
+    catchError(this.errorHandler.handle)
+  )
+  .subscribe();
+
+// Works with combineLatest, forkJoin, etc.
+combineLatest([
+  this.projectService.getProjects(),
+  this.userService.getUsers(),
+])
+  .pipe(
+    catchError(this.errorHandler.handle)
+  )
+  .subscribe();
+```
+
+### Handled Status Codes
+| Status | Title | Message |
+|--------|-------|---------|
+| 0 | Sin conexión | No se pudo conectar con el servidor... |
+| 400 | Solicitud inválida | Los datos enviados no son válidos |
+| 401 | No autorizado | Tu sesión expiró... |
+| 403 | Acceso denegado | No tenés permisos... |
+| 404 | No encontrado | El recurso solicitado no existe |
+| 409 | Conflicto | El recurso ya existe... |
+| 422 | Error de validación | Los datos no pasaron la validación |
+| 500 | Error del servidor | Ocurrió un error interno... |
+| 502/503/504 | Servicio no disponible | El servidor no está disponible... |
+
+**Note:** If the backend returns a `message` in the response body, it will be used instead of the default.
+
+## Animations
+
+Custom animations defined in `tailwind.config.js`:
+
+### Available Classes
+- `animate-fade-in` - Fade in with slight slide up (0.3s)
+- `animate-fade-in-scale` - Fade in with scale effect (0.3s)
+- `animate-slide-in-right` - Slide in from right (0.3s) - used by toasts
+- `animate-slide-out-right` - Slide out to right (0.3s) - used by toasts
+- `animate-progress-bar` - Progress bar countdown (duration set dynamically)
+
+### Usage
+```html
+<div class="animate-fade-in">Content appears with animation</div>
+```
+
+### Configuration Location
+- `tailwind.config.js` - Animation keyframes and classes for Tailwind
+- `src/styles.scss` - CSS fallback for animations (if needed)
+
 ## File Locations
 
 ### Configuration
-- `tailwind.config.js` - Primary color palette
+- `tailwind.config.js` - Primary color palette, custom animations
 - `src/app/app.config.ts` - App configuration
 
 ### Assets
@@ -202,3 +482,4 @@ import { lucideBell, lucidePlus } from '@ng-icons/lucide';
 - `shared/components/index.ts`
 - `shared/services/index.ts`
 - `features/home/components/index.ts`
+- `features/login/components/index.ts`

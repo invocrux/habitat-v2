@@ -1,21 +1,2 @@
-// Isometric blueprint transformation
-.isometric-blueprint {
-  transform: rotateX(55deg) rotateZ(-35deg);
-  transform-style: preserve-3d;
-}
-
-// Grid background pattern
-.bg-grid {
-  background-image: 
-    linear-gradient(#f97316 1px, transparent 1px),
-    linear-gradient(90deg, #f97316 1px, transparent 1px);
-  background-size: 32px 32px;
-}
-
-// Glass morphism effect
-.glass-layer {
-  background: rgba(255, 255, 255, 0.4);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(249, 115, 22, 0.1);
-  filter: drop-shadow(0 10px 15px rgba(249, 115, 22, 0.08));
-}
+// Login component styles (card only)
+// Layout styles moved to AuthLayoutComponent

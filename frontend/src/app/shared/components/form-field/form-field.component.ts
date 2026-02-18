@@ -1,5 +1,5 @@
-import { Component, inject, input, signal } from '@angular/core';
-import { NgControl } from '@angular/forms';
+import { Component, input, signal } from '@angular/core';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideEye, lucideEyeOff } from '@ng-icons/lucide';
 
@@ -7,17 +7,15 @@ type InputType = 'text' | 'email' | 'password' | 'number';
 
 @Component({
   selector: 'app-form-field',
-  imports: [NgIcon],
+  imports: [NgIcon, ReactiveFormsModule],
   viewProviders: [provideIcons({ lucideEye, lucideEyeOff })],
   templateUrl: './form-field.component.html',
   styleUrl: './form-field.component.scss',
 })
 export class FormFieldComponent {
-  // Inyectamos el NgControl (FormControlName o FormControl)
-  ngControl = inject(NgControl, { optional: true, self: true });
-
   // Inputs
-  label = input.required<string>();
+  control = input.required<FormControl>();
+  label = input<string>('');
   type = input<InputType>('text');
   placeholder = input<string>('');
   errors = input<Record<string, string>>({});
@@ -25,32 +23,9 @@ export class FormFieldComponent {
   // Estado interno
   showPassword = signal(false);
 
-  // Getters para acceder al control
-  get control() {
-    return this.ngControl?.control;
-  }
-
-  get value(): string {
-    return this.control?.value || '';
-  }
-
   get isInvalid(): boolean {
-    return !!(this.control?.invalid && this.control?.touched);
-  }
-
-  get isDisabled(): boolean {
-    return !!this.control?.disabled;
-  }
-
-  // Métodos del template
-  onInput(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    this.control?.setValue(input.value);
-    this.control?.markAsDirty();
-  }
-
-  onBlur(): void {
-    this.control?.markAsTouched();
+    const ctrl = this.control();
+    return ctrl.invalid && ctrl.touched;
   }
 
   togglePasswordVisibility(): void {
@@ -65,10 +40,11 @@ export class FormFieldComponent {
   }
 
   getErrorMessage(): string | null {
-    if (!this.control?.errors) return null;
+    const ctrl = this.control();
+    if (!ctrl.errors) return null;
 
     const errorMap = this.errors();
-    const errorKeys = Object.keys(this.control.errors);
+    const errorKeys = Object.keys(ctrl.errors);
 
     for (const key of errorKeys) {
       if (errorMap[key]) {
@@ -79,8 +55,7 @@ export class FormFieldComponent {
   }
 
   getInputClasses(): string {
-    const base =
-      'w-full px-4 py-3 rounded-lg border bg-white text-slate-900 outline-none transition-all placeholder:text-slate-400';
+    const base = 'w-full px-4 py-3 rounded-lg border bg-white text-slate-900 outline-none transition-all placeholder:text-slate-400';
     const padding = this.type() === 'password' ? 'pr-12' : '';
 
     if (this.isInvalid) {

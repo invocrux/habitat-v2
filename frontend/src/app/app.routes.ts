@@ -1,13 +1,16 @@
 import { Routes } from '@angular/router';
 import { MainLayoutComponent } from './layout/components/main-layout/main-layout.component';
 import { authGuard } from './core/guards/auth.guard';
+
 export const routes: Routes = [
+  // Auth routes (public) - /auth/login, /auth/register, etc.
   {
-    path: 'login',
+    path: 'auth',
     loadChildren: () =>
       import('./features/login/login.routes').then((m) => m.loginRoutes),
   },
 
+  // Protected routes with MainLayout
   {
     path: '',
     component: MainLayoutComponent,
@@ -36,5 +39,7 @@ export const routes: Routes = [
       },
     ],
   },
-  { path: '**', redirectTo: 'login' },
+
+  // Fallback - redirect to auth/login
+  { path: '**', redirectTo: 'auth/login' },
 ];

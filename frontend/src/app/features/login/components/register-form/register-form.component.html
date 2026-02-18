@@ -1,0 +1,127 @@
+<div class="bg-white border border-slate-200 rounded-xl p-8 shadow-sm animate-fade-in">
+  <header class="mb-8">
+    <h2 class="text-2xl font-semibold text-slate-900">Solicitar Acceso</h2>
+    <p class="text-slate-500 mt-1">Completa tus datos para empezar</p>
+  </header>
+
+  <!-- Mensaje de error -->
+  @if (errorMessage()) {
+    <div class="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+      {{ errorMessage() }}
+    </div>
+  }
+
+  <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" class="space-y-6">
+    <!-- SECCIÓN: INFORMACIÓN PERSONAL -->
+    <div class="space-y-4">
+      <h4 class="text-primary-500 text-xs font-bold tracking-widest uppercase">
+        Información Personal
+      </h4>
+      
+      <!-- Nombre y Segundo Nombre -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <app-form-field
+          [control]="nombreControl"
+          label="Nombre"
+          type="text"
+          placeholder="Ej. Juan"
+          [errors]="{ required: 'Este campo es obligatorio' }"
+        />
+        <app-form-field
+          [control]="segundoNombreControl"
+          label="Segundo Nombre"
+          type="text"
+          placeholder="Ej. Carlos"
+          [errors]="{}"
+        />
+      </div>
+
+      <!-- Apellido y Segundo Apellido -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <app-form-field
+          [control]="apellidoControl"
+          label="Apellido"
+          type="text"
+          placeholder="Ej. Pérez"
+          [errors]="{ required: 'Este campo es obligatorio' }"
+        />
+        <app-form-field
+          [control]="segundoApellidoControl"
+          label="Segundo Apellido"
+          type="text"
+          placeholder="Ej. García"
+          [errors]="{}"
+        />
+      </div>
+    </div>
+
+    <!-- SECCIÓN: CREDENCIALES -->
+    <div class="space-y-4">
+      <h4 class="text-primary-500 text-xs font-bold tracking-widest uppercase pt-2">
+        Credenciales
+      </h4>
+
+      <!-- Email -->
+      <app-form-field
+        [control]="emailControl"
+        label="Correo Electrónico"
+        type="email"
+        placeholder="nombre@ejemplo.com"
+        [errors]="{ required: 'Este campo es obligatorio', email: 'Ingrese un correo electrónico válido' }"
+      />
+
+      <!-- Contraseña y Confirmación -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <app-form-field
+          [control]="passwordControl"
+          label="Contraseña"
+          type="password"
+          placeholder="••••••••"
+          [errors]="{ required: 'Este campo es obligatorio', minlength: 'Mínimo 6 caracteres' }"
+        />
+        <app-form-field
+          [control]="confirmPasswordControl"
+          label="Confirmación"
+          type="password"
+          placeholder="••••••••"
+          [errors]="{ required: 'Este campo es obligatorio' }"
+        />
+      </div>
+    </div>
+
+    <!-- Submit Button -->
+    <div class="pt-4">
+      <button
+        type="submit"
+        [disabled]="isLoading()"
+        class="w-full bg-primary-500 hover:bg-primary-600 disabled:bg-primary-300 text-white font-semibold py-3 px-4 rounded-lg transition-all shadow-lg shadow-orange-500/10 active:scale-[0.98] disabled:cursor-not-allowed flex items-center justify-center gap-2"
+      >
+        @if (isLoading()) {
+          <svg class="animate-spin h-5 w-5" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+          </svg>
+          <span>Enviando...</span>
+        } @else {
+          <span>Enviar Solicitud</span>
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
+          </svg>
+        }
+      </button>
+    </div>
+
+    <!-- Link a Login -->
+    <div class="text-center pt-4 border-t border-slate-200">
+      <p class="text-slate-600">
+        ¿Ya tienes una cuenta?
+        <a 
+          routerLink="/auth/login"
+          class="text-primary-500 font-semibold hover:text-primary-600 ml-1 hover:underline underline-offset-4"
+        >
+          Iniciar Sesión
+        </a>
+      </p>
+    </div>
+  </form>
+</div>
