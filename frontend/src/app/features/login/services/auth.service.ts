@@ -2,13 +2,12 @@ import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
+import { IResponseLogin } from '../utils/interfaces';
+import { UserService } from '../../../core/services';
 
 interface LoginRequest {
   email: string;
   password: string;
-}
-interface AuthResponse {
-  token: string;
 }
 
 @Injectable({
@@ -20,6 +19,7 @@ export class AuthService {
   private tokenSignal = signal<string | null>(this.getStoredToken());
   private http = inject(HttpClient);
   private router = inject(Router);
+  private userService = inject(UserService);
   isAuthenticated = computed(() => !!this.tokenSignal());
   constructor() {}
 
@@ -27,16 +27,22 @@ export class AuthService {
     return sessionStorage.getItem(this.TOKEN_KEY);
   }
 
-  login(credentials: LoginRequest): Observable<AuthResponse> {
+  login(credentials: LoginRequest): Observable<IResponseLogin> {
     return this.http
-      .post<AuthResponse>(`${this.API_URL}/auth/login`, credentials)
-      .pipe(tap((response) => this.setToken(response.token)));
+      .post<IResponseLogin>(`${this.API_URL}/auth/login`, credentials)
+      .pipe(
+        tap((response) => {
+          this.setToken(response.token);
+          this.userService.setUser(response.usuario);
+        }),
+      );
   }
 
   logout(): void {
     sessionStorage.removeItem(this.TOKEN_KEY);
     this.tokenSignal.set(null);
-    this.router.navigate(['/login']);
+    this.userService.clearUser();
+    this.router.navigate(['/auth/login']);
   }
 
   private setToken(token: string): void {

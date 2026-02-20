@@ -18,6 +18,13 @@ export interface IUploadPassword {
 
 export interface IResponseLogin {
   token: string;
+  usuario: {
+    id: string;
+    email: string;
+    nombre: string;
+    apellido: string | null;
+    rolId: string;
+  };
 }
 
 export interface IFormRegisterNewUser {
@@ -29,3 +36,6 @@ export interface IFormRegisterNewUser {
   password: string;
   confirmPassword: string;
 }
+
+
+

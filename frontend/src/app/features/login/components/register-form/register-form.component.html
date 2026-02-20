@@ -1,4 +1,6 @@
-<div class="bg-white border border-slate-200 rounded-xl p-8 shadow-sm animate-fade-in">
+<div
+  class="bg-white border border-slate-200 rounded-xl p-8 shadow-sm animate-fade-in"
+>
   <header class="mb-8">
     <h2 class="text-2xl font-semibold text-slate-900">Solicitar Acceso</h2>
     <p class="text-slate-500 mt-1">Completa tus datos para empezar</p>
@@ -6,7 +8,9 @@
 
   <!-- Mensaje de error -->
   @if (errorMessage()) {
-    <div class="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+    <div
+      class="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm"
+    >
       {{ errorMessage() }}
     </div>
   }
@@ -17,7 +21,7 @@
       <h4 class="text-primary-500 text-xs font-bold tracking-widest uppercase">
         Información Personal
       </h4>
-      
+
       <!-- Nombre y Segundo Nombre -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <app-form-field
@@ -57,7 +61,9 @@
 
     <!-- SECCIÓN: CREDENCIALES -->
     <div class="space-y-4">
-      <h4 class="text-primary-500 text-xs font-bold tracking-widest uppercase pt-2">
+      <h4
+        class="text-primary-500 text-xs font-bold tracking-widest uppercase pt-2"
+      >
         Credenciales
       </h4>
 
@@ -67,7 +73,10 @@
         label="Correo Electrónico"
         type="email"
         placeholder="nombre@ejemplo.com"
-        [errors]="{ required: 'Este campo es obligatorio', email: 'Ingrese un correo electrónico válido' }"
+        [errors]="{
+          required: 'Este campo es obligatorio',
+          email: 'Ingrese un correo electrónico válido',
+        }"
       />
 
       <!-- Contraseña y Confirmación -->
@@ -77,14 +86,21 @@
           label="Contraseña"
           type="password"
           placeholder="••••••••"
-          [errors]="{ required: 'Este campo es obligatorio', minlength: 'Mínimo 6 caracteres' }"
+          [showPasswordRequirements]="true"
+          [errors]="{
+            required: 'Este campo es obligatorio',
+            contrasenaInsegura: 'La contraseña no cumple los requisitos',
+          }"
         />
         <app-form-field
           [control]="confirmPasswordControl"
           label="Confirmación"
           type="password"
           placeholder="••••••••"
-          [errors]="{ required: 'Este campo es obligatorio' }"
+          [errors]="{
+            required: 'Este campo es obligatorio',
+            passwordsMismatch: 'Las contraseñas no coinciden',
+          }"
         />
       </div>
     </div>
@@ -98,14 +114,36 @@
       >
         @if (isLoading()) {
           <svg class="animate-spin h-5 w-5" viewBox="0 0 24 24">
-            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"></circle>
-            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+            <circle
+              class="opacity-25"
+              cx="12"
+              cy="12"
+              r="10"
+              stroke="currentColor"
+              stroke-width="4"
+              fill="none"
+            ></circle>
+            <path
+              class="opacity-75"
+              fill="currentColor"
+              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+            ></path>
           </svg>
           <span>Enviando...</span>
         } @else {
           <span>Enviar Solicitud</span>
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
+          <svg
+            class="w-5 h-5"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M14 5l7 7m0 0l-7 7m7-7H3"
+            ></path>
           </svg>
         }
       </button>
@@ -115,7 +153,7 @@
     <div class="text-center pt-4 border-t border-slate-200">
       <p class="text-slate-600">
         ¿Ya tienes una cuenta?
-        <a 
+        <a
           routerLink="/auth/login"
           class="text-primary-500 font-semibold hover:text-primary-600 ml-1 hover:underline underline-offset-4"
         >

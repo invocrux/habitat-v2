@@ -1,15 +1,21 @@
 import { ToastService } from './../../../../shared/services/toast.service';
-import { Component, inject, OnDestroy, signal } from '@angular/core';
+import { ErrorHandlerService } from './../../../../shared/services/error-handler.service';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
+  AbstractControl,
   FormBuilder,
   FormControl,
   ReactiveFormsModule,
+  ValidationErrors,
+  ValidatorFn,
   Validators,
 } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { FormFieldComponent } from '../../../../shared/components';
 import { LoginService } from '../../services/login.service';
 import { NewUserRegister } from '../../utils/new-user.mapper';
+import { catchError, finalize } from 'rxjs';
 
 @Component({
   selector: 'app-register-form',
@@ -17,23 +23,29 @@ import { NewUserRegister } from '../../utils/new-user.mapper';
   templateUrl: './register-form.component.html',
   styleUrl: './register-form.component.scss',
 })
-export class RegisterFormComponent implements OnDestroy {
-  private fb = inject(FormBuilder);
-  private router = inject(Router);
-  private loginService = inject(LoginService);
-  private readonly alertToast = inject(ToastService);
+export class RegisterFormComponent {
+  private readonly fb = inject(FormBuilder);
+  private readonly router = inject(Router);
+  private readonly loginService = inject(LoginService);
+  private readonly toast = inject(ToastService);
+  private readonly errorHandler = inject(ErrorHandlerService);
+  private readonly destroyRef = inject(DestroyRef);
+
   isLoading = signal(false);
   errorMessage = signal<string | null>(null);
 
-  registerForm = this.fb.nonNullable.group({
-    nombre: ['', [Validators.required]],
-    segundoNombre: [''],
-    apellido: ['', [Validators.required]],
-    segundoApellido: [''],
-    email: ['', [Validators.required, Validators.email]],
-    password: ['', [Validators.required, Validators.minLength(6)]],
-    confirmPassword: ['', [Validators.required]],
-  });
+  registerForm = this.fb.nonNullable.group(
+    {
+      nombre: ['', [Validators.required]],
+      segundoNombre: [''],
+      apellido: ['', [Validators.required]],
+      segundoApellido: [''],
+      email: ['', [Validators.required, Validators.email]],
+      password: ['', [Validators.required, this.contrasenaSeguraValidator()]],
+      confirmPassword: ['', [Validators.required]],
+    },
+    { validators: [this.passwordsMatchValidator()] }
+  );
 
   // Getters para los controles
   get nombreControl(): FormControl {
@@ -70,28 +82,50 @@ export class RegisterFormComponent implements OnDestroy {
       return;
     }
 
-    // Validar que las contraseñas coincidan
-    const { password, confirmPassword } = this.registerForm.getRawValue();
-    if (password !== confirmPassword) {
-      this.errorMessage.set('Las contraseñas no coinciden');
-      return;
-    }
-
     this.isLoading.set(true);
     this.errorMessage.set(null);
 
-    console.log('Registrando usuario:', this.registerForm.getRawValue());
-
-    // this.loginService.registerUserfromLogin(NewUserRegister.handle(this.registerForm.getRawValue()))
-
-    setTimeout(() => {
-      this.alertToast.success();
-      this.isLoading.set(false);
-      this.router.navigate(['/auth/login']);
-    }, 1500);
+    this.loginService
+      .registerUserfromLogin(
+        NewUserRegister.handle(this.registerForm.getRawValue()),
+      )
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        catchError(this.errorHandler.handle),
+        finalize(() => this.isLoading.set(false)),
+      )
+      .subscribe(() => {
+        this.toast.success({
+          title: 'Registro exitoso',
+          message: 'Tu cuenta fue creada. Ahora podés iniciar sesión.',
+        });
+        this.router.navigate(['/auth/login']);
+      });
   }
 
-  ngOnDestroy(): void {
-    throw new Error('Method not implemented.');
+  contrasenaSeguraValidator(): ValidatorFn {
+    return (control: AbstractControl): ValidationErrors | null => {
+      const value = control.value;
+      if (!value) return null;
+
+      const regex = /^(?=.*[A-Z])(?=.*\d)(?=.*[.@$!%*?&])[A-Za-z\d.@$!%*?&]{8,}$/;
+      return regex.test(value) ? null : { contrasenaInsegura: true };
+    };
+  }
+
+  passwordsMatchValidator(): ValidatorFn {
+    return (group: AbstractControl): ValidationErrors | null => {
+      const password = group.get('password')?.value;
+      const confirmPassword = group.get('confirmPassword')?.value;
+
+      if (!password || !confirmPassword) return null;
+
+      if (password !== confirmPassword) {
+        group.get('confirmPassword')?.setErrors({ passwordsMismatch: true });
+        return { passwordsMismatch: true };
+      }
+
+      return null;
+    };
   }
 }

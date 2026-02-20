@@ -39,15 +39,16 @@ export class ErrorHandlerService {
   private parseHttpError(error: HttpErrorResponse): { title: string; message: string } {
     const apiError = error.error as ApiError;
 
-    // Mensaje del backend
-    if (apiError?.message) {
+    // Mensaje del backend (soporta tanto 'message' como 'error')
+    const backendMessage = apiError?.message || apiError?.error;
+    if (backendMessage) {
       return {
         title: this.getTitleByStatus(error.status),
-        message: apiError.message,
+        message: backendMessage,
       };
     }
 
-    // Error por status code
+    // Error por status code (fallback si el backend no envía mensaje)
     switch (error.status) {
       case 0:
         return {
@@ -105,6 +106,7 @@ export class ErrorHandlerService {
   }
 
   private getTitleByStatus(status: number): string {
+    console.log('handle error', status);
     if (status >= 500) return 'Error del servidor';
     if (status >= 400) return 'Error';
     return 'Error';

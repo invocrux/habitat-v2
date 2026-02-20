@@ -1,26 +1,36 @@
-import { Component, inject, signal } from '@angular/core';
-import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
+import {
+  FormBuilder,
+  FormControl,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { AuthService } from '../../../../core/services/auth.service';
+import { AuthService } from '../../services/auth.service';
 import { FormFieldComponent } from '../../../../shared/components';
+import { catchError, finalize } from 'rxjs';
+import { ErrorHandlerService } from '../../../../shared/services';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 @Component({
   selector: 'app-login',
   imports: [ReactiveFormsModule, FormFieldComponent, RouterLink],
   templateUrl: './login.component.html',
-  styleUrl: './login.component.scss'
+  styleUrl: './login.component.scss',
 })
 export class LoginComponent {
   private fb = inject(FormBuilder);
   private authService = inject(AuthService);
   private router = inject(Router);
+  private readonly handleError = inject(ErrorHandlerService);
+  private readonly destroyRef = inject(DestroyRef);
 
   isLoading = signal(false);
   errorMessage = signal<string | null>(null);
 
   loginForm = this.fb.group({
     email: ['', [Validators.required, Validators.email]],
-    password: ['', [Validators.required, Validators.minLength(6)]]
+    password: ['', [Validators.required, Validators.minLength(6)]],
   });
 
   // Getters para pasar los controles al FormFieldComponent
@@ -43,19 +53,17 @@ export class LoginComponent {
 
     const { email, password } = this.loginForm.getRawValue();
 
-    this.authService.login({ email: email!, password: password! }).subscribe({
-      next: () => {
-        this.router.navigate(['/home']);
-      },
-      error: (err) => {
-        this.isLoading.set(false);
-        this.errorMessage.set(err.error?.message || 'Error al iniciar sesión. Intenta de nuevo.');
-      }
-    });
+    this.authService
+      .login({ email: email!, password: password! })
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        catchError(this.handleError.handle),
+        finalize(() => this.isLoading.set(false)),
+      )
+      .subscribe(() => this.router.navigate(['/home']));
   }
 
   loginWithGoogle(): void {
-    // TODO: Implementar OAuth con Google
     console.log('Login con Google - pendiente de implementar');
   }
 }

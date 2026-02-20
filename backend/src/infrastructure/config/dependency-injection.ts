@@ -10,6 +10,8 @@ import { UsuarioController } from "../adapters/controllers/usuario.controller.js
 import { AutenticacionMiddleware } from "../middleware/autenticacion.middleware.js";
 import { ErrorHandlerMiddleware } from "../middleware/error-handler.middleware.js";
 import { UsuarioRoutes } from "../adapters/routes/usuario.routes.js";
+import { AuthRoutes } from "../adapters/routes/auth.routes.js";
+import { ResendEmailService } from "../adapters/services/resend-email.service.js";
 
 export class DependencyInjectionContainer{
     private static prisma: PrismaClient = new PrismaClient();
@@ -27,6 +29,11 @@ export class DependencyInjectionContainer{
     static obtenerJwtService(){
         return new JsonwebtokenJwtService();
     }
+
+    static obtenerEnvioCorreoService(){
+        return new ResendEmailService();
+    }
+    
 
     // Use Cases
     static obtenerCrearUsuarioUseCase(){
@@ -63,7 +70,8 @@ export class DependencyInjectionContainer{
             this.obtenerCrearUsuarioUseCase(),
             this.obtenerAutenticarUsuarioUseCase(),
             this.obtenerObtenerUsuarioUseCase(),
-            this.obtenerCambiarContrasenaUseCase()
+            this.obtenerCambiarContrasenaUseCase(),
+            this.obtenerEnvioCorreoService()
         )
     }
 
@@ -82,6 +90,10 @@ export class DependencyInjectionContainer{
             this.obtenerUsuarioController(),
             this.obtenerAutenticacionMiddleware()
         )
+    }
+
+    static obtenerAuthRoutes(){
+        return new AuthRoutes(this.obtenerUsuarioController())
     }
 
     // Prisma

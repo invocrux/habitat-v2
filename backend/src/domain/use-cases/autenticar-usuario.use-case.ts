@@ -1,9 +1,9 @@
-import { Usuario } from '../entities/usuario.entity.js';
 import { IUsuarioRepository } from '../ports/repositories/usuario.repository.port.js';
 import { IContrasenaEncriptacionService } from '../ports/services/contrasena-encriptacion.service.port.js';
 import { IJwtService } from '../ports/services/jwt.service.port.js';
 import { ValidationException } from '../../shared/exceptions/validation.exception.js';
 import { UsuarioNoEncontradoException } from '../../shared/exceptions/usuario-no-encontrado.exception.js';
+import { AuthResponse } from '../../application/dtos/usuario.inputs.js';
 
 export class AutenticarUsuarioUseCase {
   constructor(
@@ -11,7 +11,7 @@ export class AutenticarUsuarioUseCase {
     private contrasenaService: IContrasenaEncriptacionService,
     private jwtService: IJwtService
   ) {}
-  async ejecutar(email: string, password: string): Promise<string> {
+  async ejecutar(email: string, password: string): Promise<AuthResponse> {
     // Buscar usuario por email
     const usuario = await this.usuarioRepository.obtenerPorEmail(email);
     if (!usuario) {
@@ -28,6 +28,15 @@ export class AutenticarUsuarioUseCase {
       email: usuario.obtenerEmail(),
       rolId: usuario.obtenerRolId(),
     });
-    return token;
+    return {
+      token,
+      usuario: {
+        id: usuario.obtenerId(),
+        email: usuario.obtenerEmail(),
+        nombre: usuario.obtenerNombre(),
+        apellido: usuario.obtenerApellido(),
+        rolId: usuario.obtenerRolId()
+      }
+    };
   }
 }

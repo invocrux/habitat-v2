@@ -18,18 +18,14 @@ export class LoginService {
   private readonly http = inject(HttpClient);
   constructor() {}
 
-  getLogin(body: IBodyLogin): Observable<IResponseLogin> {
-    const url = `${API}/auth/login`;
-    return this.http.post<IResponseLogin>(url, { body });
-  }
 
   registerUserfromLogin(body: IBodyNewUserRegister): Observable<void> {
-    const url = `${API}/usuarios/registrarse`;
-    return this.http.post<void>(url, { body });
+    const url = `${API}/auth/registrarse`;
+    return this.http.post<void>(url, body);
   }
 
   uploadPasswordUser(body: IUploadPassword, id: string): Observable<void>{
-    const url = `${API}/usuarios/${id}`;
-    return this.http.put<void>(url, {body});
+    const url = `${API}/usuarios/${id}/contrasena`;
+    return this.http.put<void>(url, body);
   }
 }

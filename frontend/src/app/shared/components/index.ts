@@ -8,3 +8,4 @@ export * from './toast-container/toast-container.component';
 export * from './alert/alert.component';
 export * from './spinner/spinner.component';
 export * from './skeleton/skeleton.component';
+export * from './popover-error/popover-error.component';

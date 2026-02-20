@@ -1,13 +1,14 @@
-import { Component, input, signal } from '@angular/core';
+import { Component, input, signal, computed } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideEye, lucideEyeOff } from '@ng-icons/lucide';
+import { PopoverErrorComponent } from '../popover-error/popover-error.component';
 
 type InputType = 'text' | 'email' | 'password' | 'number';
 
 @Component({
   selector: 'app-form-field',
-  imports: [NgIcon, ReactiveFormsModule],
+  imports: [NgIcon, ReactiveFormsModule, PopoverErrorComponent],
   viewProviders: [provideIcons({ lucideEye, lucideEyeOff })],
   templateUrl: './form-field.component.html',
   styleUrl: './form-field.component.scss',
@@ -19,6 +20,9 @@ export class FormFieldComponent {
   type = input<InputType>('text');
   placeholder = input<string>('');
   errors = input<Record<string, string>>({});
+  
+  // Para habilitar la validación visual de requisitos de contraseña
+  showPasswordRequirements = input<boolean>(false);
 
   // Estado interno
   showPassword = signal(false);
@@ -52,6 +56,21 @@ export class FormFieldComponent {
       }
     }
     return null;
+  }
+
+  // Determina si mostrar el popover de requisitos de contraseña
+  get shouldShowPasswordRequirements(): boolean {
+    const ctrl = this.control();
+    return (
+      this.showPasswordRequirements() &&
+      this.type() === 'password' &&
+      ctrl.touched &&
+      ctrl.errors?.['contrasenaInsegura']
+    );
+  }
+
+  get passwordValue(): string {
+    return this.control().value || '';
   }
 
   getInputClasses(): string {
