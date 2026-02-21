@@ -7,7 +7,7 @@ import {
 } from '../utils/interfaces';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { environment } from '../../../../environments/environment.local';
+import { environment } from '../../../../environments/environment';
 
 const API = environment.CONNECTIOS[0].API;
 

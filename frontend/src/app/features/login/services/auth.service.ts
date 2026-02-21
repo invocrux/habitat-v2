@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
 import { IResponseLogin } from '../utils/interfaces';
 import { UserService } from '../../../core/services';
+import { environment } from '../../../../environments/environment';
 
 interface LoginRequest {
   email: string;
@@ -14,7 +15,7 @@ interface LoginRequest {
   providedIn: 'root',
 })
 export class AuthService {
-  private readonly API_URL = 'http://localhost:3000/api';
+  private readonly API_URL = environment.CONNECTIOS[0].API;
   private readonly TOKEN_KEY = 'auth_token';
   private tokenSignal = signal<string | null>(this.getStoredToken());
   private http = inject(HttpClient);

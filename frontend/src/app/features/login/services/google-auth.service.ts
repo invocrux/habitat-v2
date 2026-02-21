@@ -2,7 +2,7 @@ import { inject, Injectable, NgZone, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { catchError, Observable } from 'rxjs';
-import { environment } from '../../../../environments/environment.local';
+import { environment } from '../../../../environments/environment';
 import { AuthService } from './auth.service';
 import { ErrorHandlerService } from '../../../shared/services';
 
