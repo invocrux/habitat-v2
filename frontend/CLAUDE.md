@@ -183,7 +183,8 @@ import { lucideBell, lucidePlus } from '@ng-icons/lucide';
 - **Table** - Dynamic table with pagination, sorting, column reorder, editable cells
 - **TableToolbar** - Search, filters, export/import
 - **FilterModal** - Advanced filtering
-- **FormFieldComponent** - Reusable form input with validation display (receives `FormControl` as input)
+- **FormFieldComponent** - Reusable form input with validation display and popover errors
+- **PopoverErrorComponent** - Floating error popover with password requirements checklist
 - **Toast** - Individual toast notification with icon, title, message, progress bar
 - **ToastContainer** - Stacks toasts in bottom-right corner (auto-included in app.component)
 - **Alert** - Inline feedback component (success, error, warning, info) for contextual messages
@@ -226,10 +227,76 @@ features/login/
 └── login.routes.ts           # Auth routes configuration
 ```
 
-### Auth Services (`core/`)
-- **AuthService** (`core/services/auth.service.ts`) - JWT auth with signals, login/logout, token management
+### Auth Services
+- **AuthService** (`features/login/services/auth.service.ts`) - JWT auth with signals, login/logout, token management
+- **GoogleAuthService** (`features/login/services/google-auth.service.ts`) - Google OAuth2 integration
 - **authGuard** (`core/guards/auth.guard.ts`) - Protects routes, redirects to `/auth/login`
 - **authInterceptor** (`core/interceptors/auth.interceptor.ts`) - Attaches Bearer token to requests
+
+## Google OAuth2 Integration
+
+### Overview
+Users can sign in with Google using OAuth2 popup flow. The integration uses Google Identity Services SDK.
+
+### Architecture
+- **GoogleAuthService** handles SDK initialization, popup trigger, and backend authentication
+- Uses OAuth2 `code` flow (not credential/id_token flow)
+- Backend exchanges code for user info via `google-auth-library`
+
+### Environment Configuration
+```typescript
+// environments/environment.local.ts
+export const environment = {
+  production: false,
+  CONNECTIOS: [
+    {
+      API: 'http://localhost:3000/api',
+      GOOGLE_CLIENT_ID: 'your-client-id.apps.googleusercontent.com'
+    }
+  ]
+};
+```
+
+### Usage in Components
+```typescript
+// Inject the service
+readonly googleAuth = inject(GoogleAuthService);
+
+// Initialize on component init
+ngOnInit() {
+  this.googleAuth.initialize();
+}
+
+// Trigger sign in
+loginWithGoogle(): void {
+  this.googleAuth.signIn();
+}
+```
+
+```html
+<!-- Custom button with loading state -->
+<button (click)="loginWithGoogle()" [disabled]="googleAuth.isLoading()">
+  @if (googleAuth.isLoading()) {
+    <span>Conectando...</span>
+  } @else {
+    <span>Continuar con Google</span>
+  }
+</button>
+```
+
+### Flow
+1. User clicks "Continuar con Google"
+2. `GoogleAuthService.signIn()` opens Google OAuth popup
+3. User selects Google account
+4. Google returns authorization `code`
+5. Service sends code to backend `/auth/google`
+6. Backend exchanges code for user data, creates/links user, returns JWT
+7. Service calls `AuthService.handleExternalLogin()` and redirects to `/home`
+
+### Account Linking
+- If user signs in with Google and email already exists → links Google ID to existing account
+- If email doesn't exist → creates new user with Google data (no password)
+- Users who registered with Google have `password: null` in database
 
 ## UI Feedback System
 
@@ -483,3 +550,104 @@ Custom animations defined in `tailwind.config.js`:
 - `shared/services/index.ts`
 - `features/home/components/index.ts`
 - `features/login/components/index.ts`
+
+---
+
+## PopoverError Component (`shared/components/popover-error/`)
+
+Floating error popover that appears below form fields. Supports simple messages or password requirements checklist.
+
+### Usage (via FormFieldComponent)
+```html
+<!-- Simple error message -->
+<app-form-field
+  [control]="emailControl"
+  [errors]="{ required: 'Este campo es obligatorio', email: 'Email inválido' }"
+/>
+
+<!-- Password with requirements checklist -->
+<app-form-field
+  [control]="passwordControl"
+  type="password"
+  [showPasswordRequirements]="true"
+  [errors]="{ required: 'Este campo es obligatorio', contrasenaInsegura: 'No cumple requisitos' }"
+/>
+```
+
+### Features
+- **Floating**: Uses `position: absolute`, doesn't push DOM content
+- **Arrow**: Visual indicator pointing to the field
+- **Password checklist**: Shows ✓/✗ for each requirement:
+  - Mínimo 8 caracteres
+  - Una letra mayúscula
+  - Un número
+  - Un carácter especial (.@$!%*?&)
+
+### Direct Usage (standalone)
+```html
+<app-popover-error
+  [message]="'Error message'"
+  [showPasswordRequirements]="false"
+/>
+
+<app-popover-error
+  [showPasswordRequirements]="true"
+  [passwordValue]="passwordControl.value"
+/>
+```
+
+---
+
+## Form Validation Patterns
+
+### Custom Validators
+
+**Password strength validator:**
+```typescript
+contrasenaSeguraValidator(): ValidatorFn {
+  return (control: AbstractControl): ValidationErrors | null => {
+    const value = control.value;
+    if (!value) return null;
+    
+    const regex = /^(?=.*[A-Z])(?=.*\d)(?=.*[.@$!%*?&])[A-Za-z\d.@$!%*?&]{8,}$/;
+    return regex.test(value) ? null : { contrasenaInsegura: true };
+  };
+}
+```
+
+**Passwords match validator (group-level):**
+```typescript
+passwordsMatchValidator(): ValidatorFn {
+  return (group: AbstractControl): ValidationErrors | null => {
+    const password = group.get('password')?.value;
+    const confirmPassword = group.get('confirmPassword')?.value;
+
+    if (!password || !confirmPassword) return null;
+
+    if (password !== confirmPassword) {
+      group.get('confirmPassword')?.setErrors({ passwordsMismatch: true });
+      return { passwordsMismatch: true };
+    }
+    return null;
+  };
+}
+```
+
+### Applying Group Validators
+```typescript
+registerForm = this.fb.nonNullable.group(
+  {
+    password: ['', [Validators.required, this.contrasenaSeguraValidator()]],
+    confirmPassword: ['', [Validators.required]],
+  },
+  { validators: [this.passwordsMatchValidator()] }
+);
+```
+
+### Error Keys Convention
+| Validator | Error Key | Usage |
+|-----------|-----------|-------|
+| `Validators.required` | `required` | Built-in |
+| `Validators.email` | `email` | Built-in |
+| `contrasenaSeguraValidator()` | `contrasenaInsegura` | Custom |
+| `passwordsMatchValidator()` | `passwordsMismatch` | Custom (group)

@@ -53,4 +53,9 @@ export class AuthService {
   getToken(): string | null {
     return this.tokenSignal();
   }
+
+  handleExternalLogin(response: IResponseLogin): void {
+    this.setToken(response.token);
+    this.userService.setUser(response.usuario);
+  }
 }

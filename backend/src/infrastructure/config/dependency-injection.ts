@@ -12,10 +12,11 @@ import { ErrorHandlerMiddleware } from "../middleware/error-handler.middleware.j
 import { UsuarioRoutes } from "../adapters/routes/usuario.routes.js";
 import { AuthRoutes } from "../adapters/routes/auth.routes.js";
 import { ResendEmailService } from "../adapters/services/resend-email.service.js";
+import { GoogleAuthService } from "../adapters/services/google-auth.service.js";
+import { AutenticarGoogleUseCase } from "../../domain/use-cases/google-auth.use-case.js";
 
 export class DependencyInjectionContainer{
     private static prisma: PrismaClient = new PrismaClient();
-
     // Repositories
     static obtenerUsuarioRepository(){
         return new UsuarioPrismaRepository(this.prisma);
@@ -34,6 +35,12 @@ export class DependencyInjectionContainer{
         return new ResendEmailService();
     }
     
+    static obtenerIniciarSesionGoogle(){
+        return new GoogleAuthService(
+            process.env.GOOGLE_CLIENT_ID || '',
+            process.env.GOOGLE_CLIENT_SECRET || ''
+        )
+    }
 
     // Use Cases
     static obtenerCrearUsuarioUseCase(){
@@ -64,6 +71,15 @@ export class DependencyInjectionContainer{
         )
     }
 
+    static obtenerIniciarSesionUseCase(){
+        return new AutenticarGoogleUseCase(
+            this.obtenerUsuarioRepository(),
+            this.obtenerJwtService(),
+            this.obtenerIniciarSesionGoogle()
+        )
+    }
+
+
     // Controllers
     static obtenerUsuarioController(){
         return new UsuarioController(
@@ -71,7 +87,8 @@ export class DependencyInjectionContainer{
             this.obtenerAutenticarUsuarioUseCase(),
             this.obtenerObtenerUsuarioUseCase(),
             this.obtenerCambiarContrasenaUseCase(),
-            this.obtenerEnvioCorreoService()
+            this.obtenerEnvioCorreoService(),
+            this.obtenerIniciarSesionUseCase()
         )
     }
 

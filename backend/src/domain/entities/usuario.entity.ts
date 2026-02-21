@@ -1,10 +1,13 @@
-import { Email } from '../value-objects/email.vo.js';
-import { Contrasena } from '../value-objects/contrasena.vo.js';
-import { Nombre } from '../value-objects/nombre.vo.js';
-import { Apellido } from '../value-objects/apellido.vo.js';
-import { SegundoNombre } from '../value-objects/segundo-nombre.vo.js';
-import { EstadoUsuario } from '../../shared/enums/estado-usuario.enum.js';
-import { CrearUsuarioInput, ReconstruirUsuarioInput } from '../../application/dtos/usuario.inputs.js';
+import { Email } from "../value-objects/email.vo.js";
+import { Contrasena } from "../value-objects/contrasena.vo.js";
+import { Nombre } from "../value-objects/nombre.vo.js";
+import { Apellido } from "../value-objects/apellido.vo.js";
+import { SegundoNombre } from "../value-objects/segundo-nombre.vo.js";
+import { EstadoUsuario } from "../../shared/enums/estado-usuario.enum.js";
+import {
+  CrearUsuarioInput,
+  ReconstruirUsuarioInput,
+} from "../../application/dtos/usuario.inputs.js";
 
 interface UsuarioConstructorInput {
   id: string;
@@ -18,6 +21,7 @@ interface UsuarioConstructorInput {
   estado?: EstadoUsuario;
   fechaCreacion?: Date;
   fechaActualizacion?: Date;
+  googleId?: string;
 }
 
 export class Usuario {
@@ -32,6 +36,7 @@ export class Usuario {
   readonly estado: EstadoUsuario;
   readonly fechaCreacion: Date;
   readonly fechaActualizacion: Date;
+  readonly googleId?: string;
 
   constructor(input: UsuarioConstructorInput) {
     const {
@@ -46,6 +51,7 @@ export class Usuario {
       estado = EstadoUsuario.ACTIVO,
       fechaCreacion = new Date(),
       fechaActualizacion = new Date(),
+      googleId,
     } = input;
 
     this.id = id;
@@ -59,6 +65,7 @@ export class Usuario {
     this.estado = estado;
     this.fechaCreacion = fechaCreacion;
     this.fechaActualizacion = fechaActualizacion;
+    this.googleId = googleId;
   }
 
   /**
@@ -72,18 +79,22 @@ export class Usuario {
       apellido,
       segundoNombre,
       segundoApellido,
-      rolId = '6b0b19b2-16c1-43f3-957c-d3f9f0c95c24',
+      rolId = "6b0b19b2-16c1-43f3-957c-d3f9f0c95c24",
     } = input;
 
     const emailVO = new Email(email);
     const passwordVO = new Contrasena(password);
     const nombreVO = new Nombre(nombre);
     const apellidoVO = new Apellido(apellido);
-    const segundoNombreVO = segundoNombre ? new SegundoNombre(segundoNombre) : undefined;
-    const segundoApellidoVO = segundoApellido ? new Apellido(segundoApellido) : undefined;
+    const segundoNombreVO = segundoNombre
+      ? new SegundoNombre(segundoNombre)
+      : undefined;
+    const segundoApellidoVO = segundoApellido
+      ? new Apellido(segundoApellido)
+      : undefined;
 
     return new Usuario({
-      id: '', // Será generado por la BD
+      id: "", // Será generado por la BD
       email: emailVO,
       password: passwordVO.obtenerValor(),
       nombre: nombreVO,
@@ -115,8 +126,12 @@ export class Usuario {
     const emailVO = new Email(email);
     const nombreVO = new Nombre(nombre);
     const apellidoVO = new Apellido(apellido);
-    const segundoNombreVO = segundoNombre ? new SegundoNombre(segundoNombre) : undefined;
-    const segundoApellidoVO = segundoApellido ? new Apellido(segundoApellido) : undefined;
+    const segundoNombreVO = segundoNombre
+      ? new SegundoNombre(segundoNombre)
+      : undefined;
+    const segundoApellidoVO = segundoApellido
+      ? new Apellido(segundoApellido)
+      : undefined;
 
     return new Usuario({
       id,
@@ -147,6 +162,48 @@ export class Usuario {
       fechaCreacion: this.fechaCreacion,
       fechaActualizacion: new Date(),
     });
+  }
+
+  public static crearDesdeGoogle(input: {
+    googleId: string;
+    email: string;
+    nombre: string;
+    apellido: string;
+    photoUrl?: string;
+  }): Usuario {
+    const emailVO = new Email(input.email);
+    const nombreVO = new Nombre(input.nombre);
+    const apellidoVO = new Apellido(input.apellido || "Sin apellido");
+    return new Usuario({
+      id: "", // Generado por BD
+      email: emailVO,
+      password: "", // Sin password para usuarios de Google
+      nombre: nombreVO,
+      apellido: apellidoVO,
+      rolId: "6b0b19b2-16c1-43f3-957c-d3f9f0c95c24", // Rol por defecto
+      googleId: input.googleId,
+    });
+  }
+
+  public vincularGoogle(googleId: string): Usuario {
+    return new Usuario({
+      id: this.id,
+      email: this.email,
+      password: this.password,
+      nombre: this.nombre,
+      apellido: this.apellido,
+      segundoNombre: this.segundoNombre,
+      segundoApellido: this.segundoApellido,
+      rolId: this.rolId,
+      estado: this.estado,
+      fechaCreacion: this.fechaCreacion,
+      fechaActualizacion: new Date(),
+      googleId,
+    });
+  }
+
+  public obtenerGoogleId(): string | undefined {
+    return this.googleId;
   }
 
   public obtenerEmail(): string {

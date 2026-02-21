@@ -98,6 +98,11 @@ export class AuthRoutes {
       "/registrarse",
       this.usuarioController.crear.bind(this.usuarioController),
     );
+
+    this.router.post(
+      "/google",
+      this.usuarioController.autenticarGoogle.bind(this.usuarioController),
+    );
   }
 
   obtenerRouter(): Router {

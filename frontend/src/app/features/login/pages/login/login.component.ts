@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import {
   FormBuilder,
   FormControl,
@@ -11,6 +11,7 @@ import { FormFieldComponent } from '../../../../shared/components';
 import { catchError, finalize } from 'rxjs';
 import { ErrorHandlerService } from '../../../../shared/services';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { GoogleAuthService } from '../../services/google-auth.service';
 
 @Component({
   selector: 'app-login',
@@ -18,12 +19,13 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss',
 })
-export class LoginComponent {
+export class LoginComponent implements OnInit {
   private fb = inject(FormBuilder);
   private authService = inject(AuthService);
   private router = inject(Router);
   private readonly handleError = inject(ErrorHandlerService);
   private readonly destroyRef = inject(DestroyRef);
+  readonly googleAuth = inject(GoogleAuthService);
 
   isLoading = signal(false);
   errorMessage = signal<string | null>(null);
@@ -40,6 +42,14 @@ export class LoginComponent {
 
   get passwordControl(): FormControl {
     return this.loginForm.get('password') as FormControl;
+  }
+
+  ngOnInit() {
+    this.googleAuth.initialize();
+  }
+
+  loginWithGoogle(): void {
+    this.googleAuth.signIn();
   }
 
   onSubmit(): void {
@@ -63,7 +73,4 @@ export class LoginComponent {
       .subscribe(() => this.router.navigate(['/home']));
   }
 
-  loginWithGoogle(): void {
-    console.log('Login con Google - pendiente de implementar');
-  }
 }

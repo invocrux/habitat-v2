@@ -38,13 +38,14 @@ enum EstadoBeneficiario {
 model Usuario {
   id                  String    @id @default(uuid())
   email               String    @unique
-  password            String
+  password            String?
   nombre              String
   segundo_nombre      String?
   apellido            String
   segundo_apellido    String?
   estado              EstadoUsuario @default(ACTIVO)
   photo_url           String?
+  google_id           String?   @unique
   fecha_creacion      DateTime  @default(now())
   fecha_actualizacion DateTime  @default(now()) @updatedAt
   rol_id              String
