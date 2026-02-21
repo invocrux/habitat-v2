@@ -32,8 +32,10 @@ export class App {
   }
 
   private configurarMiddlewares() {
+    const allowedOrigins = process.env.ALLOWED_ORIGINS?.split(',') || ['http://localhost:4200'];
+    
     this.app.use(cors({
-      origin: 'http://localhost:4200',
+      origin: allowedOrigins,
       credentials: true,
     }));
     this.app.use(express.json());
