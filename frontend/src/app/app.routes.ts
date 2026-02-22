@@ -23,6 +23,11 @@ export const routes: Routes = [
           import('./features/home/home.routes').then((m) => m.homeRoutes),
       },
       {
+        path: 'proyectos',
+        loadChildren: () =>
+          import('./features/proyectos/proyectos.routes').then((m) => m.proyectosRoutes),
+      },
+      {
         path: 'fases',
         loadChildren: () =>
           import('./features/fases/fases.routes').then((m) => m.fasesRoutes),
@@ -36,6 +41,11 @@ export const routes: Routes = [
         path: 'users',
         loadChildren: () =>
           import('./features/users/users.routes').then((m) => m.usersRoutes),
+      },
+      {
+        path: 'proyectos',
+        loadChildren: () =>
+          import('./features/proyectos/proyectos.routes').then((m) => m.proyectosRoutes),
       },
     ],
   },

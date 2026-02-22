@@ -165,52 +165,32 @@ await this.emailService.enviarEmail({
 ```
 
 ### Email Template Guidelines
-- Use **tables** for layout (email client compatibility)
-- Use **inline styles** (no external CSS)
-- Images must be **hosted externally** (PNG/JPG, no SVG)
-- Host images on S3: `https://habitat-completo-image.s3.us-east-2.amazonaws.com/`
+- **Table-based layout** required
+- **Inline styles** only
+- **External images** only (no SVG/Base64)
+- **Variables**: `RESEND_KEY`, `RESEND_FROM`
 
-### Environment Variables
-```
-RESEND_KEY=re_xxxxxxxx
-RESEND_FROM=Habitat <onboarding@resend.dev>
-```
+## Deployment (Render)
 
-**Note**: For production, verify your domain at resend.com/domains.
+Deployed as a Web Service on Render.
 
-## API Documentation
+### Configuration
+- **Root Directory**: `backend`
+- **Build Command**: `npm install && npm run build`
+- **Start Command**: `npm start`
+- **Environment**: Node.js
 
-Swagger documentation available at `/api-docs` powered by `swagger-jsdoc` and `swagger-ui-express`.
+### Key Environment Variables
+- `DATABASE_URL`: Connection string to Supabase with pooling.
+  - Format: `postgresql://postgres.[ref]:[pass]@aws-0-us-east-1.pooler.supabase.com:5432/postgres?pgbouncer=true&connection_limit=1`
+  - Must use **Session Mode (port 5432)** for compatibility with Render (no IPv6 support)
+  - Add `?pgbouncer=true&connection_limit=1` for serverless stability
+- `ALLOWED_ORIGINS`: Comma-separated list of allowed frontend domains for CORS.
+  - Example: `https://habitat-frontend.vercel.app,http://localhost:4200`
+- `NODE_ENV`: `production`
 
-## Entry Points
-
-- `src/index.ts`: Application bootstrap (loads env, starts server)
-- `src/app.ts`: Express app configuration (middleware, routes, error handling)
-- Server runs on port from `PORT` env variable (default 3000)
-
-## Environment Variables
-
-Create `.env` file with:
-```
-PORT=3000
-DATABASE_URL=postgresql://user:password@localhost:5432/habitat_db
-JWT_SECRET=your-secret-key
-RESEND_KEY=re_xxxxxxxx
-RESEND_FROM=Habitat <onboarding@resend.dev>
-GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com
-GOOGLE_CLIENT_SECRET=GOCSPX-xxxxxxxxxxxxxx
-```
-
-## Key Dependencies
-
-- **express** (5.2.1): Web framework
-- **@prisma/client** (6.19.2): ORM
-- **jsonwebtoken** (9.0.3): JWT handling
-- **bcrypt** (6.0.0): Password encryption
-- **resend**: Transactional email service
-- **google-auth-library**: Google OAuth2 verification
-- **swagger-jsdoc**, **swagger-ui-express**: API documentation
-- **typescript** (5.9.3): Language
+### Supabase Connection
+Render does not support IPv6, so you MUST use the IPv4 connection pooler (port 5432 or 6543). Direct connection will fail.
 
 ## Password Validation
 

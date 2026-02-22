@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { 
+import {
   lucideLayoutDashboard,
   lucidePencilRuler,
   lucideHardHat,
@@ -9,7 +9,9 @@ import {
   lucideBan,
   lucideUsers,
   lucideSettings,
-  lucidePanelLeft
+  lucidePanelLeft,
+  lucideBlocks
+
 } from '@ng-icons/lucide';
 
 interface NavItem {
@@ -21,7 +23,7 @@ interface NavItem {
 @Component({
   selector: 'app-sidebar',
   imports: [RouterLink, RouterLinkActive, NgIcon],
-  viewProviders: [provideIcons({ 
+  viewProviders: [provideIcons({
     lucideLayoutDashboard,
     lucidePencilRuler,
     lucideHardHat,
@@ -29,16 +31,18 @@ interface NavItem {
     lucideBan,
     lucideUsers,
     lucideSettings,
-    lucidePanelLeft
+    lucidePanelLeft,
+    lucideBlocks
   })],
   templateUrl: './sidebar.component.html',
   styleUrl: './sidebar.component.scss'
 })
 export class SidebarComponent {
-  isCollapsed = signal(false);
+  isCollapsed = signal(true);
 
   readonly navItems: NavItem[] = [
-    { label: 'Inicio', route: '/home', icon: 'lucideLayoutDashboard' },
+    { label: 'Inicio', route: '/home', icon: 'lucideBlocks' },
+    { label: 'Proyectos', route: '/proyectos', icon: 'lucideLayoutDashboard' },
     { label: 'Formulación', route: '/fases/formulacion', icon: 'lucidePencilRuler' },
     { label: 'Ejecución', route: '/fases/ejecucion', icon: 'lucideHardHat' },
     { label: 'Facturación', route: '/fases/facturacion', icon: 'lucideReceipt' },
@@ -46,10 +50,10 @@ export class SidebarComponent {
     { label: 'Usuarios', route: '/users', icon: 'lucideUsers' },
   ];
 
-  readonly configItem: NavItem = { 
-    label: 'Configuración', 
-    route: '/config', 
-    icon: 'lucideSettings' 
+  readonly configItem: NavItem = {
+    label: 'Configuración',
+    route: '/config',
+    icon: 'lucideSettings'
   };
 
   toggleSidebar(): void {

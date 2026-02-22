@@ -9,3 +9,8 @@ export * from './alert/alert.component';
 export * from './spinner/spinner.component';
 export * from './skeleton/skeleton.component';
 export * from './popover-error/popover-error.component';
+export * from './page-header/page-header.component';
+export * from './icon-button/icon-button.component';
+export * from './primary-button/primary-button.component';
+export * from './column-mapping-card/column-mapping-card.component';
+export * from './form-select/form-select.component';

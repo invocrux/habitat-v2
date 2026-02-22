@@ -1,13 +1,98 @@
 import { ApplicationConfig, provideZoneChangeDetection } from '@angular/core';
 import { provideRouter } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
+import { provideIcons } from '@ng-icons/core';
+import {
+  lucidePlus,
+  lucideListFilter,
+  lucideLayoutGrid,
+  lucideBell,
+  lucideLayoutDashboard,
+  lucidePencilRuler,
+  lucideHardHat,
+  lucideReceipt,
+  lucideBan,
+  lucideUsers,
+  lucideSettings,
+  lucidePanelLeft,
+  lucideBlocks,
+  lucideEllipsis,
+  lucideUser,
+  lucideEye,
+  lucideEyeOff,
+  lucideArrowLeft,
+  lucideCircleCheckBig,
+  lucideCircleCheck,
+  lucideCircleAlert,
+  lucideTriangleAlert,
+  lucideInfo,
+  lucideSend,
+  lucideCircleHelp,
+  lucideFileText,
+  lucideMessageSquare,
+  lucideClock,
+  lucideChevronLeft,
+  lucideChevronRight,
+  lucideChevronUp,
+  lucideChevronDown,
+  lucideFilter,
+  lucideFilterX,
+  lucideSearch,
+  lucideDownload,
+  lucideFileSpreadsheet,
+  lucideUpload,
+  lucideX,
+  lucideCheck
+} from '@ng-icons/lucide';
 
 import { routes } from './app.routes';
-import { provideHttpClient } from '@angular/common/http';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(routes),
-    provideHttpClient()
+    provideHttpClient(),
+    provideIcons({
+      lucidePlus,
+      lucideListFilter,
+      lucideLayoutGrid,
+      lucideBell,
+      lucideLayoutDashboard,
+      lucidePencilRuler,
+      lucideHardHat,
+      lucideReceipt,
+      lucideBan,
+      lucideUsers,
+      lucideSettings,
+      lucidePanelLeft,
+      lucideBlocks,
+      lucideEllipsis,
+      lucideUser,
+      lucideEye,
+      lucideEyeOff,
+      lucideArrowLeft,
+      lucideCircleCheckBig,
+      lucideCircleCheck,
+      lucideCircleAlert,
+      lucideTriangleAlert,
+      lucideInfo,
+      lucideSend,
+      lucideCircleHelp,
+      lucideFileText,
+      lucideMessageSquare,
+      lucideClock,
+      lucideChevronLeft,
+      lucideChevronRight,
+      lucideChevronUp,
+      lucideChevronDown,
+      lucideFilter,
+      lucideFilterX,
+      lucideSearch,
+      lucideDownload,
+      lucideFileSpreadsheet,
+      lucideUpload,
+      lucideX,
+      lucideCheck
+    })
   ]
 };

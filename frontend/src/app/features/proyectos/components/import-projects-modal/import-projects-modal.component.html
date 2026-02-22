@@ -1,0 +1,359 @@
+<!-- Modal Overlay -->
+<div
+  class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm"
+  (click)="cancel()"
+>
+  <!-- Modal Content -->
+  <div
+    class="relative w-full max-w-5xl max-h-[90vh] overflow-auto bg-white rounded-xl shadow-2xl animate-fade-in-scale mx-4"
+    (click)="$event.stopPropagation()"
+  >
+    <!-- Close Button -->
+    <button
+      class="absolute top-4 right-4 p-2 rounded-full hover:bg-gray-100 transition-colors text-gray-400 hover:text-gray-600 z-10"
+      (click)="cancel()"
+    >
+      <ng-icon name="lucideX" size="20" />
+    </button>
+
+    <!-- Step Indicator -->
+    <div class="px-8 pt-8 pb-6">
+      <div class="relative flex items-center justify-between max-w-lg mx-auto">
+        <!-- Progress Line Background -->
+        <div
+          class="absolute top-5 left-0 w-full h-0.5 bg-gray-200 -translate-y-1/2 z-0"
+        ></div>
+
+        @for (step of steps; track step.number) {
+          <div class="relative z-10 flex flex-col items-center">
+            <div
+              class="w-10 h-10 rounded-full flex items-center justify-center font-bold ring-4 ring-white transition-colors"
+              [class]="getStepClasses(step.number)"
+            >
+              @if (isStepCompleted(step.number)) {
+                <ng-icon name="lucideCircleCheck" size="24" />
+              } @else {
+                {{ step.number }}
+              }
+            </div>
+            <span
+              class="absolute -bottom-6 whitespace-nowrap text-xs uppercase tracking-wider transition-colors"
+              [class]="getLabelClasses(step.number)"
+            >
+              {{ step.number }} {{ step.label }}
+            </span>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Step Content -->
+    <div class="px-8 pt-8 pb-6">
+      @switch (currentStep()) {
+        @case (1) {
+          <ng-container *ngTemplateOutlet="step1Template" />
+        }
+        @case (2) {
+          <ng-container *ngTemplateOutlet="step2Template" />
+        }
+        @case (3) {
+          <ng-container *ngTemplateOutlet="step3Template" />
+        }
+      }
+    </div>
+
+    <!-- Footer Actions -->
+    <div
+      class="px-8 py-4 border-t border-gray-100 flex items-center justify-between"
+    >
+      @if (currentStep() > 1) {
+        <button
+          class="px-6 py-2.5 text-sm font-semibold text-gray-600 hover:text-gray-800 flex items-center gap-2 transition-colors"
+          (click)="previousStep()"
+        >
+          <ng-icon name="lucideChevronLeft" size="16" />
+          Atras
+        </button>
+      } @else {
+        <button
+          class="px-6 py-2.5 text-sm font-semibold text-gray-500 hover:text-gray-800 transition-colors"
+          (click)="cancel()"
+        >
+          Cancelar
+        </button>
+      }
+
+      <div class="flex items-center gap-4">
+        @if (currentStep() === 1 && !selectedFile()) {
+          <span class="text-xs text-gray-400 italic hidden sm:block">
+            No se ha seleccionado ningun archivo
+          </span>
+        }
+
+        @if (currentStep() === 2) {
+          <span class="text-xs text-gray-500 hidden sm:block">
+            Se han mapeado {{ enabledColumnsCount() }} de {{ totalColumnsCount() }} columnas detectadas
+          </span>
+        }
+
+        <button
+          class="px-8 py-2.5 rounded-lg font-bold flex items-center gap-2 transition-all"
+          [class]="
+            canContinue()
+              ? 'bg-primary-500 text-white hover:bg-primary-600 shadow-lg shadow-primary-500/25'
+              : 'bg-primary-200 text-white/80 cursor-not-allowed'
+          "
+          [disabled]="!canContinue() || isProcessing()"
+          (click)="nextStep()"
+        >
+          @if (isProcessing()) {
+            <span class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+            <span>Procesando...</span>
+          } @else {
+            <span>{{ isLastStep() ? 'Importar' : 'Siguiente' }}</span>
+            <ng-icon name="lucideChevronRight" size="16" />
+          }
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== STEP 1: Select File ==================== -->
+<ng-template #step1Template>
+  <div class="text-center mb-8 animate-slide-up">
+    <h2 class="text-2xl font-bold text-gray-800 mb-2">Importar Proyectos</h2>
+    <p class="text-gray-500 max-w-md mx-auto">
+      Suba su archivo de Excel o CSV para comenzar la carga masiva de sus
+      proyectos de mejora de vivienda.
+    </p>
+  </div>
+
+  <!-- Drag & Drop Area -->
+  @if (!selectedFile()) {
+    <div
+      class="group relative border-2 border-dashed rounded-xl p-12 cursor-pointer flex flex-col items-center justify-center text-center animate-fade-in transition-all duration-300"
+      [class]="
+        isDragOver()
+          ? 'border-primary-500 bg-primary-50 scale-[1.02]'
+          : 'border-primary-200 hover:border-primary-400 hover:bg-primary-50/50'
+      "
+      (dragover)="onDragOver($event)"
+      (dragleave)="onDragLeave($event)"
+      (drop)="onDrop($event)"
+      (click)="triggerFileInput()"
+    >
+      <div
+        class="w-20 h-20 mb-6 bg-primary-100 rounded-full flex items-center justify-center transition-all duration-300"
+        [class]="isDragOver() ? 'scale-110 shadow-lg shadow-primary-500/20' : 'group-hover:scale-110'"
+      >
+        <ng-icon 
+          name="lucideUpload" 
+          size="40" 
+          class="text-primary-500 transition-transform duration-300"
+          [class]="isDragOver() ? '-translate-y-1' : ''"
+        />
+      </div>
+
+      <div class="space-y-2">
+        <p class="text-lg font-semibold text-gray-800">
+          Suelte su archivo aqui o
+          <span class="text-primary-500 underline decoration-2 underline-offset-4"
+            >haga clic para buscar</span
+          >
+        </p>
+        <p
+          class="text-sm text-gray-400 uppercase tracking-widest font-medium"
+        >
+          SOPORTA .XLSX Y .CSV
+        </p>
+      </div>
+
+      <input
+        #fileInput
+        type="file"
+        accept=".csv,.xlsx"
+        class="hidden"
+        (change)="onFileSelected($event)"
+      />
+    </div>
+  } @else {
+    <!-- File Selected State -->
+    <div class="space-y-6">
+      <!-- File Card -->
+      <div
+        class="border border-primary-200 bg-primary-50/50 rounded-xl p-6 flex items-center gap-4 animate-scale-in"
+      >
+        <div
+          class="w-14 h-14 bg-primary-100 rounded-lg flex items-center justify-center flex-shrink-0"
+        >
+          <ng-icon name="lucideFileSpreadsheet" size="28" class="text-primary-500" />
+        </div>
+
+        <div class="flex-1 min-w-0">
+          <p class="font-semibold text-gray-800 truncate">
+            {{ selectedFile()?.name }}
+          </p>
+          <p class="text-sm text-gray-500">
+            {{ formatFileSize(selectedFile()?.size ?? 0) }}
+          </p>
+        </div>
+
+        <button
+          class="p-2 rounded-full hover:bg-red-100 text-gray-400 hover:text-red-500 transition-colors"
+          (click)="removeFile()"
+        >
+          <ng-icon name="lucideX" size="20" />
+        </button>
+      </div>
+
+      <!-- Sheet Selection (NEW) -->
+      <div class="bg-gray-50 border border-gray-200 rounded-xl p-6 animate-fade-in">
+        <h3 class="text-sm font-semibold text-gray-700 mb-4 flex items-center gap-2">
+          <span class="w-6 h-6 rounded-full bg-primary-100 text-primary-600 flex items-center justify-center text-xs">1</span>
+          Seleccione la hoja a importar
+        </h3>
+
+        <app-form-select
+          [control]="sheetControl"
+          [options]="sheets()"
+          placeholder="Seleccionar hoja..."
+          label="Hoja del archivo"
+        />
+
+        <p class="text-xs text-gray-500 mt-2 ml-1">
+          Detectamos {{ sheets().length }} hojas en su archivo. Seleccione cual contiene los datos.
+        </p>
+      </div>
+    </div>
+  }
+
+  <!-- Info Cards -->
+  @if (!selectedFile()) {
+    <div class="mt-8 grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="flex items-start gap-3 p-4 rounded-lg bg-primary-50">
+        <ng-icon name="lucideInfo" size="20" class="text-primary-500 flex-shrink-0 mt-0.5" />
+        <div>
+          <h4 class="text-sm font-semibold text-gray-800">Formato Requerido</h4>
+          <p class="text-xs text-gray-500 mt-1">
+            Asegurese de que la primera fila contenga los encabezados de columna.
+          </p>
+        </div>
+      </div>
+
+      <div
+        class="flex items-start gap-3 p-4 rounded-lg border border-primary-100 hover:border-primary-200 transition-colors cursor-pointer"
+      >
+        <ng-icon name="lucideDownload" size="20" class="text-primary-500 flex-shrink-0 mt-0.5" />
+        <div>
+          <h4 class="text-sm font-semibold text-gray-800">Plantilla de Ejemplo</h4>
+          <p class="text-xs text-primary-500 font-medium hover:underline mt-1">
+            Descargar plantilla .xlsx
+          </p>
+        </div>
+      </div>
+    </div>
+  }
+</ng-template>
+
+<!-- ==================== STEP 2: Map Columns ==================== -->
+<ng-template #step2Template>
+  <div class="mb-8 animate-slide-up">
+    <div class="flex items-baseline justify-between">
+      <div>
+        <h2 class="text-2xl font-bold text-gray-800 mb-2">Mapear Columnas de Excel</h2>
+        <p class="text-gray-500">
+          Configure como se importaran los datos de la hoja <strong class="text-gray-800">"{{ selectedSheet() }}"</strong>.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cards Grid -->
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+    @for (config of columnConfigs(); track config.excelColumn; let i = $index; let count = $count) {
+      <div
+        class="animate-card-in"
+        [style.animation-delay]="(i * 50) + 'ms'"
+        [style.z-index]="count - i"
+      >
+        <app-column-mapping-card
+          [excelColumn]="config.excelColumn"
+          [fieldName]="config.fieldName"
+          [dataType]="config.dataType"
+          [definesProcess]="config.definesProcess"
+          [processType]="config.processType"
+          [stageNumber]="config.stageNumber"
+          [enabled]="config.enabled"
+          [processTypeOptions]="getProcessTypeOptions(config.excelColumn)"
+          [availableStageNumbers]="getAvailableStageNumbers(config.excelColumn)"
+          (changed)="onColumnMappingChange($event)"
+        />
+      </div>
+    }
+  </div>
+</ng-template>
+
+<!-- ==================== STEP 3: Confirm ==================== -->
+<ng-template #step3Template>
+  <div class="text-center mb-8">
+    <h2 class="text-2xl font-bold text-gray-800 mb-2">Confirmar Importacion</h2>
+    <p class="text-gray-500 max-w-md mx-auto">
+      Revise el resumen antes de importar los proyectos.
+    </p>
+  </div>
+
+  <!-- Summary Card -->
+  <div class="bg-gray-50 rounded-xl p-6 space-y-4 max-w-2xl mx-auto">
+    <!-- File Info -->
+    <div class="flex items-center gap-3 pb-4 border-b border-gray-200">
+      <div
+        class="w-12 h-12 bg-primary-100 rounded-lg flex items-center justify-center"
+      >
+        <ng-icon name="lucideFileSpreadsheet" size="24" class="text-primary-500" />
+      </div>
+      <div>
+        <p class="font-semibold text-gray-800">{{ selectedFile()?.name }}</p>
+        <div class="flex items-center gap-2 text-sm text-gray-500">
+          <span>{{ formatFileSize(selectedFile()?.size ?? 0) }}</span>
+          <span>•</span>
+          <span class="text-gray-700 font-medium">Hoja: {{ selectedSheet() }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mappings Summary -->
+    <div>
+      <h4 class="text-sm font-semibold text-gray-700 mb-3">
+        Campos a importar ({{ enabledColumnsCount() }}):
+      </h4>
+      <div class="flex flex-wrap gap-2">
+        @for (config of enabledColumns(); track config.excelColumn) {
+          <span
+            class="inline-flex items-center gap-1 px-3 py-1.5 bg-white border border-gray-200 rounded-full text-xs"
+          >
+            <span class="text-gray-500 font-mono">{{ config.excelColumn }}</span>
+            <ng-icon name="lucideChevronRight" size="12" class="text-gray-400" />
+            <span class="font-medium text-gray-700">{{ config.fieldName }}</span>
+          </span>
+        }
+      </div>
+    </div>
+
+    <!-- Warning -->
+    <div
+      class="flex items-start gap-3 p-4 bg-amber-50 border border-amber-200 rounded-lg mt-4"
+    >
+      <ng-icon name="lucideTriangleAlert" size="20" class="text-amber-500 flex-shrink-0 mt-0.5" />
+      <div>
+        <h4 class="text-sm font-semibold text-amber-800">
+          Importante
+        </h4>
+        <p class="text-xs text-amber-700 mt-1">
+          Los proyectos importados se crearan con estado "Planificacion". Podra
+          modificarlos posteriormente.
+        </p>
+      </div>
+    </div>
+  </div>
+</ng-template>

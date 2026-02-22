@@ -143,19 +143,36 @@ export const fasesRoutes: Routes = [
 
 **IMPORTANT:** `lucide-angular` is NOT compatible with Angular 19 standalone components. Use `@ng-icons/core` + `@ng-icons/lucide` instead.
 
-### Usage Pattern
+### Global Icon Registration
+All icons are registered globally in `app.config.ts` using `provideIcons()`. This means components don't need to import icons individually - just use `NgIcon` in the template.
+
 ```typescript
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideBell, lucidePlus } from '@ng-icons/lucide';
+// app.config.ts - icons are already registered here
+provideIcons({
+  lucidePlus,
+  lucideListFilter,
+  lucideLayoutGrid,
+  // ... all other icons
+})
+```
+
+### Usage in Components
+```typescript
+import { NgIcon } from '@ng-icons/core';
 
 @Component({
   imports: [NgIcon],
-  viewProviders: [provideIcons({ lucideBell, lucidePlus })],
+  // NO need for viewProviders: [provideIcons(...)] - icons are global
 })
 ```
 ```html
 <ng-icon name="lucideBell" size="20"></ng-icon>
 ```
+
+### Adding New Icons
+When you need a new icon, add it to `app.config.ts`:
+1. Import from `@ng-icons/lucide`
+2. Add to the `provideIcons()` object
 
 ### Icon Naming Convention
 - Icons use camelCase with `lucide` prefix
@@ -168,6 +185,7 @@ import { lucideBell, lucidePlus } from '@ng-icons/lucide';
 - `lucideUsers`, `lucideSettings`, `lucidePanelLeft`, `lucidePlus`
 - `lucideCircleAlert`, `lucideClock` (for alerts)
 - `lucideChevronLeft`, `lucideChevronRight` (for pagination)
+- `lucideListFilter`, `lucideLayoutGrid` (for toolbars)
 
 ## Key Components
 
@@ -190,6 +208,9 @@ import { lucideBell, lucidePlus } from '@ng-icons/lucide';
 - **Alert** - Inline feedback component (success, error, warning, info) for contextual messages
 - **Spinner** - Loading spinner with sizes (sm, md, lg) for buttons and small areas
 - **Skeleton** - Loading placeholder (text, card, table, avatar, button) for content areas
+- **PageHeaderComponent** - Toolbar container with `justify-between` for left/right content projection
+- **IconButtonComponent** - Square icon button (36x36) for toolbar actions
+- **PrimaryButtonComponent** - Primary action button (orange) with icon + label
 
 ### Feature-specific (`features/home/components/`)
 - **AlertsCard** - Alerts and pending items with severity colors
@@ -550,6 +571,8 @@ Custom animations defined in `tailwind.config.js`:
 - `shared/services/index.ts`
 - `features/home/components/index.ts`
 - `features/login/components/index.ts`
+- `features/proyectos/components/index.ts`
+- `features/proyectos/utils/index.ts`
 
 ---
 
@@ -633,17 +656,6 @@ passwordsMatchValidator(): ValidatorFn {
 }
 ```
 
-### Applying Group Validators
-```typescript
-registerForm = this.fb.nonNullable.group(
-  {
-    password: ['', [Validators.required, this.contrasenaSeguraValidator()]],
-    confirmPassword: ['', [Validators.required]],
-  },
-  { validators: [this.passwordsMatchValidator()] }
-);
-```
-
 ### Error Keys Convention
 | Validator | Error Key | Usage |
 |-----------|-----------|-------|
@@ -651,3 +663,131 @@ registerForm = this.fb.nonNullable.group(
 | `Validators.email` | `email` | Built-in |
 | `contrasenaSeguraValidator()` | `contrasenaInsegura` | Custom |
 | `passwordsMatchValidator()` | `passwordsMismatch` | Custom (group)
+
+## Page Toolbar Components
+
+### PageHeaderComponent (`shared/components/page-header/`)
+
+Container component with `justify-between` layout. Uses content projection with `[left]` and `[right]` attribute selectors.
+
+```html
+<app-page-header class="mb-6">
+  <app-icon-button left icon="lucideListFilter" />
+  <app-icon-button left icon="lucideLayoutGrid" />
+  <app-primary-button right label="Nuevo Proyecto" (clicked)="onNuevoProyecto()" />
+</app-page-header>
+```
+
+### IconButtonComponent (`shared/components/icon-button/`)
+
+Square button (36x36) with centered icon. Used for toolbar actions like filter, grid view, etc.
+
+```html
+<app-icon-button icon="lucideListFilter" (clicked)="onFilter()" />
+<app-icon-button icon="lucideLayoutGrid" size="18" />
+```
+
+**Inputs:**
+- `icon` (required) - Lucide icon name (e.g., `lucideListFilter`)
+- `size` - Icon size in pixels (default: `'20'`)
+
+**Outputs:**
+- `clicked` - Emits when button is clicked
+
+### PrimaryButtonComponent (`shared/components/primary-button/`)
+
+Primary action button with icon + label. Orange background with shadow.
+
+```html
+<app-primary-button label="Nuevo Proyecto" (clicked)="onCreate()" />
+<app-primary-button label="Guardar" icon="lucideSave" (clicked)="onSave()" />
+```
+
+**Inputs:**
+- `label` (required) - Button text
+- `icon` - Lucide icon name (default: `'lucidePlus'`)
+- `iconSize` - Icon size in pixels (default: `'18'`)
+
+**Outputs:**
+- `clicked` - Emits when button is clicked
+
+---
+
+## HeaderService (`shared/services/header.service.ts`)
+
+Service for managing dynamic header content (title, subtitle). Pages set their header info on `ngOnInit`.
+
+```typescript
+export class ProyectosComponent implements OnInit {
+  private readonly headerService = inject(HeaderService);
+
+  ngOnInit(): void {
+    this.headerService.set({
+      title: 'Proyectos',
+      subtitle: 'Gestiona y supervisa las mejoras habitacionales activas.'
+    });
+  }
+}
+```
+
+---
+
+## Proyectos Feature (`features/proyectos/`)
+
+### Structure
+```
+features/proyectos/
+├── pages/
+│   ├── proyectos.component.ts      # Main page with project grid
+│   ├── proyectos.component.html
+│   └── proyectos.component.scss
+├── components/
+│   ├── project-card/               # Individual project card
+│   │   ├── project-card.component.ts
+│   │   ├── project-card.component.html
+│   │   └── project-card.component.scss
+│   └── index.ts                    # Barrel export
+├── utils/
+│   ├── proyecto.interface.ts       # Proyecto, Responsable, EstadoProyecto types
+│   └── index.ts                    # Barrel export
+└── proyectos.routes.ts
+```
+
+### Interfaces (`utils/proyecto.interface.ts`)
+```typescript
+type EstadoProyecto = 'PLANIFICACION' | 'EJECUCION' | 'FINALIZADO' | 'SUSPENDIDO';
+
+interface Responsable {
+  nombre: string;
+  avatar?: string;
+  iniciales?: string;
+}
+
+interface Proyecto {
+  id: string;
+  nombre: string;
+  beneficiario: string;
+  estado: EstadoProyecto;
+  progreso: number;
+  ultimaActualizacion: string;
+  responsable: Responsable;
+}
+```
+
+---
+
+## Deployment (Vercel)
+
+The frontend is deployed on Vercel and connects to the backend on Render.
+
+**Environment Configuration:**
+- `src/environments/environment.local.ts` -> Used for `ng serve` (localhost)
+- `src/environments/environment.ts` -> Used for `npm run build` (production)
+
+**File Replacement:**
+`angular.json` is configured to replace `environment.ts` with `environment.local.ts` ONLY in development mode. In production build, it uses `environment.ts` by default.
+
+**Vercel Settings:**
+- **Build Command:** `ng build --configuration=production`
+- **Output Directory:** `dist/habitat-v2`
+- **Root Directory:** `frontend`
