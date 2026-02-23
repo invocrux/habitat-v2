@@ -1,0 +1,59 @@
+import { FaseBeneficiario } from "./beneficiario.entity";
+
+export enum TipoDato {
+  TEXTO = "TEXTO",
+  NUMERO = "NUMERO",
+  FECHA = "FECHA",
+  BOOLEAN = "BOOLEAN",
+}
+
+export enum TipoProceso {
+  INICIO = "INICIO",
+  ETAPA = "ETAPA",
+  FIN = "FIN",
+}
+
+export class CampoPersonalizado {
+  readonly id: string;
+  readonly proyectoId: string;
+  readonly fase: FaseBeneficiario | null;
+  readonly nombre: string;
+  readonly tipoDato: TipoDato;
+  readonly esBasico: boolean;
+  readonly defineProceso: boolean;
+  readonly tipoProceso: TipoProceso | null;
+  readonly numeroEtapa: number | null;
+  readonly orden: number;
+  readonly creadoBy: string;
+  readonly fechaCreacion: Date;
+
+  constructor(input: CampoPersonalizado) {
+    const {
+      id,
+      proyectoId,
+      fase,
+      nombre,
+      tipoDato = TipoDato.TEXTO,
+      esBasico = false,
+      defineProceso = false,
+      tipoProceso,
+      numeroEtapa,
+      orden = 0,
+      creadoBy,
+      fechaCreacion = new Date(),
+    } = input;
+
+    this.id = id;
+    this.proyectoId = proyectoId;
+    this.fase = fase;
+    this.nombre = nombre;
+    this.tipoDato = tipoDato;
+    this.esBasico = esBasico;
+    this.defineProceso = defineProceso;
+    this.tipoProceso = tipoProceso;
+    this.numeroEtapa = numeroEtapa;
+    this.orden = orden;
+    this.creadoBy = creadoBy;
+    this.fechaCreacion = fechaCreacion;
+  }
+}

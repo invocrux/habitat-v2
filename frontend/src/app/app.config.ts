@@ -42,7 +42,9 @@ import {
   lucideFileSpreadsheet,
   lucideUpload,
   lucideX,
-  lucideCheck
+  lucideCheck,
+  lucideClipboardList,
+  lucideListChecks,
 } from '@ng-icons/lucide';
 
 import { routes } from './app.routes';
@@ -92,7 +94,9 @@ export const appConfig: ApplicationConfig = {
       lucideFileSpreadsheet,
       lucideUpload,
       lucideX,
-      lucideCheck
+      lucideCheck,
+      lucideClipboardList,
+      lucideListChecks,
     })
   ]
 };

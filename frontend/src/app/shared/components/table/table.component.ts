@@ -33,6 +33,13 @@ export class TableComponent implements OnInit {
   rows = input.required<TableRow[]>();
   itemsPerPage = input<number>(10);
   editable = input<boolean>(false);
+  
+  // Display options
+  showFooter = input<boolean>(true);
+  showPagination = input<boolean>(true);
+  enableSorting = input<boolean>(true);
+  enableColumnReorder = input<boolean>(true);
+  emptyMessage = input<string>('No hay datos disponibles');
 
   @Output() dataAutoSaved = new EventEmitter<TableRow[]>();
   @Output() dataSaveRequested = new EventEmitter<TableRow[]>();

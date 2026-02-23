@@ -1,4 +1,4 @@
-import { CrearUsuarioInput } from './usuario.inputs.js';
+import { CrearUsuarioInput } from '../inputs/usuario.inputs.js';
 
 export class CrearUsuarioDTO implements CrearUsuarioInput {
   email: string;

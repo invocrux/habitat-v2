@@ -1,7 +1,7 @@
 import { IUsuarioRepository } from '../ports/repositories/usuario.repository.port.js';
 import { IJwtService } from '../ports/services/jwt.service.port.js';
 import { IGoogleAuthService, GoogleUserPayload } from '../ports/services/google-auth.service.port.js';
-import { AuthResponse } from '../../application/dtos/usuario.inputs.js';
+import { AuthResponse } from '../../application/inputs/usuario.inputs.js';
 import { Usuario } from '../entities/usuario.entity.js';
 export class AutenticarGoogleUseCase {
   constructor(

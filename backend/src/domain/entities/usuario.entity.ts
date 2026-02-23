@@ -7,7 +7,7 @@ import { EstadoUsuario } from "../../shared/enums/estado-usuario.enum.js";
 import {
   CrearUsuarioInput,
   ReconstruirUsuarioInput,
-} from "../../application/dtos/usuario.inputs.js";
+} from "../../application/inputs/usuario.inputs.js";
 
 interface UsuarioConstructorInput {
   id: string;

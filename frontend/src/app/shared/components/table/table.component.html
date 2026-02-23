@@ -6,18 +6,21 @@
         <tr>
           @for (header of displayHeaders(); track header.key; let idx = $index) {
             <th
-              draggable="true"
-              (dragstart)="onHeaderDragStart(idx)"
-              (dragover)="onHeaderDragOver(idx, $event)"
-              (dragleave)="onHeaderDragLeave()"
-              (drop)="onHeaderDrop(idx)"
-              (click)="onHeaderClick(header.key)"
+              [attr.draggable]="enableColumnReorder()"
+              (dragstart)="enableColumnReorder() && onHeaderDragStart(idx)"
+              (dragover)="enableColumnReorder() && onHeaderDragOver(idx, $event)"
+              (dragleave)="enableColumnReorder() && onHeaderDragLeave()"
+              (drop)="enableColumnReorder() && onHeaderDrop(idx)"
+              (click)="enableSorting() && onHeaderClick(header.key)"
               [class.drag-over]="dragOverIndex() === idx"
               [style.width]="getColumnWidth(header)"
               [style.min-width]="getColumnWidth(header)"
-              class="px-4 py-3 font-bold text-gray-500 uppercase text-xs tracking-wider cursor-move hover:bg-gray-100 transition-colors select-none whitespace-nowrap"
+              class="px-4 py-3 font-bold text-gray-500 uppercase text-xs tracking-wider transition-colors select-none whitespace-nowrap"
+              [class.cursor-move]="enableColumnReorder()"
+              [class.cursor-pointer]="enableSorting() && !enableColumnReorder()"
+              [class.hover:bg-gray-100]="enableSorting() || enableColumnReorder()"
             >
-              {{ header.label }}{{ getSortIndicator(header.key) }}
+              {{ header.label }}@if (enableSorting()) {{{ getSortIndicator(header.key) }}}
             </th>
           }
         </tr>
@@ -53,7 +56,7 @@
         @empty {
           <tr>
             <td [colSpan]="displayHeaders().length" class="px-4 py-8 text-center text-gray-500">
-              No hay datos disponibles
+              {{ emptyMessage() }}
             </td>
           </tr>
         }
@@ -62,67 +65,71 @@
   </div>
 
   <!-- Pagination & Actions Footer -->
-  <div class="px-4 py-4 border-t border-gray-100 flex items-center justify-between bg-gray-50/30">
-    <div class="flex items-center gap-4">
-      <p class="text-xs text-gray-500 font-medium">
-        Mostrando {{ displayedItems().start }} a {{ displayedItems().end }} de {{ totalItems() }} registros
-      </p>
+  @if (showFooter()) {
+    <div class="px-4 py-4 border-t border-gray-100 flex items-center justify-between bg-gray-50/30">
+      <div class="flex items-center gap-4">
+        <p class="text-xs text-gray-500 font-medium">
+          Mostrando {{ displayedItems().start }} a {{ displayedItems().end }} de {{ totalItems() }} registros
+        </p>
 
-      <!-- Save Status Badge -->
-      @if (editable()) {
+        <!-- Save Status Badge -->
+        @if (editable()) {
+          <div class="flex items-center gap-2">
+            @if (saveStatus() === 'saving') {
+              <span class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium text-blue-600 bg-blue-50">
+                <span class="inline-block w-2 h-2 rounded-full bg-blue-600 animate-pulse"></span>
+                Guardando...
+              </span>
+            } @else if (saveStatus() === 'success') {
+              <span class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium text-emerald-600 bg-emerald-50">
+                ✓ Guardado
+              </span>
+            } @else if (saveStatus() === 'error') {
+              <span class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium text-primary-600 bg-primary-50">
+                ⚠ {{ lastError() }}
+              </span>
+            } @else if (isDirty()) {
+              <span class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium text-amber-600 bg-amber-50">
+                ⚫ Cambios sin guardar
+              </span>
+            }
+          </div>
+        }
+      </div>
+
+      @if (showPagination()) {
         <div class="flex items-center gap-2">
-          @if (saveStatus() === 'saving') {
-            <span class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium text-blue-600 bg-blue-50">
-              <span class="inline-block w-2 h-2 rounded-full bg-blue-600 animate-pulse"></span>
-              Guardando...
-            </span>
-          } @else if (saveStatus() === 'success') {
-            <span class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium text-emerald-600 bg-emerald-50">
-              ✓ Guardado
-            </span>
-          } @else if (saveStatus() === 'error') {
-            <span class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium text-primary-600 bg-primary-50">
-              ⚠ {{ lastError() }}
-            </span>
-          } @else if (isDirty()) {
-            <span class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium text-amber-600 bg-amber-50">
-              ⚫ Cambios sin guardar
-            </span>
+          <!-- Pagination Buttons -->
+          <button
+            (click)="previousPage()"
+            [disabled]="currentPage() === 1"
+            class="p-2 text-gray-400 hover:bg-gray-100 rounded disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            aria-label="Página anterior"
+          >
+            <ng-icon name="lucideChevronLeft" size="16"></ng-icon>
+          </button>
+          <button
+            (click)="nextPage()"
+            [disabled]="currentPage() === totalPages()"
+            class="p-2 text-gray-400 hover:bg-gray-100 rounded disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            aria-label="Página siguiente"
+          >
+            <ng-icon name="lucideChevronRight" size="16"></ng-icon>
+          </button>
+
+          <!-- Save Button (only if editable and has changes) -->
+          @if (editable() && isDirty()) {
+            <button
+              (click)="onManualSave()"
+              [disabled]="saveStatus() === 'saving'"
+              class="px-4 py-2 text-sm font-medium text-white bg-primary-500 hover:bg-primary-600 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              aria-label="Guardar cambios"
+            >
+              Guardar
+            </button>
           }
         </div>
       }
     </div>
-
-    <div class="flex items-center gap-2">
-      <!-- Pagination Buttons -->
-      <button
-        (click)="previousPage()"
-        [disabled]="currentPage() === 1"
-        class="p-2 text-gray-400 hover:bg-gray-100 rounded disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-        aria-label="Página anterior"
-      >
-        <ng-icon name="lucideChevronLeft" size="16"></ng-icon>
-      </button>
-      <button
-        (click)="nextPage()"
-        [disabled]="currentPage() === totalPages()"
-        class="p-2 text-gray-400 hover:bg-gray-100 rounded disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-        aria-label="Página siguiente"
-      >
-        <ng-icon name="lucideChevronRight" size="16"></ng-icon>
-      </button>
-
-      <!-- Save Button (only if editable and has changes) -->
-      @if (editable() && isDirty()) {
-        <button
-          (click)="onManualSave()"
-          [disabled]="saveStatus() === 'saving'"
-          class="px-4 py-2 text-sm font-medium text-white bg-primary-500 hover:bg-primary-600 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-          aria-label="Guardar cambios"
-        >
-          Guardar
-        </button>
-      }
-    </div>
-  </div>
+  }
 </div>

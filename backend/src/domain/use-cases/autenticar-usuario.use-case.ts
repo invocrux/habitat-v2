@@ -3,7 +3,7 @@ import { IContrasenaEncriptacionService } from '../ports/services/contrasena-enc
 import { IJwtService } from '../ports/services/jwt.service.port.js';
 import { ValidationException } from '../../shared/exceptions/validation.exception.js';
 import { UsuarioNoEncontradoException } from '../../shared/exceptions/usuario-no-encontrado.exception.js';
-import { AuthResponse } from '../../application/dtos/usuario.inputs.js';
+import { AuthResponse } from '../../application/inputs/usuario.inputs.js';
 
 export class AutenticarUsuarioUseCase {
   constructor(

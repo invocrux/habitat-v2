@@ -2,7 +2,7 @@ import { Usuario } from '../entities/usuario.entity.js';
 import { IContrasenaEncriptacionService } from '../ports/services/contrasena-encriptacion.service.port.js';
 import { ValidationException } from '../../shared/exceptions/validation.exception.js';
 import { UsuarioPrismaRepository } from '../../infrastructure/adapters/repositories/usuario.prisma.repository.js';
-import { CrearUsuarioInput } from '../../application/dtos/usuario.inputs.js';
+import { CrearUsuarioInput } from '../../application/inputs/usuario.inputs.js';
 
 export class CrearUsuarioUseCase {
   constructor(

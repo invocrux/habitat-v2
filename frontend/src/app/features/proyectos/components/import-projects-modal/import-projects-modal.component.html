@@ -296,64 +296,68 @@
 
 <!-- ==================== STEP 3: Confirm ==================== -->
 <ng-template #step3Template>
-  <div class="text-center mb-8">
-    <h2 class="text-2xl font-bold text-gray-800 mb-2">Confirmar Importacion</h2>
-    <p class="text-gray-500 max-w-md mx-auto">
-      Revise el resumen antes de importar los proyectos.
-    </p>
-  </div>
-
-  <!-- Summary Card -->
-  <div class="bg-gray-50 rounded-xl p-6 space-y-4 max-w-2xl mx-auto">
-    <!-- File Info -->
-    <div class="flex items-center gap-3 pb-4 border-b border-gray-200">
-      <div
-        class="w-12 h-12 bg-primary-100 rounded-lg flex items-center justify-center"
-      >
-        <ng-icon name="lucideFileSpreadsheet" size="24" class="text-primary-500" />
+  <div class="animate-slide-up">
+    <!-- Success Header -->
+    <div class="text-center mb-10">
+      <div class="w-20 h-20 bg-emerald-50 text-emerald-500 rounded-full flex items-center justify-center mx-auto mb-6 animate-scale-in">
+        <ng-icon name="lucideCircleCheck" size="48" />
       </div>
-      <div>
-        <p class="font-semibold text-gray-800">{{ selectedFile()?.name }}</p>
-        <div class="flex items-center gap-2 text-sm text-gray-500">
-          <span>{{ formatFileSize(selectedFile()?.size ?? 0) }}</span>
-          <span>•</span>
-          <span class="text-gray-700 font-medium">Hoja: {{ selectedSheet() }}</span>
+      <h2 class="text-2xl font-bold text-gray-800 mb-2">Todo listo para la importación</h2>
+      <p class="text-gray-500">
+        Hemos validado tu archivo. Todo parece estar en orden para comenzar.
+      </p>
+    </div>
+
+    <!-- Stats Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
+      <!-- Records detected -->
+      <div 
+        class="p-6 rounded-xl bg-gray-50 border border-gray-100 flex items-center gap-5 animate-card-in"
+        style="animation-delay: 100ms"
+      >
+        <div class="w-14 h-14 bg-primary-100 rounded-lg flex items-center justify-center flex-shrink-0">
+          <ng-icon name="lucideClipboardList" size="28" class="text-primary-500" />
+        </div>
+        <div>
+          <span class="text-3xl font-black text-gray-800 tracking-tight">{{ totalRecords() }}</span>
+          <p class="text-sm font-medium text-gray-500">registros detectados</p>
+        </div>
+      </div>
+
+      <!-- Mapped fields -->
+      <div 
+        class="p-6 rounded-xl bg-gray-50 border border-gray-100 flex items-center gap-5 animate-card-in"
+        style="animation-delay: 150ms"
+      >
+        <div class="w-14 h-14 bg-emerald-100 rounded-lg flex items-center justify-center flex-shrink-0">
+          <ng-icon name="lucideListChecks" size="28" class="text-emerald-500" />
+        </div>
+        <div>
+          <span class="text-3xl font-black text-gray-800 tracking-tight">{{ mappedFieldsPercentage() }}%</span>
+          <p class="text-sm font-medium text-gray-500">campos mapeados</p>
         </div>
       </div>
     </div>
 
-    <!-- Mappings Summary -->
-    <div>
-      <h4 class="text-sm font-semibold text-gray-700 mb-3">
-        Campos a importar ({{ enabledColumnsCount() }}):
-      </h4>
-      <div class="flex flex-wrap gap-2">
-        @for (config of enabledColumns(); track config.excelColumn) {
-          <span
-            class="inline-flex items-center gap-1 px-3 py-1.5 bg-white border border-gray-200 rounded-full text-xs"
-          >
-            <span class="text-gray-500 font-mono">{{ config.excelColumn }}</span>
-            <ng-icon name="lucideChevronRight" size="12" class="text-gray-400" />
-            <span class="font-medium text-gray-700">{{ config.fieldName }}</span>
-          </span>
-        }
-      </div>
-    </div>
+    <!-- Data Preview Table -->
+    <div class="animate-card-in" style="animation-delay: 200ms">
+      <h3 class="text-lg font-bold text-gray-800 mb-4">Previsualización de Datos</h3>
+      
+      <app-table
+        [headers]="previewHeaders()"
+        [rows]="previewRows()"
+        [showFooter]="false"
+        [showPagination]="false"
+        [enableSorting]="false"
+        [enableColumnReorder]="false"
+        [emptyMessage]="'No se encontraron datos para previsualizar'"
+      />
 
-    <!-- Warning -->
-    <div
-      class="flex items-start gap-3 p-4 bg-amber-50 border border-amber-200 rounded-lg mt-4"
-    >
-      <ng-icon name="lucideTriangleAlert" size="20" class="text-amber-500 flex-shrink-0 mt-0.5" />
-      <div>
-        <h4 class="text-sm font-semibold text-amber-800">
-          Importante
-        </h4>
-        <p class="text-xs text-amber-700 mt-1">
-          Los proyectos importados se crearan con estado "Planificacion". Podra
-          modificarlos posteriormente.
+      @if (totalRecords() > 4) {
+        <p class="text-xs text-gray-400 mt-3 text-center">
+          Mostrando 4 de {{ totalRecords() }} registros
         </p>
-      </div>
+      }
     </div>
   </div>
 </ng-template>

@@ -12,28 +12,35 @@ enum EstadoUsuario {
   @@map("estado_usuario")
 }
 enum EstadoProyecto {
-  PLANEACION
-  EN_EJECUCION
-  COMPLETADO
-  CANCELADO
+  FORMULACION
+  EJECUCION
+  FACTURACION
+  TERMINADO
 
   @@map("estado_proyecto")
 }
-enum FaseProyecto {
+enum FaseBeneficiario {
   FORMULACION
   EJECUCION
   FACTURACION
   RECHAZADO
 
-  @@map("fase_proyecto")
+  @@map("fase_beneficiario")
 }
-enum EstadoBeneficiario {
-  FORMULACION
-  EJECUCION
-  FACTURACION
-  RECHAZADO
+enum TipoDatoCampo {
+  TEXTO
+  NUMERO
+  FECHA
+  BOOLEAN
 
-  @@map("estado_beneficiario")
+  @@map("tipo_dato_campo")
+}
+enum TipoProceso {
+  INICIO
+  ETAPA
+  FIN
+
+  @@map("tipo_proceso")
 }
 model Usuario {
   id                  String    @id @default(uuid())
@@ -52,6 +59,8 @@ model Usuario {
   rol                 Rol       @relation(fields: [rol_id], references: [id], onDelete: Restrict)
   proyectos           Proyecto[]
   beneficiarios       Beneficiario[]
+  campos_creados      CampoPersonalizado[]
+  valores_modificados ValorCampoBeneficiario[]
   @@map("usuario")
   @@index([email])
   @@index([rol_id])
@@ -104,8 +113,7 @@ model RolModuloProcesoPermiso {
 model Proyecto {
   id                  String    @id @default(uuid())
   nombre              String
-  estado              EstadoProyecto @default(PLANEACION)
-  fase                FaseProyecto @default(FORMULACION)
+  estado              EstadoProyecto @default(FORMULACION)
   total_beneficiarios Int       @default(0)
   creado_by           String
   fecha_creacion      DateTime  @default(now())
@@ -113,6 +121,7 @@ model Proyecto {
   
   usuario             Usuario   @relation(fields: [creado_by], references: [id], onDelete: Restrict)
   beneficiarios       Beneficiario[]
+  campos_personalizados CampoPersonalizado[]
   @@map("proyecto")
   @@index([creado_by])
 }
@@ -125,15 +134,56 @@ model Beneficiario {
   direccion           String
   telefono            String?
   email               String?
-  estado              EstadoBeneficiario @default(FORMULACION)
+  fase                FaseBeneficiario @default(FORMULACION)
   modificado_by       String
   fecha_creacion      DateTime  @default(now())
   fecha_actualizacion DateTime  @default(now()) @updatedAt
   
   proyecto            Proyecto  @relation(fields: [proyecto_id], references: [id], onDelete: Cascade)
   usuario             Usuario   @relation(fields: [modificado_by], references: [id], onDelete: Restrict)
+  valores_campos      ValorCampoBeneficiario[]
   @@map("beneficiario")
   @@index([proyecto_id])
   @@index([cedula])
   @@index([modificado_by])
+}
+
+model CampoPersonalizado {
+  id                  String    @id @default(uuid())
+  proyecto_id         String
+  fase                FaseBeneficiario?
+  nombre              String
+  tipo_dato           TipoDatoCampo @default(TEXTO)
+  es_basico           Boolean   @default(false)
+  define_proceso      Boolean   @default(false)
+  tipo_proceso        TipoProceso?
+  numero_etapa        Int?
+  orden               Int       @default(0)
+  creado_by           String
+  fecha_creacion      DateTime  @default(now())
+  
+  proyecto            Proyecto  @relation(fields: [proyecto_id], references: [id], onDelete: Cascade)
+  usuario             Usuario   @relation(fields: [creado_by], references: [id], onDelete: Restrict)
+  valores             ValorCampoBeneficiario[]
+  @@map("campo_personalizado")
+  @@index([proyecto_id])
+  @@index([fase])
+}
+
+model ValorCampoBeneficiario {
+  id                  String    @id @default(uuid())
+  campo_id            String
+  beneficiario_id     String
+  valor               String?
+  modificado_by       String
+  fecha_creacion      DateTime  @default(now())
+  fecha_actualizacion DateTime  @default(now()) @updatedAt
+  
+  campo               CampoPersonalizado @relation(fields: [campo_id], references: [id], onDelete: Cascade)
+  beneficiario        Beneficiario @relation(fields: [beneficiario_id], references: [id], onDelete: Cascade)
+  usuario             Usuario   @relation(fields: [modificado_by], references: [id], onDelete: Restrict)
+  @@unique([campo_id, beneficiario_id])
+  @@map("valor_campo_beneficiario")
+  @@index([campo_id])
+  @@index([beneficiario_id])
 }

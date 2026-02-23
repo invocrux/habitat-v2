@@ -13,6 +13,9 @@ import {
   ColumnMappingCardComponent,
   ColumnMappingChange,
   FormSelectComponent,
+  TableComponent,
+  TableHeader,
+  TableRow,
 } from '../../../../shared/components';
 import * as XLSX from 'xlsx';
 
@@ -49,6 +52,7 @@ type WorkbookCache = XLSX.WorkBook | null;
     NgTemplateOutlet,
     ColumnMappingCardComponent,
     FormSelectComponent,
+    TableComponent,
     ReactiveFormsModule,
   ],
   templateUrl: './import-projects-modal.component.html',
@@ -76,6 +80,10 @@ export class ImportProjectsModalComponent {
 
   // Column configurations for step 2
   columnConfigs = signal<ColumnConfig[]>([]);
+
+  // Preview data for step 3
+  previewData = signal<Record<string, unknown>[]>([]);
+  totalRecords = signal<number>(0);
 
   // Cached workbook to avoid re-reading
   private workbook: WorkbookCache = null;
@@ -117,6 +125,24 @@ export class ImportProjectsModalComponent {
   enabledColumns = computed(() =>
     this.columnConfigs().filter((c) => c.enabled)
   );
+
+  // Percentage of mapped fields
+  mappedFieldsPercentage = computed(() => {
+    const total = this.totalColumnsCount();
+    if (total === 0) return 0;
+    return Math.round((this.enabledColumnsCount() / total) * 100);
+  });
+
+  // Table headers for preview (step 3)
+  previewHeaders = computed<TableHeader[]>(() =>
+    this.enabledColumns().map((col) => ({
+      key: col.excelColumn,
+      label: col.fieldName,
+    }))
+  );
+
+  // Table rows for preview (step 3)
+  previewRows = computed<TableRow[]>(() => this.previewData());
 
   // --- Process Flow Validation ---
   
@@ -246,6 +272,9 @@ export class ImportProjectsModalComponent {
       if (this.currentStep() === 1) {
         this.extractColumnsFromSheet();
       }
+      if (this.currentStep() === 2) {
+        this.extractPreviewData();
+      }
       this.currentStep.update((step) => step + 1);
     } else {
       this.confirmImport();
@@ -326,7 +355,10 @@ export class ImportProjectsModalComponent {
     reader.onload = (e: ProgressEvent<FileReader>) => {
       try {
         const data = e.target?.result;
-        this.workbook = XLSX.read(data, { type: 'array' });
+        this.workbook = XLSX.read(data, { 
+          type: 'array',
+          cellDates: true,  // Parse dates as JS Date objects instead of serial numbers
+        });
 
         // Extract sheet names from the workbook
         const sheetNames = this.workbook.SheetNames;
@@ -468,14 +500,106 @@ export class ImportProjectsModalComponent {
     );
   }
 
+  /**
+   * Extract preview data from the Excel sheet for step 3
+   */
+  private extractPreviewData(): void {
+    if (!this.workbook) return;
+
+    const sheetName = this.selectedSheet();
+    const worksheet = this.workbook.Sheets[sheetName];
+    if (!worksheet) return;
+
+    // Convert sheet to JSON (with headers)
+    const allData = XLSX.utils.sheet_to_json<Record<string, unknown>>(worksheet, {
+      defval: '',   // Default value for empty cells
+      raw: false,   // Use formatted strings instead of raw values (fixes dates)
+      dateNF: 'dd/mm/yyyy', // Date format
+    });
+
+    // Set total record count
+    this.totalRecords.set(allData.length);
+
+    // Get only first 4 rows for preview
+    const previewRows = allData.slice(0, 4);
+
+    // Filter to only include enabled columns
+    const enabledCols = this.enabledColumns().map((c) => c.excelColumn);
+    const filteredPreview = previewRows.map((row) => {
+      const filteredRow: Record<string, unknown> = {};
+      for (const col of enabledCols) {
+        filteredRow[col] = row[col];
+      }
+      return filteredRow;
+    });
+
+    this.previewData.set(filteredPreview);
+  }
+
   // --- Import ---
   confirmImport(): void {
     this.isProcessing.set(true);
+
+    // Build import payload
+    const importPayload = this.buildImportPayload();
+    
+    // DEBUG: Log the data that would be sent to the backend
+    console.log('=== IMPORT DATA ===');
+    console.log('📁 File:', this.selectedFile()?.name);
+    console.log('📄 Sheet:', this.selectedSheet());
+    console.log('📊 Total records:', this.totalRecords());
+    console.log('🗂️ Column mappings:', this.enabledColumns().map(c => ({
+      excelColumn: c.excelColumn,
+      fieldName: c.fieldName,
+      dataType: c.dataType,
+      definesProcess: c.definesProcess,
+      processType: c.processType,
+      stageNumber: c.stageNumber,
+    })));
+    console.log('📦 Data to import (all rows):', importPayload);
+    console.log('===================');
+
     // Simulate processing
     setTimeout(() => {
       this.isProcessing.set(false);
       this.imported.emit();
     }, 1500);
+  }
+
+  /**
+   * Build the full import payload with ALL rows from the Excel
+   * This is what would be sent to the backend
+   */
+  private buildImportPayload(): Record<string, unknown>[] {
+    if (!this.workbook) return [];
+
+    const sheetName = this.selectedSheet();
+    const worksheet = this.workbook.Sheets[sheetName];
+    if (!worksheet) return [];
+
+    // Get ALL data from the sheet
+    const allData = XLSX.utils.sheet_to_json<Record<string, unknown>>(worksheet, {
+      defval: '',
+      raw: false,
+      dateNF: 'dd/mm/yyyy',
+    });
+
+    // Get enabled column mappings
+    const columnMappings = this.enabledColumns();
+
+    // Transform each row: rename columns from Excel names to field names
+    return allData.map((row, index) => {
+      const transformedRow: Record<string, unknown> = {
+        _rowIndex: index + 1, // Original row number (1-indexed, excluding header)
+      };
+
+      for (const mapping of columnMappings) {
+        // Use the fieldName as the key, value from excelColumn
+        transformedRow[mapping.fieldName] = row[mapping.excelColumn] ?? null;
+      }
+
+      return transformedRow;
+    });
   }
 
   // --- Modal Actions ---

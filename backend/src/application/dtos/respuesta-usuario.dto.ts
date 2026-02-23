@@ -1,4 +1,4 @@
-import { RespuestaUsuarioInput } from './usuario.inputs.js';
+import { RespuestaUsuarioInput } from '../inputs/usuario.inputs.js';
 
 export class RespuestaUsuarioDTO implements RespuestaUsuarioInput {
   id: string;
