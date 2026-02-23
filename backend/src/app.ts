@@ -15,12 +15,16 @@ export class App {
   private configurarRutas() {
     const authRoutes = DependencyInjectionContainer.obtenerAuthRoutes();
     const usuarioRoutes = DependencyInjectionContainer.obtenerUsuarioRoutes();
+    const proyectoRoutes = DependencyInjectionContainer.obtenerProyectoRoutes();
 
     // Rutas públicas de autenticación
     this.app.use("/api/auth", authRoutes.obtenerRouter());
 
     // Rutas protegidas de usuarios
     this.app.use("/api/usuarios", usuarioRoutes.obtenerRouter());
+
+    // Rutas protegidas de proyectos
+    this.app.use("/api/proyectos", proyectoRoutes.obtenerRouter());
 
     // Error handler (debe ir al final)
     this.app.use(

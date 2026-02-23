@@ -1,13 +1,13 @@
 import { PrismaClient } from "@prisma/client";
-import { IProyectoRepository } from "../../../domain/ports/repositories/proyecto.repository.port";
-import { Proyecto } from "../../../domain/entities/proyecto.entity";
+import { IProyectoRepository } from "../../../domain/ports/repositories/proyecto.repository.port.js";
+import { Proyecto } from "../../../domain/entities/proyecto.entity.js";
 
 export class ProyectoPrismaRepository implements IProyectoRepository {
   constructor(private readonly prisma: PrismaClient) {}
   async crearProyecto(proyecto: Proyecto): Promise<Proyecto> {
     const proyectoDB = await this.prisma.proyecto.create({
       data: {
-        id: proyecto.id,
+        ...(proyecto.id && { id: proyecto.id }),
         nombre: proyecto.nombre,
         estado: proyecto.estado,
         total_beneficiarios: proyecto.totalBeneficiarios,

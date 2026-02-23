@@ -1,4 +1,4 @@
-import { IColumnMappings } from "../inputs/importar-proyecto.inputs";
+import { IColumnMappings } from "../inputs/importar-proyecto.inputs.js";
 
 export class ImportarProyectoDTO {
   nombre: string;

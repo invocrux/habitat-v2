@@ -128,12 +128,6 @@ model Proyecto {
 model Beneficiario {
   id                  String    @id @default(uuid())
   proyecto_id         String
-  nombre              String
-  apellido            String
-  cedula              String    @unique
-  direccion           String
-  telefono            String?
-  email               String?
   fase                FaseBeneficiario @default(FORMULACION)
   modificado_by       String
   fecha_creacion      DateTime  @default(now())
@@ -144,7 +138,6 @@ model Beneficiario {
   valores_campos      ValorCampoBeneficiario[]
   @@map("beneficiario")
   @@index([proyecto_id])
-  @@index([cedula])
   @@index([modificado_by])
 }
 

@@ -1,7 +1,7 @@
 import {
   Beneficiario,
   FaseBeneficiario,
-} from "../../entities/beneficiario.entity";
+} from "../../entities/beneficiario.entity.js";
 
 export interface IBeneficiarioRepository {
   crearBeneficiario(beneficiario: Beneficiario): Promise<Beneficiario>;

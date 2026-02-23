@@ -1,36 +1,109 @@
 import { PrismaClient } from "@prisma/client";
-import { FaseBeneficiario } from "../../../domain/entities/beneficiario.entity";
-import { CampoPersonalizado } from "../../../domain/entities/campo-personalizado.entity";
-import { ICampoPersonalizadoRepository } from "../../../domain/ports/repositories/campo-personalizado.repository.port";
+import { FaseBeneficiario } from "../../../domain/entities/beneficiario.entity.js";
+import {
+  CampoPersonalizado,
+  TipoDato,
+} from "../../../domain/entities/campo-personalizado.entity.js";
+import { ICampoPersonalizadoRepository } from "../../../domain/ports/repositories/campo-personalizado.repository.port.js";
 
-export class CampoPersonalizadoPrismaReposity implements ICampoPersonalizadoRepository{
-    constructor(private readonly prisma: PrismaClient){}
+export class CampoPersonalizadoPrismaReposity implements ICampoPersonalizadoRepository {
+  constructor(private readonly prisma: PrismaClient) {}
+  async crearCampo(campo: CampoPersonalizado): Promise<CampoPersonalizado> {
+    const campoDB = await this.prisma.campoPersonalizado.create({
+      data: {
+        ...(campo.id && { id: campo.id }),
+        proyecto_id: campo.proyectoId,
+        fase: campo.fase,
+        nombre: campo.nombre,
+        tipo_dato: campo.tipoDato,
+        es_basico: campo.esBasico,
+        define_proceso: campo.defineProceso,
+        tipo_proceso: campo.tipoProceso,
+        numero_etapa: campo.numeroEtapa,
+        orden: campo.orden,
+        creado_by: campo.creadoBy,
+        fecha_creacion: campo.fechaCreacion,
+      },
+    });
+    return this.mapearDB(campoDB);
+  }
 
-    async crearCampo(campo: CampoPersonalizado): Promise<CampoPersonalizado> {
-        // const campoDB = await this.prisma.campoPersonalizado.create({
-        //     data: {
-        //         id: campo.id,
-                
-        //     }
-        // })
-        throw new Error("Method not implemented.");
+  async crearMuchosCampos(
+    campos: CampoPersonalizado[],
+  ): Promise<CampoPersonalizado[]> {
+    const campoDB = await this.prisma.$transaction(
+      campos.map((b) =>
+        this.prisma.campoPersonalizado.create({
+          data: {
+            ...(b.id && { id: b.id }),
+            proyecto_id: b.proyectoId,
+            fase: b.fase,
+            nombre: b.nombre,
+            tipo_dato: b.tipoDato,
+            es_basico: b.esBasico,
+            define_proceso: b.defineProceso,
+            tipo_proceso: b.tipoProceso,
+            numero_etapa: b.numeroEtapa,
+            orden: b.orden,
+            creado_by: b.creadoBy,
+            fecha_creacion: b.fechaCreacion,
+          },
+        }),
+      ),
+    );
+    return campoDB.map((b) => this.mapearDB(b));
+  }
 
-    }
-    crearMuchosCampos(campos: CampoPersonalizado[]): Promise<CampoPersonalizado[]> {
-        throw new Error("Method not implemented.");
-    }
-    obtenerCampoPorId(id: string): Promise<CampoPersonalizado | null> {
-        throw new Error("Method not implemented.");
-    }
-    obtenerCamposPorProyecto(proyectoId: string): Promise<CampoPersonalizado[]> {
-        throw new Error("Method not implemented.");
-    }
-    obtenerBasicosPorProyecto(proyectoId: string): Promise<CampoPersonalizado[]> {
-        throw new Error("Method not implemented.");
-    }
-    obtenerCamposPorProyectoYFase(proyectoId: string, fase: FaseBeneficiario): Promise<CampoPersonalizado[]> {
-        throw new Error("Method not implemented.");
-    }
-   
+  async obtenerCampoPorId(id: string): Promise<CampoPersonalizado | null> {
+    const campoDB = await this.prisma.campoPersonalizado.findUnique({
+      where: { id },
+    });
+    if (!campoDB) return null;
+    return this.mapearDB(campoDB);
+  }
 
+  async obtenerCamposPorProyecto(
+    proyectoId: string,
+  ): Promise<CampoPersonalizado[]> {
+    const camposDB = await this.prisma.campoPersonalizado.findMany({
+      where: { proyecto_id: proyectoId },
+    });
+    return camposDB.map((b) => this.mapearDB(b));
+  }
+
+  async obtenerBasicosPorProyecto(
+    proyectoId: string,
+  ): Promise<CampoPersonalizado[]> {
+    const camposDB = await this.prisma.campoPersonalizado.findMany({
+      where: { proyecto_id: proyectoId, es_basico: true },
+    });
+    return camposDB.map((b) => this.mapearDB(b));
+  }
+
+  async obtenerCamposPorProyectoYFase(
+    proyectoId: string,
+    fase: FaseBeneficiario,
+  ): Promise<CampoPersonalizado[]> {
+    const camposBD = await this.prisma.campoPersonalizado.findMany({
+      where: { proyecto_id: proyectoId, fase },
+    });
+    return camposBD.map((b) => this.mapearDB(b));
+  }
+
+  private mapearDB(campoDB: any): CampoPersonalizado {
+    return new CampoPersonalizado({
+      id: campoDB.id,
+      proyectoId: campoDB.proyecto_id,
+      fase: campoDB.fase,
+      nombre: campoDB.nombre,
+      tipoDato: campoDB.tipo_dato,
+      esBasico: campoDB.es_basico,
+      defineProceso: campoDB.define_proceso,
+      tipoProceso: campoDB.tipo_proceso,
+      numeroEtapa: campoDB.numero_etapa,
+      orden: campoDB.orden,
+      creadoBy: campoDB.creado_by,
+      fechaCreacion: campoDB.fecha_creacion,
+    });
+  }
 }

@@ -2,8 +2,8 @@ import { PrismaClient } from "@prisma/client";
 import {
   Beneficiario,
   FaseBeneficiario,
-} from "../../../domain/entities/beneficiario.entity";
-import { IBeneficiarioRepository } from "../../../domain/ports/repositories/beneficiario.repository.port";
+} from "../../../domain/entities/beneficiario.entity.js";
+import { IBeneficiarioRepository } from "../../../domain/ports/repositories/beneficiario.repository.port.js";
 
 export class BeneficiarioPrismaRepository implements IBeneficiarioRepository {
   constructor(private readonly prisma: PrismaClient) {}
@@ -11,14 +11,8 @@ export class BeneficiarioPrismaRepository implements IBeneficiarioRepository {
   async crearBeneficiario(beneficiario: Beneficiario): Promise<Beneficiario> {
     const beneficiarioDB = await this.prisma.beneficiario.create({
       data: {
-        id: beneficiario.id,
+        ...(beneficiario.id && { id: beneficiario.id }),
         proyecto_id: beneficiario.proyectoId,
-        nombre: beneficiario.nombre,
-        apellido: beneficiario.apellido,
-        cedula: beneficiario.cedula,
-        direccion: beneficiario.direccion,
-        telefono: beneficiario.telefono,
-        email: beneficiario.email,
         fase: beneficiario.fase,
         modificado_by: beneficiario.modificadoBy,
         fecha_creacion: beneficiario.fechaCreacion,
@@ -36,14 +30,8 @@ export class BeneficiarioPrismaRepository implements IBeneficiarioRepository {
       beneficiarios.map((b) =>
         this.prisma.beneficiario.create({
           data: {
-            id: b.id,
+            ...(b.id && { id: b.id }),
             proyecto_id: b.proyectoId,
-            nombre: b.nombre,
-            apellido: b.apellido,
-            cedula: b.cedula,
-            direccion: b.direccion,
-            telefono: b.telefono,
-            email: b.email,
             fase: b.fase,
             modificado_by: b.modificadoBy,
             fecha_creacion: b.fechaCreacion,
@@ -103,12 +91,6 @@ export class BeneficiarioPrismaRepository implements IBeneficiarioRepository {
     return new Beneficiario({
       id: beneficiario.id,
       proyectoId: beneficiario.proyecto_id,
-      nombre: beneficiario.nombre,
-      apellido: beneficiario.apellido,
-      cedula: beneficiario.cedula,
-      direccion: beneficiario.direccion,
-      telefono: beneficiario.telefono,
-      email: beneficiario.email,
       fase: beneficiario.fase,
       modificadoBy: beneficiario.modificado_by,
       fechaCreacion: beneficiario.fecha_creacion,

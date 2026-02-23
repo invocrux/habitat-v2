@@ -1,4 +1,4 @@
-import { FaseBeneficiario } from "./beneficiario.entity";
+import { FaseBeneficiario } from "./beneficiario.entity.js";
 
 export enum TipoDato {
   TEXTO = "TEXTO",

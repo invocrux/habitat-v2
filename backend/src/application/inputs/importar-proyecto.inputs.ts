@@ -7,3 +7,7 @@ export interface IColumnMappings {
     stageNumber: number | null,
     esBasico?: boolean
 }
+
+export interface ImportarResponse {
+    idProyecto: string
+}
