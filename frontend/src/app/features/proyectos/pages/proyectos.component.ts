@@ -16,7 +16,8 @@ import {
 import { ListarProyectos, Proyecto } from '../utils';
 import { ProyectoService } from '../services/proyecto.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { catchError } from 'rxjs';
+import { catchError, delay, finalize } from 'rxjs';
+import { LottieComponent, AnimationOptions } from 'ngx-lottie';
 
 @Component({
   selector: 'app-proyectos',
@@ -26,6 +27,7 @@ import { catchError } from 'rxjs';
     IconButtonComponent,
     PrimaryButtonComponent,
     ImportProjectsModalComponent,
+    LottieComponent,
   ],
   templateUrl: './proyectos.component.html',
   styleUrl: './proyectos.component.scss',
@@ -36,6 +38,12 @@ export class ProyectosComponent implements OnInit {
   private readonly service = inject(ProyectoService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly handleError = inject(ErrorHandlerService);
+
+  // Loading state
+  isLoading = signal(true);
+  lottieOptions: AnimationOptions = {
+    path: 'assets/animations/loading-habitat.json',
+  };
 
   // Modal state
   showImportModal = signal(false);
@@ -64,11 +72,14 @@ export class ProyectosComponent implements OnInit {
   }
 
   obtenerProyectos() {
+    this.isLoading.set(true);
     this.service
       .listarProyectos()
       .pipe(
+        // delay(4000), // TODO: Remover - solo para testing de animación
         takeUntilDestroyed(this.destroyRef),
         catchError(this.handleError.handle),
+        finalize(() => this.isLoading.set(false)),
       )
       .subscribe((b) => this.proyectos.set(b));
   }

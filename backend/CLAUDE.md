@@ -256,6 +256,56 @@ Body: {
 Response: { idProyecto: "uuid" }
 ```
 
+## Beneficiarios Query System
+
+### Architecture
+The query system allows fetching beneficiaries with dynamic columns and filters.
+
+**Key Concept**: Columns are determined by `es_basico` (always visible) + `fase` (phase-specific fields). Filters are applied dynamically on any field by `fieldName`.
+
+### Endpoint
+```
+POST /api/proyectos/beneficiarios
+Headers: Authorization: Bearer <jwt>
+Body: {
+  proyectoId: "uuid",
+  fase: "FORMULACION" | "EJECUCION" | "FACTURACION" | "RECHAZADO",
+  filtros: {                    // Optional - dynamic filters by fieldName
+    cedula: ["12345", "67890"], // OR within field
+    nombre: ["Juan"]            // AND between fields
+  },
+  page: 1,                      // Optional, default 1
+  limit: 100                    // Optional, default 100, max 500
+}
+Response: {
+  nombreProyecto: "Proyecto Vivienda 2024",
+  headers: [
+    { id: "uuid", fieldName: "cedula", dataType: "TEXTO", esBasico: true, orden: 0 },
+    { id: "uuid", fieldName: "nombre", dataType: "TEXTO", esBasico: true, orden: 1 }
+  ],
+  rows: [
+    { id: "uuid-beneficiario", valores: { cedula: "12345", nombre: "Juan" } }
+  ],
+  total: 1500,
+  page: 1,
+  limit: 100
+}
+```
+
+### Filter Logic
+- Empty `filtros` or `{}` → returns paginated results (limit applies)
+- `filtros: { cedula: ["123"] }` → filters AND respects limit
+- Multiple values in array → OR condition (cedula = "123" OR cedula = "456")
+- Multiple fields → AND condition (cedula IN [...] AND nombre IN [...])
+
+### Use Case Flow
+1. Validate DTO (proyectoId, fase, filtros, pagination)
+2. Fetch project name
+3. Fetch columns: `es_basico = true` + `fase = requested_fase`
+4. Convert `filtros` from `fieldName` to `campoId`
+5. Query beneficiaries with filters (uses Prisma relations)
+6. Map values to `{ fieldName: value }` format
+
 ## ESModules Import Convention
 
 **IMPORTANT**: All local imports MUST include the `.js` extension:

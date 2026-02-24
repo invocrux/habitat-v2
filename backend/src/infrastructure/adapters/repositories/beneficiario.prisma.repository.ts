@@ -1,9 +1,14 @@
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, Prisma } from "@prisma/client";
 import {
   Beneficiario,
   FaseBeneficiario,
 } from "../../../domain/entities/beneficiario.entity.js";
-import { IBeneficiarioRepository } from "../../../domain/ports/repositories/beneficiario.repository.port.js";
+import {
+  IBeneficiarioRepository,
+  ObtenerBeneficiariosPaginadosParams,
+  ObtenerBeneficiariosPaginadosResult,
+  BeneficiarioConValores,
+} from "../../../domain/ports/repositories/beneficiario.repository.port.js";
 
 export class BeneficiarioPrismaRepository implements IBeneficiarioRepository {
   constructor(private readonly prisma: PrismaClient) {}
@@ -97,6 +102,70 @@ export class BeneficiarioPrismaRepository implements IBeneficiarioRepository {
     await this.prisma.beneficiario.deleteMany({
       where: { id: { in: ids } },
     });
+  }
+
+  async obtenerBeneficiariosPaginados(
+    params: ObtenerBeneficiariosPaginadosParams,
+  ): Promise<ObtenerBeneficiariosPaginadosResult> {
+    const { proyectoId, fase, filtros, page, limit, campoIds } = params;
+    const offset = (page - 1) * limit;
+
+    // Construir WHERE base
+    let whereClause: Prisma.BeneficiarioWhereInput = {
+      proyecto_id: proyectoId,
+      fase: fase,
+    };
+
+    // Si hay filtros, necesitamos filtrar por valores en valor_campo_beneficiario
+    const filtroEntries = Object.entries(filtros);
+    if (filtroEntries.length > 0) {
+      // Cada filtro requiere que exista un valor_campo que coincida
+      whereClause.AND = filtroEntries.map(([campoId, valores]) => ({
+        valores_campos: {
+          some: {
+            campo_id: campoId,
+            valor: { in: valores },
+          },
+        },
+      }));
+    }
+
+    // Obtener total y beneficiarios en paralelo
+    const [total, beneficiariosDB] = await Promise.all([
+      this.prisma.beneficiario.count({ where: whereClause }),
+      this.prisma.beneficiario.findMany({
+        where: whereClause,
+        skip: offset,
+        take: limit,
+        orderBy: { fecha_creacion: "asc" },
+        include: {
+          valores_campos: {
+            where: {
+              campo_id: { in: campoIds },
+            },
+            include: {
+              campo: {
+                select: { nombre: true },
+              },
+            },
+          },
+        },
+      }),
+    ]);
+
+    // Mapear a BeneficiarioConValores
+    const beneficiarios: BeneficiarioConValores[] = beneficiariosDB.map((b) => {
+      const valores: Record<string, string | null> = {};
+      b.valores_campos.forEach((vc) => {
+        valores[vc.campo.nombre] = vc.valor;
+      });
+      return {
+        id: b.id,
+        valores,
+      };
+    });
+
+    return { beneficiarios, total };
   }
 
   private mapearDb(beneficiario: any): Beneficiario {

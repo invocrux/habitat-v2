@@ -22,6 +22,7 @@ import { ResendEmailService } from "../adapters/services/resend-email.service.js
 import { GoogleAuthService } from "../adapters/services/google-auth.service.js";
 import { AutenticarGoogleUseCase } from "../../domain/use-cases/google-auth.use-case.js";
 import { ListarProyectosUseCase } from "../../domain/use-cases/listar-proyecto.use-case.js";
+import { ObtenerBeneficiariosUseCase } from "../../domain/use-cases/obtener-beneficiarios.use-case.js";
 import { SocketEventEmitterService } from "../adapters/services/socket-event-emitter.service.js";
 import { Server } from "socket.io";
 
@@ -127,6 +128,14 @@ export class DependencyInjectionContainer {
     return new ListarProyectosUseCase(this.obtenerProyectoRepository());
   }
 
+  static obtenerObtenerBeneficiariosUseCase() {
+    return new ObtenerBeneficiariosUseCase(
+      this.obtenerProyectoRepository(),
+      this.obtenerCampoPersonalizadoRepository(),
+      this.obtenerBeneficiarioRepository(),
+    );
+  }
+
   // Controllers
   static obtenerUsuarioController() {
     return new UsuarioController(
@@ -143,6 +152,7 @@ export class DependencyInjectionContainer {
     return new ProyectoController(
       this.obtenerImportarProyectoUseCase(),
       this.obtenerListarProyectoUseCase(),
+      this.obtenerObtenerBeneficiariosUseCase(),
     );
   }
 
