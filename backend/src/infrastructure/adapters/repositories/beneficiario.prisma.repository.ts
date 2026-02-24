@@ -26,22 +26,34 @@ export class BeneficiarioPrismaRepository implements IBeneficiarioRepository {
   async crearMuchosBeneficiarios(
     beneficiarios: Beneficiario[],
   ): Promise<Beneficiario[]> {
-    const beneficiariosDB = await this.prisma.$transaction(
-      beneficiarios.map((b) =>
-        this.prisma.beneficiario.create({
-          data: {
-            ...(b.id && { id: b.id }),
-            proyecto_id: b.proyectoId,
-            fase: b.fase,
-            modificado_by: b.modificadoBy,
-            fecha_creacion: b.fechaCreacion,
-            fecha_actualizacion: b.fechaActualizacion,
-          },
-        }),
-      ),
-    );
+    // Generar UUIDs antes del insert para poder retornarlos
+    const { randomUUID } = await import("crypto");
+    const beneficiariosConId = beneficiarios.map((b) => ({
+      id: b.id || randomUUID(),
+      proyecto_id: b.proyectoId,
+      fase: b.fase,
+      modificado_by: b.modificadoBy,
+      fecha_creacion: b.fechaCreacion,
+      fecha_actualizacion: b.fechaActualizacion,
+    }));
 
-    return beneficiariosDB.map((r) => this.mapearDb(r));
+    // Un solo INSERT con todos los registros
+    await this.prisma.beneficiario.createMany({
+      data: beneficiariosConId,
+    });
+
+    // Retornar las entidades con los IDs generados
+    return beneficiariosConId.map(
+      (b) =>
+        new Beneficiario({
+          id: b.id,
+          proyectoId: b.proyecto_id,
+          fase: b.fase as FaseBeneficiario,
+          modificadoBy: b.modificado_by,
+          fechaCreacion: b.fecha_creacion,
+          fechaActualizacion: b.fecha_actualizacion,
+        }),
+    );
   }
 
   async obtenerBeneficiarioPorId(id: string): Promise<Beneficiario | null> {

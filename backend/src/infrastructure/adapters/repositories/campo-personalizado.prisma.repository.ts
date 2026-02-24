@@ -3,6 +3,7 @@ import { FaseBeneficiario } from "../../../domain/entities/beneficiario.entity.j
 import {
   CampoPersonalizado,
   TipoDato,
+  TipoProceso,
 } from "../../../domain/entities/campo-personalizado.entity.js";
 import { ICampoPersonalizadoRepository } from "../../../domain/ports/repositories/campo-personalizado.repository.port.js";
 
@@ -31,27 +32,46 @@ export class CampoPersonalizadoPrismaReposity implements ICampoPersonalizadoRepo
   async crearMuchosCampos(
     campos: CampoPersonalizado[],
   ): Promise<CampoPersonalizado[]> {
-    const campoDB = await this.prisma.$transaction(
-      campos.map((b) =>
-        this.prisma.campoPersonalizado.create({
-          data: {
-            ...(b.id && { id: b.id }),
-            proyecto_id: b.proyectoId,
-            fase: b.fase,
-            nombre: b.nombre,
-            tipo_dato: b.tipoDato,
-            es_basico: b.esBasico,
-            define_proceso: b.defineProceso,
-            tipo_proceso: b.tipoProceso,
-            numero_etapa: b.numeroEtapa,
-            orden: b.orden,
-            creado_by: b.creadoBy,
-            fecha_creacion: b.fechaCreacion,
-          },
+    // Generar UUIDs antes del insert para poder retornarlos
+    const { randomUUID } = await import("crypto");
+    const camposConId = campos.map((b) => ({
+      id: b.id || randomUUID(),
+      proyecto_id: b.proyectoId,
+      fase: b.fase,
+      nombre: b.nombre,
+      tipo_dato: b.tipoDato,
+      es_basico: b.esBasico,
+      define_proceso: b.defineProceso,
+      tipo_proceso: b.tipoProceso,
+      numero_etapa: b.numeroEtapa,
+      orden: b.orden,
+      creado_by: b.creadoBy,
+      fecha_creacion: b.fechaCreacion,
+    }));
+
+    // Un solo INSERT con todos los registros
+    await this.prisma.campoPersonalizado.createMany({
+      data: camposConId,
+    });
+
+    // Retornar las entidades con los IDs generados
+    return camposConId.map(
+      (c) =>
+        new CampoPersonalizado({
+          id: c.id,
+          proyectoId: c.proyecto_id,
+          fase: c.fase as FaseBeneficiario | null,
+          nombre: c.nombre,
+          tipoDato: c.tipo_dato as TipoDato,
+          esBasico: c.es_basico,
+          defineProceso: c.define_proceso,
+          tipoProceso: c.tipo_proceso as TipoProceso | null,
+          numeroEtapa: c.numero_etapa,
+          orden: c.orden,
+          creadoBy: c.creado_by,
+          fechaCreacion: c.fecha_creacion,
         }),
-      ),
     );
-    return campoDB.map((b) => this.mapearDB(b));
   }
 
   async obtenerCampoPorId(id: string): Promise<CampoPersonalizado | null> {

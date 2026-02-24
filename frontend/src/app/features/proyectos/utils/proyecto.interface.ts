@@ -1,5 +1,18 @@
 export type EstadoProyecto = 'EJECUCION' | 'PLANIFICACION' | 'FINALIZADO';
 
+export enum Process {
+  INICIO = 'INICIO',
+  ETAPA = 'ETAPA',
+  FIN = 'FIN',
+}
+
+export enum DataType {
+  TEXTO = 'TEXTO',
+  NUMERO = 'NUMERO',
+  FECHA = 'FECHA',
+  BOOLEAN = 'BOOLEAN',
+}
+
 export interface Responsable {
   nombre: string;
   avatar?: string;
@@ -14,4 +27,59 @@ export interface Proyecto {
   progreso: number;
   ultimaActualizacion: string;
   responsable: Responsable;
+}
+
+export interface ListarProyectos {
+  id: string;
+  nombre: string;
+  estado: string;
+  creadoBy: string;
+  modificadoBy: string;
+  creadoEn: string;
+  modificadoEn: string;
+}
+
+export interface ImportarExcel {
+  nombre: string;
+  columnMappings: IColumnMappings[];
+  data: Record<string, unknown>[];
+}
+
+export interface FormBeforeSaveProyect {
+  nombre: string | null;
+  headers: ColumnConfig[];
+  data: Record<string, unknown>[]
+}
+
+export interface IColumnMappings {
+    excelColumn: string,
+    fieldName: string,
+    dataType: DataType,
+    definesProcess: boolean,
+    processType: Process | null,
+    stageNumber: number | null,
+    esBasico?: boolean
+}
+
+export interface Step {
+  number: number;
+  label: string;
+}
+
+export type ProcessType = Process | null;
+
+export interface ColumnConfig {
+  excelColumn: string;
+  fieldName: string;
+  dataType: DataType;
+  definesProcess: boolean;
+  processType: Process | null;
+  stageNumber: number | null;
+  enabled: boolean;
+}
+
+export interface ProcessTypeOption {
+  value: string;
+  label: string;
+  disabled: boolean;
 }

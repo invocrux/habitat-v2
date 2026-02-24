@@ -1,0 +1,28 @@
+import {
+  ColumnConfig,
+  FormBeforeSaveProyect,
+  IColumnMappings,
+  ImportarExcel,
+} from './proyecto.interface';
+
+export class ImportarProyectoMapper {
+  static handle(input: FormBeforeSaveProyect): ImportarExcel {
+    const { nombre, headers, data } = input;
+    return {
+      nombre: nombre || 'sin nombre',
+      columnMappings: headers.map(b => this.mappingColumns(b)),
+      data: [...data],
+    };
+  }
+
+  private static mappingColumns(data: ColumnConfig): IColumnMappings {
+    return {
+      excelColumn: data.excelColumn,
+      fieldName: data.fieldName,
+      dataType: data.dataType || 'TEXTO',
+      definesProcess: data.definesProcess,
+      processType: data.processType,
+      stageNumber: data.stageNumber,
+    };
+  }
+}

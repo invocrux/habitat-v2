@@ -308,6 +308,19 @@
       </p>
     </div>
 
+    <!-- Project Name Input -->
+    <div class="mb-10 animate-card-in" style="animation-delay: 50ms">
+      <app-form-field
+        [control]="projectNameControl"
+        label="Nombre del proyecto"
+        placeholder="Ingrese el nombre del proyecto"
+        [errors]="{ required: 'El nombre del proyecto es obligatorio' }"
+      />
+      <p class="text-xs text-gray-500 mt-2">
+        Por defecto se usa el nombre del archivo. Podés cambiarlo si querés.
+      </p>
+    </div>
+
     <!-- Stats Grid -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
       <!-- Records detected -->

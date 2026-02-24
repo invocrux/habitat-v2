@@ -5,42 +5,34 @@ import {
   computed,
   ElementRef,
   viewChild,
+  inject,
+  DestroyRef,
 } from '@angular/core';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { NgIcon } from '@ng-icons/core';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   ColumnMappingCardComponent,
   ColumnMappingChange,
+  FormFieldComponent,
   FormSelectComponent,
   TableComponent,
   TableHeader,
   TableRow,
 } from '../../../../shared/components';
 import * as XLSX from 'xlsx';
-
-interface Step {
-  number: number;
-  label: string;
-}
-
-export type ProcessType = 'inicio' | 'fin' | 'etapa' | null;
-
-export interface ColumnConfig {
-  excelColumn: string;
-  fieldName: string;
-  dataType: string;
-  definesProcess: boolean;
-  processType: ProcessType;
-  stageNumber: number | null;
-  enabled: boolean;
-}
-
-export interface ProcessTypeOption {
-  value: string;
-  label: string;
-  disabled: boolean;
-}
+import { ProyectoService } from '../../services/proyecto.service';
+import { ImportarProyectoMapper } from '../../utils/importar-proyecto.mapper';
+import {
+  ColumnConfig,
+  DataType,
+  Process,
+  ProcessTypeOption,
+  Step,
+} from '../../utils';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { catchError, finalize } from 'rxjs';
+import { ErrorHandlerService } from '../../../../shared/services';
 
 // Store the workbook to avoid re-reading the file
 type WorkbookCache = XLSX.WorkBook | null;
@@ -51,6 +43,7 @@ type WorkbookCache = XLSX.WorkBook | null;
     NgIcon,
     NgTemplateOutlet,
     ColumnMappingCardComponent,
+    FormFieldComponent,
     FormSelectComponent,
     TableComponent,
     ReactiveFormsModule,
@@ -59,6 +52,11 @@ type WorkbookCache = XLSX.WorkBook | null;
   styleUrl: './import-projects-modal.component.scss',
 })
 export class ImportProjectsModalComponent {
+  // Service
+  private readonly service = inject(ProyectoService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly handleError = inject(ErrorHandlerService);
+
   // Outputs
   closed = output<void>();
   imported = output<void>();
@@ -71,9 +69,11 @@ export class ImportProjectsModalComponent {
   selectedFile = signal<File | null>(null);
   sheets = signal<{ value: string; label: string }[]>([]);
   selectedSheet = signal<string>('');
-  
-  // Sheet Control for the select component
+
+  // Form Controls
   sheetControl = new FormControl('', { nonNullable: true });
+  projectNameControl = new FormControl('', Validators.required);
+  isProjectNameValid = signal<boolean>(false);
 
   isDragOver = signal<boolean>(false);
   isProcessing = signal<boolean>(false);
@@ -100,11 +100,16 @@ export class ImportProjectsModalComponent {
     this.sheetControl.valueChanges.subscribe((value) => {
       this.selectedSheet.set(value);
     });
+
+    // Sync project name validity
+    this.projectNameControl.statusChanges.subscribe(() => {
+      this.isProjectNameValid.set(this.projectNameControl.valid);
+    });
   }
 
   // Computed
   enabledColumnsCount = computed(
-    () => this.columnConfigs().filter((c) => c.enabled).length
+    () => this.columnConfigs().filter((c) => c.enabled).length,
   );
 
   totalColumnsCount = computed(() => this.columnConfigs().length);
@@ -116,6 +121,7 @@ export class ImportProjectsModalComponent {
       return this.selectedFile() !== null && this.selectedSheet() !== '';
     }
     if (step === 2) return this.enabledColumnsCount() > 0;
+    if (step === 3) return this.isProjectNameValid();
     return true;
   });
 
@@ -123,7 +129,7 @@ export class ImportProjectsModalComponent {
 
   // Get only enabled columns for step 3
   enabledColumns = computed(() =>
-    this.columnConfigs().filter((c) => c.enabled)
+    this.columnConfigs().filter((c) => c.enabled),
   );
 
   // Percentage of mapped fields
@@ -138,30 +144,39 @@ export class ImportProjectsModalComponent {
     this.enabledColumns().map((col) => ({
       key: col.excelColumn,
       label: col.fieldName,
-    }))
+    })),
   );
 
   // Table rows for preview (step 3)
   previewRows = computed<TableRow[]>(() => this.previewData());
 
   // --- Process Flow Validation ---
-  
-  // Check if "inicio" is already assigned
+
+  // Check if "INICIO" is already assigned
   hasInicio = computed(() =>
-    this.columnConfigs().some((c) => c.definesProcess && c.processType === 'inicio')
+    this.columnConfigs().some(
+      (c) => c.definesProcess && c.processType === Process.INICIO,
+    ),
   );
 
-  // Check if "fin" is already assigned
+  // Check if "FIN" is already assigned
   hasFin = computed(() =>
-    this.columnConfigs().some((c) => c.definesProcess && c.processType === 'fin')
+    this.columnConfigs().some(
+      (c) => c.definesProcess && c.processType === Process.FIN,
+    ),
   );
 
   // Get all used stage numbers
   usedStageNumbers = computed(() =>
     this.columnConfigs()
-      .filter((c) => c.definesProcess && c.processType === 'etapa' && c.stageNumber !== null)
+      .filter(
+        (c) =>
+          c.definesProcess &&
+          c.processType === Process.ETAPA &&
+          c.stageNumber !== null,
+      )
       .map((c) => c.stageNumber as number)
-      .sort((a, b) => a - b)
+      .sort((a, b) => a - b),
   );
 
   // Get next valid stage number
@@ -179,32 +194,40 @@ export class ImportProjectsModalComponent {
   getProcessTypeOptions(excelColumn: string): ProcessTypeOption[] {
     const configs = this.columnConfigs();
     const currentConfig = configs.find((c) => c.excelColumn === excelColumn);
-    
+
     const hasInicioOther = configs.some(
-      (c) => c.excelColumn !== excelColumn && c.definesProcess && c.processType === 'inicio'
+      (c) =>
+        c.excelColumn !== excelColumn &&
+        c.definesProcess &&
+        c.processType === Process.INICIO,
     );
-    
+
     const hasFinOther = configs.some(
-      (c) => c.excelColumn !== excelColumn && c.definesProcess && c.processType === 'fin'
+      (c) =>
+        c.excelColumn !== excelColumn &&
+        c.definesProcess &&
+        c.processType === Process.FIN,
     );
 
     const hasInicio = this.hasInicio();
 
     return [
-      { 
-        value: 'inicio', 
-        label: 'Inicio', 
-        disabled: hasInicioOther 
+      {
+        value: Process.INICIO,
+        label: 'Inicio',
+        disabled: hasInicioOther,
       },
-      { 
-        value: 'fin', 
-        label: 'Fin', 
-        disabled: hasFinOther || (!hasInicio && currentConfig?.processType !== 'inicio')
+      {
+        value: Process.FIN,
+        label: 'Fin',
+        disabled:
+          hasFinOther ||
+          (!hasInicio && currentConfig?.processType !== Process.INICIO),
       },
-      { 
-        value: 'etapa', 
-        label: '# Etapa', 
-        disabled: !hasInicio && currentConfig?.processType !== 'inicio'
+      {
+        value: Process.ETAPA,
+        label: '# Etapa',
+        disabled: !hasInicio && currentConfig?.processType !== Process.INICIO,
       },
     ];
   }
@@ -212,25 +235,34 @@ export class ImportProjectsModalComponent {
   // Check if a stage number is valid for a given column
   isStageNumberValid(excelColumn: string, stageNumber: number): boolean {
     if (stageNumber < 1) return false;
-    
+
     const usedByOthers = this.columnConfigs()
-      .filter((c) => c.excelColumn !== excelColumn && c.processType === 'etapa')
+      .filter(
+        (c) => c.excelColumn !== excelColumn && c.processType === Process.ETAPA,
+      )
       .map((c) => c.stageNumber);
-    
+
     // Check if number is already used
     if (usedByOthers.includes(stageNumber)) return false;
-    
+
     // Check sequential rule: stage N requires stage N-1 (or N=1 requires inicio)
     if (stageNumber === 1) return this.hasInicio();
-    
-    const allStages = [...usedByOthers, stageNumber].sort((a, b) => (a ?? 0) - (b ?? 0));
-    const currentConfig = this.columnConfigs().find((c) => c.excelColumn === excelColumn);
-    
+
+    const allStages = [...usedByOthers, stageNumber].sort(
+      (a, b) => (a ?? 0) - (b ?? 0),
+    );
+    const currentConfig = this.columnConfigs().find(
+      (c) => c.excelColumn === excelColumn,
+    );
+
     // Include current stage if editing
-    const stages = currentConfig?.stageNumber 
-      ? allStages 
-      : [...usedByOthers.filter(n => n !== null) as number[], stageNumber].sort((a, b) => a - b);
-    
+    const stages = currentConfig?.stageNumber
+      ? allStages
+      : [
+          ...(usedByOthers.filter((n) => n !== null) as number[]),
+          stageNumber,
+        ].sort((a, b) => a - b);
+
     // Verify sequence is valid (1, 2, 3, ... with no gaps before stageNumber)
     for (let i = 1; i < stageNumber; i++) {
       if (!stages.includes(i) && !usedByOthers.includes(i)) {
@@ -238,31 +270,36 @@ export class ImportProjectsModalComponent {
         if (currentConfig?.stageNumber !== i) return false;
       }
     }
-    
+
     return true;
   }
 
   // Get available stage numbers for a column
   getAvailableStageNumbers(excelColumn: string): number[] {
     const used = this.columnConfigs()
-      .filter((c) => c.excelColumn !== excelColumn && c.processType === 'etapa' && c.stageNumber !== null)
+      .filter(
+        (c) =>
+          c.excelColumn !== excelColumn &&
+          c.processType === Process.ETAPA &&
+          c.stageNumber !== null,
+      )
       .map((c) => c.stageNumber as number);
-    
+
     const maxUsed = used.length > 0 ? Math.max(...used) : 0;
     const available: number[] = [];
-    
+
     // Can use numbers 1 to maxUsed+1, excluding already used
     for (let i = 1; i <= maxUsed + 1; i++) {
       if (!used.includes(i)) {
         available.push(i);
       }
     }
-    
+
     // If no stages yet, only 1 is available (and requires inicio)
     if (available.length === 0 && this.hasInicio()) {
       available.push(1);
     }
-    
+
     return available;
   }
 
@@ -324,10 +361,11 @@ export class ImportProjectsModalComponent {
 
   private handleFile(file: File): void {
     const validExtensions = ['.xlsx', '.csv'];
+    const nameWithoutExtension = file.name.replace(/\.(xlsx|csv)$/i, '');
     const extension = file.name
       .substring(file.name.lastIndexOf('.'))
       .toLowerCase();
-
+    this.projectNameControl.setValue(nameWithoutExtension);
     if (validExtensions.includes(extension)) {
       this.selectedFile.set(file);
       this.analyzeFileStructure(file); // New: Analyze sheets
@@ -355,9 +393,9 @@ export class ImportProjectsModalComponent {
     reader.onload = (e: ProgressEvent<FileReader>) => {
       try {
         const data = e.target?.result;
-        this.workbook = XLSX.read(data, { 
+        this.workbook = XLSX.read(data, {
           type: 'array',
-          cellDates: true,  // Parse dates as JS Date objects instead of serial numbers
+          cellDates: true, // Parse dates as JS Date objects instead of serial numbers
         });
 
         // Extract sheet names from the workbook
@@ -439,16 +477,20 @@ export class ImportProjectsModalComponent {
    * Humanize column name: NOMBRE_PROYECTO -> Nombre Proyecto
    */
   private humanizeColumnName(columnName: string): string {
-    return columnName
-      // Replace underscores and hyphens with spaces
-      .replace(/[_-]/g, ' ')
-      // Insert space before uppercase letters (for camelCase)
-      .replace(/([a-z])([A-Z])/g, '$1 $2')
-      // Capitalize first letter of each word, lowercase the rest
-      .split(' ')
-      .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
-      .join(' ')
-      .trim();
+    return (
+      columnName
+        // Replace underscores and hyphens with spaces
+        .replace(/[_-]/g, ' ')
+        // Insert space before uppercase letters (for camelCase)
+        .replace(/([a-z])([A-Z])/g, '$1 $2')
+        // Capitalize first letter of each word, lowercase the rest
+        .split(' ')
+        .map(
+          (word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase(),
+        )
+        .join(' ')
+        .trim()
+    );
   }
 
   /**
@@ -457,36 +499,36 @@ export class ImportProjectsModalComponent {
   private inferDataType(
     worksheet: XLSX.WorkSheet,
     col: number,
-    row: number
-  ): string {
+    row: number,
+  ): DataType {
     const cellAddress = XLSX.utils.encode_cell({ r: row, c: col });
     const cell = worksheet[cellAddress];
 
-    if (!cell) return 'texto';
+    if (!cell) return DataType.TEXTO;
 
     // Check cell type
     switch (cell.t) {
       case 'n': // number
         // Check if it's a date (Excel stores dates as numbers)
         if (cell.w && /\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4}/.test(cell.w)) {
-          return 'fecha';
+          return DataType.FECHA;
         }
-        return 'numero';
+        return DataType.NUMERO;
       case 'd': // date
-        return 'fecha';
+        return DataType.FECHA;
       case 'b': // boolean
-        return 'texto';
+        return DataType.BOOLEAN;
       default:
         // Check if text looks like a date
         const value = cell.v?.toString() || '';
         if (/^\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4}$/.test(value)) {
-          return 'fecha';
+          return DataType.FECHA;
         }
         // Check if text looks like a number
         if (/^-?\d+([.,]\d+)?$/.test(value.replace(/\s/g, ''))) {
-          return 'numero';
+          return DataType.NUMERO;
         }
-        return 'texto';
+        return DataType.TEXTO;
     }
   }
 
@@ -495,8 +537,8 @@ export class ImportProjectsModalComponent {
       configs.map((config) =>
         config.excelColumn === change.excelColumn
           ? { ...config, ...change.changes }
-          : config
-      )
+          : config,
+      ),
     );
   }
 
@@ -511,11 +553,14 @@ export class ImportProjectsModalComponent {
     if (!worksheet) return;
 
     // Convert sheet to JSON (with headers)
-    const allData = XLSX.utils.sheet_to_json<Record<string, unknown>>(worksheet, {
-      defval: '',   // Default value for empty cells
-      raw: false,   // Use formatted strings instead of raw values (fixes dates)
-      dateNF: 'dd/mm/yyyy', // Date format
-    });
+    const allData = XLSX.utils.sheet_to_json<Record<string, unknown>>(
+      worksheet,
+      {
+        defval: '', // Default value for empty cells
+        raw: false, // Use formatted strings instead of raw values (fixes dates)
+        dateNF: 'dd/mm/yyyy', // Date format
+      },
+    );
 
     // Set total record count
     this.totalRecords.set(allData.length);
@@ -538,32 +583,27 @@ export class ImportProjectsModalComponent {
 
   // --- Import ---
   confirmImport(): void {
+    if (this.projectNameControl.invalid) {
+    }
     this.isProcessing.set(true);
-
-    // Build import payload
     const importPayload = this.buildImportPayload();
-    
-    // DEBUG: Log the data that would be sent to the backend
-    console.log('=== IMPORT DATA ===');
-    console.log('📁 File:', this.selectedFile()?.name);
-    console.log('📄 Sheet:', this.selectedSheet());
-    console.log('📊 Total records:', this.totalRecords());
-    console.log('🗂️ Column mappings:', this.enabledColumns().map(c => ({
-      excelColumn: c.excelColumn,
-      fieldName: c.fieldName,
-      dataType: c.dataType,
-      definesProcess: c.definesProcess,
-      processType: c.processType,
-      stageNumber: c.stageNumber,
-    })));
-    console.log('📦 Data to import (all rows):', importPayload);
-    console.log('===================');
+    this.service
+      .importarExcel(
+        ImportarProyectoMapper.handle({
+          nombre: this.projectNameControl.getRawValue(),
+          headers: this.enabledColumns(),
+          data: importPayload,
+        }),
+      )
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        catchError(this.handleError.handle),
+        finalize(() => this.isProcessing.set(false))
+      )
+      .subscribe(() => {
 
-    // Simulate processing
-    setTimeout(() => {
-      this.isProcessing.set(false);
-      this.imported.emit();
-    }, 1500);
+        this.imported.emit();
+      });
   }
 
   /**
@@ -578,11 +618,14 @@ export class ImportProjectsModalComponent {
     if (!worksheet) return [];
 
     // Get ALL data from the sheet
-    const allData = XLSX.utils.sheet_to_json<Record<string, unknown>>(worksheet, {
-      defval: '',
-      raw: false,
-      dateNF: 'dd/mm/yyyy',
-    });
+    const allData = XLSX.utils.sheet_to_json<Record<string, unknown>>(
+      worksheet,
+      {
+        defval: '',
+        raw: false,
+        dateNF: 'dd/mm/yyyy',
+      },
+    );
 
     // Get enabled column mappings
     const columnMappings = this.enabledColumns();

@@ -21,148 +21,152 @@ import { ProyectoRoutes } from "../adapters/routes/proyecto.routes.js";
 import { ResendEmailService } from "../adapters/services/resend-email.service.js";
 import { GoogleAuthService } from "../adapters/services/google-auth.service.js";
 import { AutenticarGoogleUseCase } from "../../domain/use-cases/google-auth.use-case.js";
+import { ListarProyectosUseCase } from "../../domain/use-cases/listar-proyecto.use-case.js";
 
-export class DependencyInjectionContainer{
-    private static prisma: PrismaClient = new PrismaClient();
-    // Repositories
-    static obtenerUsuarioRepository(){
-        return new UsuarioPrismaRepository(this.prisma);
-    }
+export class DependencyInjectionContainer {
+  private static prisma: PrismaClient = new PrismaClient();
+  // Repositories
+  static obtenerUsuarioRepository() {
+    return new UsuarioPrismaRepository(this.prisma);
+  }
 
-    static obtenerProyectoRepository(){
-        return new ProyectoPrismaRepository(this.prisma);
-    }
+  static obtenerProyectoRepository() {
+    return new ProyectoPrismaRepository(this.prisma);
+  }
 
-    static obtenerCampoPersonalizadoRepository(){
-        return new CampoPersonalizadoPrismaReposity(this.prisma);
-    }
+  static obtenerCampoPersonalizadoRepository() {
+    return new CampoPersonalizadoPrismaReposity(this.prisma);
+  }
 
-    static obtenerBeneficiarioRepository(){
-        return new BeneficiarioPrismaRepository(this.prisma);
-    }
+  static obtenerBeneficiarioRepository() {
+    return new BeneficiarioPrismaRepository(this.prisma);
+  }
 
-    static obtenerValorCampoBeneficiarioRepository(){
-        return new ValorCampoBeneficiarioPrismaRepository(this.prisma);
-    }
+  static obtenerValorCampoBeneficiarioRepository() {
+    return new ValorCampoBeneficiarioPrismaRepository(this.prisma);
+  }
 
-    // Services
-    static obtenerContrasenaService(){
-        return new BcryptContrasenaEncriptacionService();
-    }
+  // Services
+  static obtenerContrasenaService() {
+    return new BcryptContrasenaEncriptacionService();
+  }
 
-    static obtenerJwtService(){
-        return new JsonwebtokenJwtService();
-    }
+  static obtenerJwtService() {
+    return new JsonwebtokenJwtService();
+  }
 
-    static obtenerEnvioCorreoService(){
-        return new ResendEmailService();
-    }
-    
-    static obtenerIniciarSesionGoogle(){
-        return new GoogleAuthService(
-            process.env.GOOGLE_CLIENT_ID || '',
-            process.env.GOOGLE_CLIENT_SECRET || ''
-        )
-    }
+  static obtenerEnvioCorreoService() {
+    return new ResendEmailService();
+  }
 
-    // Use Cases
-    static obtenerCrearUsuarioUseCase(){
-        return new CrearUsuarioUseCase(
-            this.obtenerUsuarioRepository(),
-            this.obtenerContrasenaService()
-        )
-    }
+  static obtenerIniciarSesionGoogle() {
+    return new GoogleAuthService(
+      process.env.GOOGLE_CLIENT_ID || "",
+      process.env.GOOGLE_CLIENT_SECRET || "",
+    );
+  }
 
-    static obtenerAutenticarUsuarioUseCase(){
-        return new AutenticarUsuarioUseCase(
-            this.obtenerUsuarioRepository(),
-            this.obtenerContrasenaService(),
-            this.obtenerJwtService()
-        )
-    }
+  // Use Cases
+  static obtenerCrearUsuarioUseCase() {
+    return new CrearUsuarioUseCase(
+      this.obtenerUsuarioRepository(),
+      this.obtenerContrasenaService(),
+    );
+  }
 
-    static obtenerObtenerUsuarioUseCase(){
-        return new ObtenerUsuarioUseCase(
-            this.obtenerUsuarioRepository()
-        )
-    }
+  static obtenerAutenticarUsuarioUseCase() {
+    return new AutenticarUsuarioUseCase(
+      this.obtenerUsuarioRepository(),
+      this.obtenerContrasenaService(),
+      this.obtenerJwtService(),
+    );
+  }
 
-    static obtenerCambiarContrasenaUseCase(){
-        return new CambiarContrasenaUseCase(
-            this.obtenerUsuarioRepository(),
-            this.obtenerContrasenaService()
-        )
-    }
+  static obtenerObtenerUsuarioUseCase() {
+    return new ObtenerUsuarioUseCase(this.obtenerUsuarioRepository());
+  }
 
-    static obtenerIniciarSesionUseCase(){
-        return new AutenticarGoogleUseCase(
-            this.obtenerUsuarioRepository(),
-            this.obtenerJwtService(),
-            this.obtenerIniciarSesionGoogle()
-        )
-    }
+  static obtenerCambiarContrasenaUseCase() {
+    return new CambiarContrasenaUseCase(
+      this.obtenerUsuarioRepository(),
+      this.obtenerContrasenaService(),
+    );
+  }
 
-    static obtenerImportarProyectoUseCase(){
-        return new ImportarProyectoUseCase(
-            this.obtenerProyectoRepository(),
-            this.obtenerCampoPersonalizadoRepository(),
-            this.obtenerBeneficiarioRepository(),
-            this.obtenerValorCampoBeneficiarioRepository()
-        )
-    }
+  static obtenerIniciarSesionUseCase() {
+    return new AutenticarGoogleUseCase(
+      this.obtenerUsuarioRepository(),
+      this.obtenerJwtService(),
+      this.obtenerIniciarSesionGoogle(),
+    );
+  }
 
-    // Controllers
-    static obtenerUsuarioController(){
-        return new UsuarioController(
-            this.obtenerCrearUsuarioUseCase(),
-            this.obtenerAutenticarUsuarioUseCase(),
-            this.obtenerObtenerUsuarioUseCase(),
-            this.obtenerCambiarContrasenaUseCase(),
-            this.obtenerEnvioCorreoService(),
-            this.obtenerIniciarSesionUseCase()
-        )
-    }
+  static obtenerImportarProyectoUseCase() {
+    return new ImportarProyectoUseCase(
+      this.obtenerProyectoRepository(),
+      this.obtenerCampoPersonalizadoRepository(),
+      this.obtenerBeneficiarioRepository(),
+      this.obtenerValorCampoBeneficiarioRepository(),
+    );
+  }
 
-    static obtenerProyectoController(){
-        return new ProyectoController(
-            this.obtenerImportarProyectoUseCase()
-        )
-    }
+  static obtenerListarProyectoUseCase() {
+    return new ListarProyectosUseCase(this.obtenerProyectoRepository());
+  }
 
-    // Middleware
-    static obtenerAutenticacionMiddleware(){
-        return new AutenticacionMiddleware(this.obtenerJwtService());
-    }
+  // Controllers
+  static obtenerUsuarioController() {
+    return new UsuarioController(
+      this.obtenerCrearUsuarioUseCase(),
+      this.obtenerAutenticarUsuarioUseCase(),
+      this.obtenerObtenerUsuarioUseCase(),
+      this.obtenerCambiarContrasenaUseCase(),
+      this.obtenerEnvioCorreoService(),
+      this.obtenerIniciarSesionUseCase(),
+    );
+  }
 
-    static obtenerErrorHandlerMiddleware(){
-        return new ErrorHandlerMiddleware()
-    }
+  static obtenerProyectoController() {
+    return new ProyectoController(
+      this.obtenerImportarProyectoUseCase(),
+      this.obtenerListarProyectoUseCase(),
+    );
+  }
 
-    // Routes
-    static obtenerUsuarioRoutes(){
-        return new UsuarioRoutes(
-            this.obtenerUsuarioController(),
-            this.obtenerAutenticacionMiddleware()
-        )
-    }
+  // Middleware
+  static obtenerAutenticacionMiddleware() {
+    return new AutenticacionMiddleware(this.obtenerJwtService());
+  }
 
-    static obtenerAuthRoutes(){
-        return new AuthRoutes(this.obtenerUsuarioController())
-    }
+  static obtenerErrorHandlerMiddleware() {
+    return new ErrorHandlerMiddleware();
+  }
 
-    static obtenerProyectoRoutes(){
-        return new ProyectoRoutes(
-            this.obtenerProyectoController(),
-            this.obtenerAutenticacionMiddleware()
-        )
-    }
+  // Routes
+  static obtenerUsuarioRoutes() {
+    return new UsuarioRoutes(
+      this.obtenerUsuarioController(),
+      this.obtenerAutenticacionMiddleware(),
+    );
+  }
 
-    // Prisma
-    static obtenerPrisma(){
-        return this.prisma;
-    }
+  static obtenerAuthRoutes() {
+    return new AuthRoutes(this.obtenerUsuarioController());
+  }
 
-    static async desconectar(){
-        return this.prisma.$disconnect()
-    }
+  static obtenerProyectoRoutes() {
+    return new ProyectoRoutes(
+      this.obtenerProyectoController(),
+      this.obtenerAutenticacionMiddleware(),
+    );
+  }
+
+  // Prisma
+  static obtenerPrisma() {
+    return this.prisma;
+  }
+
+  static async desconectar() {
+    return this.prisma.$disconnect();
+  }
 }

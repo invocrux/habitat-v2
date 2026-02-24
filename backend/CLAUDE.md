@@ -43,15 +43,16 @@ The codebase follows **Hexagonal Architecture** with clear separation of concern
   - `cambiar-contrasena.use-case.ts`
   - `obtener-usuario.use-case.ts`
   - `google-auth.use-case.ts`
+  - `importar-proyecto.use-case.ts`
 
 ### Application Layer (`src/application/`)
 - **DTOs** (`dtos/`): Data transfer objects for request/response validation
 
 ### Infrastructure Layer (`src/infrastructure/`)
 - **Adapters** (`adapters/`):
-  - `controllers/`: HTTP handlers
+  - `controllers/`: HTTP handlers (`usuario.controller.ts`, `proyecto.controller.ts`)
   - `repositories/`: Prisma-based repository implementations
-  - `routes/`: Express route definitions (`usuario.routes.ts`, `auth.routes.ts`)
+  - `routes/`: Express route definitions (`usuario.routes.ts`, `auth.routes.ts`, `proyecto.routes.ts`)
   - `services/`: Service implementations (bcrypt, JWT, Resend email)
 - **Templates** (`templates/`):
   - `emails/`: HTML email templates (`bienvenida.template.ts`)
@@ -74,7 +75,9 @@ The codebase follows **Hexagonal Architecture** with clear separation of concern
 - `Usuario`: Users with roles and authentication
 - `Rol`: Role-based access control
 - `Proyecto`: Projects created by users
-- `Beneficiario`: Project beneficiaries
+- `Beneficiario`: Project beneficiaries (only contains id, proyecto_id, fase, modificado_by, timestamps - all data is dynamic)
+- `CampoPersonalizado`: Custom field definitions per project (column definitions)
+- `ValorCampoBeneficiario`: Field values per beneficiary (cell values in the grid)
 - `RolModuloProcesoPermiso`: Permission mapping (role/module/process/permission)
 
 Prisma schema located at `prisma/schema.prisma`. Migrations stored in `prisma/migrations/`.
@@ -176,7 +179,7 @@ Deployed as a Web Service on Render.
 
 ### Configuration
 - **Root Directory**: `backend`
-- **Build Command**: `npm install && npm run build`
+- **Build Command**: `npm install && npx prisma generate && npm run build`
 - **Start Command**: `npm start`
 - **Environment**: Node.js
 
@@ -203,3 +206,66 @@ Passwords must meet these requirements:
 Validation regex: `/^(?=.*[A-Z])(?=.*\d)(?=.*[.@$!%*?&])[A-Za-z\d.@$!%*?&]{8,}$/`
 
 Located in `src/domain/value-objects/contrasena.vo.ts`
+
+## Project Import System
+
+### Architecture
+The import system allows creating projects from Excel/CSV files with fully dynamic fields.
+
+**Key Concept**: Beneficiaries have NO fixed fields (no nombre, cedula, etc.). ALL data is stored as dynamic field values in `valor_campo_beneficiario`.
+
+### Data Model
+```
+Proyecto (1) ──→ (N) CampoPersonalizado (column definitions)
+Proyecto (1) ──→ (N) Beneficiario (row identifiers only)
+CampoPersonalizado (1) ──→ (N) ValorCampoBeneficiario (cell values)
+Beneficiario (1) ──→ (N) ValorCampoBeneficiario (cell values)
+```
+
+### Flow
+1. User uploads Excel/CSV in frontend
+2. User maps columns to field definitions (name, data type, if it defines process, etc.)
+3. Frontend sends to `POST /api/proyectos/importar`:
+   - `nombre`: Project name
+   - `columnMappings`: Array of field definitions
+   - `data`: Array of rows (each row is a beneficiary)
+4. Backend creates in order:
+   - Proyecto
+   - CampoPersonalizado (one per column)
+   - Beneficiario (one per row)
+   - ValorCampoBeneficiario (one per cell)
+
+### Field Types
+- `esBasico: true` → Basic field visible in all phases
+- `esBasico: false` → Custom field tied to a specific phase
+- `defineProceso: true` → Field that defines workflow (INICIO, ETAPA, FIN)
+
+### Endpoint
+```
+POST /api/proyectos/importar
+Headers: Authorization: Bearer <jwt>
+Body: {
+  nombre: "Proyecto 2024",
+  columnMappings: [
+    { excelColumn: "CEDULA", fieldName: "cedula", dataType: "TEXTO", esBasico: true, definesProcess: false, processType: null, stageNumber: null }
+  ],
+  data: [
+    { "CEDULA": "123456", "NOMBRE": "Juan" }
+  ]
+}
+Response: { idProyecto: "uuid" }
+```
+
+## ESModules Import Convention
+
+**IMPORTANT**: All local imports MUST include the `.js` extension:
+
+```typescript
+// Correct
+import { Proyecto } from "../entities/proyecto.entity.js";
+
+// Incorrect - will fail at runtime
+import { Proyecto } from "../entities/proyecto.entity";
+```
+
+This is required because the project uses ESModules (`"type": "module"` in package.json).

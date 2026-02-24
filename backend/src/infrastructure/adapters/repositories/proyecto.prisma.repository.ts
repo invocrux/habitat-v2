@@ -1,6 +1,6 @@
 import { PrismaClient } from "@prisma/client";
-import { IProyectoRepository } from "../../../domain/ports/repositories/proyecto.repository.port.js";
-import { Proyecto } from "../../../domain/entities/proyecto.entity.js";
+import { IProyectoRepository, ProyectoConUsuario } from "../../../domain/ports/repositories/proyecto.repository.port.js";
+import { Proyecto, EstadoProyecto } from "../../../domain/entities/proyecto.entity.js";
 
 export class ProyectoPrismaRepository implements IProyectoRepository {
   constructor(private readonly prisma: PrismaClient) {}
@@ -30,6 +30,34 @@ export class ProyectoPrismaRepository implements IProyectoRepository {
   async obtenerTodos(): Promise<Proyecto[]> {
     const proyectoDB = await this.prisma.proyecto.findMany();
     return proyectoDB.map((value) => this.mapearDesdeDB(value));
+  }
+
+  async listarConUsuario(): Promise<ProyectoConUsuario[]> {
+    const proyectosDB = await this.prisma.proyecto.findMany({
+      include: {
+        usuario: {
+          select: {
+            nombre: true,
+            apellido: true,
+            photo_url: true,
+          },
+        },
+      },
+      orderBy: {
+        fecha_creacion: "desc",
+      },
+    });
+
+    return proyectosDB.map((p) => ({
+      id: p.id,
+      nombre: p.nombre,
+      estado: p.estado as EstadoProyecto,
+      totalBeneficiarios: p.total_beneficiarios,
+      creadoPor: `${p.usuario.nombre} ${p.usuario.apellido}`,
+      fotoCreadoPor: p.usuario.photo_url,
+      fechaCreacion: p.fecha_creacion,
+      fechaActualizacion: p.fecha_actualizacion,
+    }));
   }
 
   async eliminarProyecto(id: string): Promise<void> {

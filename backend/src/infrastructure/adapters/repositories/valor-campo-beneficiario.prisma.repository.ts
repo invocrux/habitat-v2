@@ -20,21 +20,19 @@ export class ValorCampoBeneficiarioPrismaRepository implements IValorCampoBenefi
   }
 
   async crearMuchosValores(valores: ValorCampoBeneficiario[]): Promise<ValorCampoBeneficiario[]> {
-    const valoresDB = await this.prisma.$transaction(
-      valores.map((v) =>
-        this.prisma.valorCampoBeneficiario.create({
-          data: {
-            ...(v.id && { id: v.id }),
-            campo_id: v.campoId,
-            beneficiario_id: v.beneficiarioId,
-            valor: v.valor,
-            modificado_by: v.modificadoBy,
-            fecha_creacion: v.fechaCreacion,
-          },
-        })
-      )
-    );
-    return valoresDB.map((v) => this.mapearDB(v));
+    // Un solo INSERT con todos los registros (mucho más rápido)
+    await this.prisma.valorCampoBeneficiario.createMany({
+      data: valores.map((v) => ({
+        campo_id: v.campoId,
+        beneficiario_id: v.beneficiarioId,
+        valor: v.valor,
+        modificado_by: v.modificadoBy,
+        fecha_creacion: v.fechaCreacion,
+      })),
+    });
+
+    // createMany no retorna los registros, pero para import no necesitamos los IDs
+    return [];
   }
 
   async obtenerValoresPorProyecto(proyectoId: string): Promise<ValorCampoBeneficiario[]> {

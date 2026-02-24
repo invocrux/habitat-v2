@@ -13,28 +13,11 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { NgIcon } from '@ng-icons/core';
 import { FormFieldComponent } from '../form-field/form-field.component';
 import { FormSelectComponent, SelectOption } from '../form-select/form-select.component';
-
-export type ProcessType = 'inicio' | 'fin' | 'etapa' | null;
-
-export interface ColumnMapping {
-  excelColumn: string;
-  fieldName: string;
-  dataType: string;
-  definesProcess: boolean;
-  processType: ProcessType;
-  stageNumber: number | null;
-  enabled: boolean;
-}
+import { ColumnConfig, DataType, Process, ProcessType, ProcessTypeOption } from '../../../features/proyectos/utils/proyecto.interface';
 
 export interface ColumnMappingChange {
   excelColumn: string;
-  changes: Partial<ColumnMapping>;
-}
-
-export interface ProcessTypeOption {
-  value: string;
-  label: string;
-  disabled: boolean;
+  changes: Partial<ColumnConfig>;
 }
 
 @Component({
@@ -83,8 +66,8 @@ export class ColumnMappingCardComponent {
   // Computed: show process type select when definesProcess is true
   showProcessType = computed(() => this.definesProcess());
 
-  // Computed: show stage number input when processType is 'etapa'
-  showStageNumber = computed(() => this.processType() === 'etapa');
+  // Computed: show stage number input when processType is ETAPA
+  showStageNumber = computed(() => this.processType() === Process.ETAPA);
 
   // Computed: filter enabled process type options for the select
   enabledProcessTypeOptions = computed((): SelectOption[] => {
@@ -101,14 +84,14 @@ export class ColumnMappingCardComponent {
     }));
   });
 
-  // Computed: check if inicio option is available
+  // Computed: check if INICIO option is available
   hasInicioOption = computed(() => 
-    this.enabledProcessTypeOptions().some((o) => o.value === 'inicio')
+    this.enabledProcessTypeOptions().some((o) => o.value === Process.INICIO)
   );
 
-  // Computed: check if fin option is available
+  // Computed: check if FIN option is available
   hasFinOption = computed(() => 
-    this.enabledProcessTypeOptions().some((o) => o.value === 'fin')
+    this.enabledProcessTypeOptions().some((o) => o.value === Process.FIN)
   );
 
   constructor() {
@@ -146,7 +129,7 @@ export class ColumnMappingCardComponent {
 
     this.dataTypeControl()
       .valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((value) => this.emitChange({ dataType: value }));
+      .subscribe((value) => this.emitChange({ dataType: value as DataType }));
   }
 
   private setupDefinesProcessControl(): void {
@@ -189,8 +172,8 @@ export class ColumnMappingCardComponent {
       .valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((value) => {
         const processType = (value || null) as ProcessType;
-        // When changing away from 'etapa', clear stageNumber
-        if (processType !== 'etapa') {
+        // When changing away from ETAPA, clear stageNumber
+        if (processType !== Process.ETAPA) {
           this.emitChange({ processType, stageNumber: null });
         } else {
           this.emitChange({ processType });
@@ -234,7 +217,7 @@ export class ColumnMappingCardComponent {
     }
   }
 
-  private emitChange(changes: Partial<ColumnMapping>): void {
+  private emitChange(changes: Partial<ColumnConfig>): void {
     this.changed.emit({
       excelColumn: this.excelColumn(),
       changes,

@@ -1,12 +1,22 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
-import { HeaderService, ToastService } from '../../../shared/services';
+import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import {
+  ErrorHandlerService,
+  HeaderService,
+  ToastService,
+} from '../../../shared/services';
 import {
   PageHeaderComponent,
   IconButtonComponent,
   PrimaryButtonComponent,
 } from '../../../shared/components';
-import { ProjectCardComponent, ImportProjectsModalComponent } from '../components';
-import { Proyecto } from '../utils';
+import {
+  ProjectCardComponent,
+  ImportProjectsModalComponent,
+} from '../components';
+import { ListarProyectos, Proyecto } from '../utils';
+import { ProyectoService } from '../services/proyecto.service';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { catchError } from 'rxjs';
 
 @Component({
   selector: 'app-proyectos',
@@ -23,6 +33,9 @@ import { Proyecto } from '../utils';
 export class ProyectosComponent implements OnInit {
   private readonly headerService = inject(HeaderService);
   private readonly toast = inject(ToastService);
+  private readonly service = inject(ProyectoService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly handleError = inject(ErrorHandlerService);
 
   // Modal state
   showImportModal = signal(false);
@@ -96,6 +109,17 @@ export class ProyectosComponent implements OnInit {
       title: 'Proyectos',
       subtitle: 'Gestiona y supervisa las mejoras habitacionales activas.',
     });
+    this.obtenerProyectos()
+  }
+
+  obtenerProyectos() {
+    this.service
+      .listarProyectos()
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        catchError(this.handleError.handle),
+      )
+      .subscribe((b) => console.log('proyecto que devuelve el backend', b));
   }
 
   onNuevoProyecto(): void {
@@ -108,7 +132,10 @@ export class ProyectosComponent implements OnInit {
 
   onImportCompleted(): void {
     this.showImportModal.set(false);
-    this.toast.success({ title: 'Proyectos importados', message: 'Los proyectos se importaron correctamente.' });
+    this.toast.success({
+      title: 'Proyectos importados',
+      message: 'Los proyectos se importaron correctamente.',
+    });
     // TODO: Refrescar lista de proyectos
   }
 
