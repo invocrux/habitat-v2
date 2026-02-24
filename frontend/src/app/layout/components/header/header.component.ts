@@ -1,45 +1,57 @@
-import { Component, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideBell } from '@ng-icons/lucide';
 import { HeaderService } from '../../../shared/services';
-
-interface UserInfo {
-  name: string;
-  role: string;
-  initials: string;
-  avatarColor: string;
-}
+import { UserService } from '../../../core/services';
+import { UserProfileMenuComponent } from '../user-profile-menu/user-profile-menu.component';
 
 @Component({
   selector: 'app-header',
-  imports: [NgIcon, NgTemplateOutlet],
+  imports: [NgIcon, NgTemplateOutlet, UserProfileMenuComponent],
   viewProviders: [provideIcons({ lucideBell })],
   templateUrl: './header.component.html',
-  styleUrl: './header.component.scss'
+  styleUrl: './header.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HeaderComponent {
   private readonly headerService = inject(HeaderService);
+  private readonly userService = inject(UserService);
 
   // Exposed signals from service
   readonly pageTitle = this.headerService.title;
   readonly pageSubtitle = this.headerService.subtitle;
   readonly actions = this.headerService.actions;
 
-  user = input<UserInfo>({
-    name: 'Carlos Méndez',
-    role: 'Project Manager',
-    initials: 'CM',
-    avatarColor: 'bg-orange-400'
+  // User info from UserService
+  readonly fullName = this.userService.fullName;
+  readonly photoUrl = this.userService.photoUrl;
+
+  readonly initials = computed(() => {
+    const user = this.userService.user();
+    if (!user) return '';
+    const first = user.nombre?.charAt(0) ?? '';
+    const last = user.apellido?.charAt(0) ?? '';
+    return (first + last).toUpperCase();
   });
 
-  hasNotifications = true;
+  readonly userRole = computed(() => {
+    // TODO: Map rolId to role name when role service is available
+    return 'Project Manager';
+  });
+
+  readonly hasNotifications = signal(true);
+  readonly showUserMenu = signal(false);
 
   onNotificationsClick(): void {
     // TODO: Implementar lógica de notificaciones
   }
 
   onUserMenuClick(): void {
-    // TODO: Implementar menú de usuario
+    this.showUserMenu.set(true);
+  }
+
+  onCloseUserMenu(): void {
+    this.showUserMenu.set(false);
   }
 }

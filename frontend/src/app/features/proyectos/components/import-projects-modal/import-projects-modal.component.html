@@ -116,6 +116,16 @@
         </button>
       </div>
     </div>
+
+    <!-- Progress Overlay -->
+    @if (isProcessing()) {
+      <app-progress-overlay
+        [progress]="socket.progreso()"
+        [message]="socket.mensaje() || 'Preparando importación...'"
+        [title]="'Importando proyecto'"
+        [icon]="'lucideUpload'"
+      />
+    }
   </div>
 </div>
 

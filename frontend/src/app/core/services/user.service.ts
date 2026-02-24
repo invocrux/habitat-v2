@@ -1,12 +1,5 @@
 import { computed, Injectable, signal } from '@angular/core';
-
-export interface User {
-  id: string;
-  email: string;
-  nombre: string;
-  apellido: string | null;
-  rolId: string;
-}
+import { User } from '../utils/interfaces-core-service';
 
 @Injectable({
   providedIn: 'root',
@@ -18,7 +11,7 @@ export class UserService {
 
   /** Usuario actual (signal reactivo) */
   readonly user = this.userSignal.asReadonly();
-
+  readonly idUser = this.userSignal()?.id;
   /** Indica si hay un usuario logueado */
   readonly isLoggedIn = computed(() => !!this.userSignal());
 
@@ -28,6 +21,9 @@ export class UserService {
     if (!user) return '';
     return user.apellido ? `${user.nombre} ${user.apellido}` : user.nombre;
   });
+
+  /** URL de la foto del usuario */
+  readonly photoUrl = computed(() => this.userSignal()?.photoUrl ?? '');
 
   /** Establece el usuario actual y lo persiste en sessionStorage */
   setUser(user: User): void {

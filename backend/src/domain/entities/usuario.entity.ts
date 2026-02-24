@@ -22,6 +22,7 @@ interface UsuarioConstructorInput {
   fechaCreacion?: Date;
   fechaActualizacion?: Date;
   googleId?: string;
+  photoUrl?: string;
 }
 
 export class Usuario {
@@ -37,6 +38,7 @@ export class Usuario {
   readonly fechaCreacion: Date;
   readonly fechaActualizacion: Date;
   readonly googleId?: string;
+  readonly photoUrl?: string;
 
   constructor(input: UsuarioConstructorInput) {
     const {
@@ -52,6 +54,7 @@ export class Usuario {
       fechaCreacion = new Date(),
       fechaActualizacion = new Date(),
       googleId,
+      photoUrl,
     } = input;
 
     this.id = id;
@@ -66,6 +69,7 @@ export class Usuario {
     this.fechaCreacion = fechaCreacion;
     this.fechaActualizacion = fechaActualizacion;
     this.googleId = googleId;
+    this.photoUrl = photoUrl;
   }
 
   /**
@@ -121,6 +125,7 @@ export class Usuario {
       estado = EstadoUsuario.ACTIVO,
       fechaCreacion = new Date(),
       fechaActualizacion = new Date(),
+      photoUrl,
     } = input;
 
     const emailVO = new Email(email);
@@ -145,6 +150,7 @@ export class Usuario {
       estado,
       fechaCreacion,
       fechaActualizacion,
+      photoUrl,
     });
   }
 
@@ -248,6 +254,18 @@ export class Usuario {
 
   public obtenerFechaActualizacion(): Date {
     return this.fechaActualizacion;
+  }
+
+  public obtenerPhotoUrl(): string | undefined {
+    return this.photoUrl;
+  }
+
+  /**
+   * Retorna la foto del usuario o genera un avatar de Dicebear si no tiene
+   */
+  public obtenerPhotoUrlODefault(): string {
+    if (this.photoUrl) return this.photoUrl;
+    return `https://api.dicebear.com/9.x/bottts/svg?seed=${this.email.obtenerValor()}&radius=50&backgroundColor=F97415&face=square01,square02,square03,round01,round02`;
   }
 
   public esIgual(otro: Usuario): boolean {

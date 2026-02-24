@@ -24,6 +24,7 @@ export interface IResponseLogin {
     nombre: string;
     apellido: string | null;
     rolId: string;
+    photoUrl: string;
   };
 }
 

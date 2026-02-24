@@ -1,21 +1,18 @@
-<!-- Page Toolbar -->
 <app-page-header class="mb-6">
-  <app-icon-button left icon="lucideListFilter" />
-  <app-icon-button left icon="lucideLayoutGrid" />
+  <app-icon-button left icon="lucideListFilter" tooltip="Filtrar proyectos" />
+  <app-icon-button left icon="lucideLayoutGrid" tooltip="Cambiar vista" />
   <app-primary-button right label="Nuevo Proyecto" (clicked)="onNuevoProyecto()" />
 </app-page-header>
 
-<!-- Grid de proyectos -->
 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
   @for (proyecto of proyectos(); track proyecto.id) {
-    <app-project-card 
+    <app-project-card
       [proyecto]="proyecto"
       (verDetalles)="onVerDetalles($event)"
     />
   }
 </div>
 
-<!-- Import Projects Modal -->
 @if (showImportModal()) {
   <app-import-projects-modal
     (closed)="onImportModalClosed()"

@@ -15,6 +15,7 @@ import {
   FaseBeneficiario,
 } from "../entities/beneficiario.entity.js";
 import { ValorCampoBeneficiario } from "../entities/valor-campo-beneficiario.entity.js";
+import { IEventEmitterService } from "../ports/services/event-emitter.service.port.js";
 
 export class ImportarProyectoUseCase {
   constructor(
@@ -22,12 +23,18 @@ export class ImportarProyectoUseCase {
     private readonly campoPersonalizadoRepository: ICampoPersonalizadoRepository,
     private readonly beneficiarioRepository: IBeneficiarioRepository,
     private readonly valorcampoRepository: IValorCampoBeneficiarioRepository,
+    private readonly eventEmitter: IEventEmitterService,
   ) {}
 
   async ejecutar(
     dto: ImportarProyectoDTO,
     usuarioId: string,
   ): Promise<ImportarResponse> {
+    this.eventEmitter.emitirProgresoImportacion(usuarioId, {
+      progress: 10,
+      message: "Creando Proyecto",
+      fase: "Proyecto",
+    });
     const proyecto = new Proyecto({
       id: "",
       nombre: dto.nombre,
@@ -40,6 +47,12 @@ export class ImportarProyectoUseCase {
 
     const proyectoCreado =
       await this.proyectoRepository.crearProyecto(proyecto);
+
+    this.eventEmitter.emitirProgresoImportacion(usuarioId, {
+      progress: 30,
+      message: "Creando Proyecto",
+      fase: "Proyecto",
+    });
     const campos = dto.columnMappings.map(
       (col, index) =>
         new CampoPersonalizado({
@@ -61,6 +74,12 @@ export class ImportarProyectoUseCase {
     const camposCreados =
       await this.campoPersonalizadoRepository.crearMuchosCampos(campos);
 
+    this.eventEmitter.emitirProgresoImportacion(usuarioId, {
+      progress: 60,
+      message: "Creando Proyecto",
+      fase: "Proyecto",
+    });
+
     // Crear un beneficiario por cada fila del Excel
     const beneficiarios = dto.data.map(
       () =>
@@ -76,6 +95,11 @@ export class ImportarProyectoUseCase {
 
     const beneficiariosCreados =
       await this.beneficiarioRepository.crearMuchosBeneficiarios(beneficiarios);
+    this.eventEmitter.emitirProgresoImportacion(usuarioId, {
+      progress: 80,
+      message: "Creando Proyecto",
+      fase: "Proyecto",
+    });
 
     const valores: ValorCampoBeneficiario[] = [];
     beneficiariosCreados.forEach((beneficiario, rowIndex) => {
@@ -102,6 +126,11 @@ export class ImportarProyectoUseCase {
     });
 
     await this.valorcampoRepository.crearMuchosValores(valores);
+    this.eventEmitter.emitirProgresoImportacion(usuarioId, {
+      progress: 100,
+      message: "Proyecto Creado",
+      fase: "Proyecto",
+    });
     return {
       idProyecto: proyectoCreado.id,
     };

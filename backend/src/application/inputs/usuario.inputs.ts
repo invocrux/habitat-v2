@@ -28,6 +28,7 @@ export interface ReconstruirUsuarioInput {
   estado?: EstadoUsuario;
   fechaCreacion?: Date;
   fechaActualizacion?: Date;
+  photoUrl?: string;
 }
 
 /**
@@ -55,5 +56,6 @@ export interface AuthResponse {
     nombre: string;
     apellido: string | null;
     rolId: string;
+    photoUrl: string;
   };
 }

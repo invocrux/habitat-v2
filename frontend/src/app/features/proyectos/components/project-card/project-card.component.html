@@ -1,43 +1,54 @@
-<div 
+<div
   class="bg-white border border-slate-200 rounded-lg p-5 shadow-sm hover:shadow-xl hover:shadow-primary-500/5 transition-all group border-b-4"
   [class]="estadoConfig().borderClass"
 >
   <!-- Header: Badge + Menu -->
   <div class="flex justify-between items-start mb-4">
-    <span 
+    <span
       class="px-3 py-1 text-[11px] font-bold uppercase tracking-wider rounded-full"
       [class]="estadoConfig().badgeClass"
     >
       {{ estadoConfig().label }}
     </span>
-    <button class="text-slate-400 hover:text-slate-600 transition-colors">
-      <ng-icon name="lucideEllipsis" size="18" />
-    </button>
+    <div class="relative">
+      <button 
+        (click)="toggleMenu($event)"
+        class="text-slate-400 hover:text-slate-600 transition-colors"
+      >
+        <ng-icon name="lucideEllipsis" size="18" />
+      </button>
+      @if (showMenu()) {
+        <app-project-card-menu
+          (close)="closeMenu()"
+          (action)="onMenuAction($event)"
+        />
+      }
+    </div>
   </div>
 
   <!-- Title -->
   <h3 class="text-lg font-bold text-slate-900 mb-1 group-hover:text-primary-500 transition-colors">
-    {{ proyecto().nombre }}
+    {{ nombre() }}
   </h3>
 
-  <!-- Beneficiario -->
+  <!-- Beneficiarios count -->
   <p class="text-sm text-slate-500 mb-6 flex items-center gap-1">
     <ng-icon name="lucideUser" size="14" />
-    Beneficiario: 
-    <span class="text-slate-700 font-medium">{{ proyecto().beneficiario }}</span>
+    <span class="text-slate-700 font-medium">{{ totalBeneficiarios() }}</span>
+    beneficiarios
   </p>
 
   <!-- Progress -->
   <div class="space-y-2 mb-6">
     <div class="flex justify-between text-[11px] font-bold text-slate-400 uppercase tracking-tight">
       <span>Progreso</span>
-      <span>{{ proyecto().progreso }}%</span>
+      <span>{{ progreso() }}%</span>
     </div>
     <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
-      <div 
+      <div
         class="h-full rounded-full transition-all"
         [class]="estadoConfig().progressClass"
-        [style.width.%]="proyecto().progreso"
+        [style.width.%]="progreso()"
       ></div>
     </div>
   </div>
@@ -46,23 +57,23 @@
   <div class="flex items-center justify-between text-xs text-slate-500 mb-6 border-y border-slate-100 py-3">
     <div class="flex flex-col gap-0.5">
       <span class="uppercase text-[10px] font-bold tracking-widest text-slate-400">Actualización</span>
-      <span>{{ proyecto().ultimaActualizacion }}</span>
+      <span>{{ ultimaActualizacion() }}</span>
     </div>
     <div class="flex items-center gap-2">
       <div class="text-right">
-        <span class="block text-[10px] font-bold tracking-widest text-slate-400 uppercase">Responsable</span>
-        <span class="font-medium text-slate-700">{{ proyecto().responsable.nombre }}</span>
+        <span class="block text-[10px] font-bold tracking-widest text-slate-400 uppercase">Creado por</span>
+        <span class="font-medium text-slate-700">{{ creadoPor() }}</span>
       </div>
-      @if (proyecto().responsable.avatar) {
-        <img 
-          [src]="proyecto().responsable.avatar" 
-          [alt]="proyecto().responsable.nombre"
+      @if (fotoCreadoPor()) {
+        <img
+          [src]="fotoCreadoPor()"
+          [alt]="creadoPor()"
           class="w-8 h-8 rounded-full object-cover border-2 border-primary-200"
         />
       } @else {
         <div class="w-8 h-8 rounded-full bg-slate-200 flex items-center justify-center border-2 border-slate-100">
           <span class="text-[10px] font-bold text-slate-600">
-            {{ proyecto().responsable.iniciales }}
+            {{ iniciales() }}
           </span>
         </div>
       }
@@ -70,7 +81,7 @@
   </div>
 
   <!-- Action Button -->
-  <button 
+  <button
     (click)="onVerDetalles()"
     class="w-full py-2.5 text-center text-primary-500 font-semibold text-sm border border-primary-200 rounded-lg hover:bg-primary-500 hover:text-white transition-all"
   >

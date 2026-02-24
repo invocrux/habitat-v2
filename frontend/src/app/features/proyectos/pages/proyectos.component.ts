@@ -41,68 +41,19 @@ export class ProyectosComponent implements OnInit {
   showImportModal = signal(false);
 
   // Mock data - después vendrá de un servicio
-  proyectos = signal<Proyecto[]>([
-    {
-      id: '1',
-      nombre: 'Mejora de Fachada - Sector Norte',
-      beneficiario: 'Juan Pérez',
-      estado: 'EJECUCION',
-      progreso: 45,
-      ultimaActualizacion: 'Hace 2 horas',
-      responsable: {
-        nombre: 'Arq. Maria Silva',
-        avatar: 'https://i.pravatar.cc/150?u=maria',
-      },
-    },
-    {
-      id: '2',
-      nombre: 'Refuerzo Estructural - Villa Sol',
-      beneficiario: 'Elena Ramírez',
-      estado: 'PLANIFICACION',
-      progreso: 15,
-      ultimaActualizacion: 'Ayer, 10:30 AM',
-      responsable: {
-        nombre: 'Ing. Roberto K.',
-        avatar: 'https://i.pravatar.cc/150?u=roberto',
-      },
-    },
-    {
-      id: '3',
-      nombre: 'Sistema Hidrosanitario - Central',
-      beneficiario: 'Carlos Méndez',
-      estado: 'FINALIZADO',
-      progreso: 100,
-      ultimaActualizacion: '24 Oct 2023',
-      responsable: {
-        nombre: 'Arq. Maria Silva',
-        avatar: 'https://i.pravatar.cc/150?u=maria',
-      },
-    },
-    {
-      id: '4',
-      nombre: 'Cubierta Termoacústica - El Salitre',
-      beneficiario: 'Sofía Gómez',
-      estado: 'EJECUCION',
-      progreso: 72,
-      ultimaActualizacion: 'Hace 4 horas',
-      responsable: {
-        nombre: 'Arq. Luis Toro',
-        iniciales: 'LT',
-      },
-    },
-    {
-      id: '5',
-      nombre: 'Piso Cerámico Habitaciones',
-      beneficiario: 'Ricardo Díaz',
-      estado: 'PLANIFICACION',
-      progreso: 5,
-      ultimaActualizacion: 'Hace 2 días',
-      responsable: {
-        nombre: 'Ing. Roberto K.',
-        avatar: 'https://i.pravatar.cc/150?u=roberto',
-      },
-    },
-  ]);
+  // {
+  //   id: '1',
+  //   nombre: 'Mejora de Fachada - Sector Norte',
+  //   beneficiario: 'Juan Pérez',
+  //   estado: 'EJECUCION',
+  //   progreso: 45,
+  //   ultimaActualizacion: 'Hace 2 horas',
+  //   responsable: {
+  //     nombre: 'Arq. Maria Silva',
+  //     avatar: 'https://i.pravatar.cc/150?u=maria',
+  //   },
+  // },
+  proyectos = signal<ListarProyectos[]>([]);
 
   ngOnInit(): void {
     this.headerService.set({
@@ -119,7 +70,7 @@ export class ProyectosComponent implements OnInit {
         takeUntilDestroyed(this.destroyRef),
         catchError(this.handleError.handle),
       )
-      .subscribe((b) => console.log('proyecto que devuelve el backend', b));
+      .subscribe((b) => this.proyectos.set(b));
   }
 
   onNuevoProyecto(): void {

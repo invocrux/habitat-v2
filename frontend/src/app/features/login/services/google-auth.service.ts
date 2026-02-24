@@ -38,10 +38,12 @@ interface GoogleCodeResponse {
 export interface GoogleAuthResponse {
   token: string;
   usuario: {
-    id: number;
+    id: string;
     email: string;
     nombre: string;
-    apellido: string;
+    apellido: string | null;
+    rolId: string;
+    photoUrl: string;
   };
 }
 
@@ -130,16 +132,7 @@ export class GoogleAuthService {
           catchError(this.errorHandler.handle)
         ).subscribe({
           next: (value) => {
-            this.authService.handleExternalLogin({
-              token: value.token,
-              usuario: {
-                id: value.usuario.id.toString(),
-                email: value.usuario.email,
-                nombre: value.usuario.nombre,
-                apellido: value.usuario.apellido,
-                rolId: '',
-              },
-            });
+            this.authService.handleExternalLogin(value);
             this.router.navigate(['/home']);
           },
           complete: () => this.isLoading.set(false),

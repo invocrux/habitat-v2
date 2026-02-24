@@ -30,13 +30,14 @@ export interface Proyecto {
 }
 
 export interface ListarProyectos {
+  creadoPor: string;
+  estado: string;
+  fechaActualizacion: string;
+  fechaCreacion: string;
+  fotoCreadoPor: string;
   id: string;
   nombre: string;
-  estado: string;
-  creadoBy: string;
-  modificadoBy: string;
-  creadoEn: string;
-  modificadoEn: string;
+  totalBeneficiarios: number;
 }
 
 export interface ImportarExcel {

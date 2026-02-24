@@ -23,7 +23,7 @@
       aria-label="Notificaciones"
     >
       <ng-icon name="lucideBell" size="20"></ng-icon>
-      @if (hasNotifications) {
+      @if (hasNotifications()) {
         <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-primary-600 rounded-full"></span>
       }
     </button>
@@ -34,16 +34,27 @@
     <!-- User Info & Avatar -->
     <div class="flex items-center gap-3 pl-4">
       <div class="text-right">
-        <p class="text-sm font-medium text-gray-900">{{ user().name }}</p>
-        <p class="text-xs text-gray-500 uppercase tracking-wider">{{ user().role }}</p>
+        <p class="text-sm font-medium text-gray-900">{{ fullName() }}</p>
+        <p class="text-xs text-gray-500 uppercase tracking-wider">{{ userRole() }}</p>
       </div>
       <button
         (click)="onUserMenuClick()"
-        [class]="'w-8 h-8 rounded-full flex items-center justify-center text-white text-sm font-semibold ' + user().avatarColor"
+        class="w-8 h-8 rounded-full flex items-center justify-center overflow-hidden border border-gray-200 hover:ring-2 hover:ring-primary-200 transition-all"
         aria-label="Menú de usuario"
       >
-        {{ user().initials }}
+        @if (photoUrl()) {
+          <img [src]="photoUrl()" [alt]="fullName()" class="w-full h-full object-cover" />
+        } @else {
+          <span class="bg-primary-400 w-full h-full flex items-center justify-center text-white text-sm font-semibold">
+            {{ initials() }}
+          </span>
+        }
       </button>
     </div>
   </div>
 </header>
+
+<!-- User Profile Menu -->
+@if (showUserMenu()) {
+  <app-user-profile-menu (close)="onCloseUserMenu()" />
+}

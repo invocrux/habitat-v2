@@ -35,7 +35,8 @@ export class AutenticarUsuarioUseCase {
         email: usuario.obtenerEmail(),
         nombre: usuario.obtenerNombre(),
         apellido: usuario.obtenerApellido(),
-        rolId: usuario.obtenerRolId()
+        rolId: usuario.obtenerRolId(),
+        photoUrl: usuario.obtenerPhotoUrlODefault(),
       }
     };
   }

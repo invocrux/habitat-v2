@@ -39,6 +39,7 @@ export class AutenticarGoogleUseCase {
         nombre: usuario.obtenerNombre(),
         apellido: usuario.obtenerApellido(),
         rolId: usuario.obtenerRolId(),
+        photoUrl: usuario.obtenerPhotoUrlODefault(),
       },
     };
   }

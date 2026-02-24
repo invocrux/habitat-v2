@@ -16,6 +16,7 @@ import {
   ColumnMappingChange,
   FormFieldComponent,
   FormSelectComponent,
+  ProgressOverlayComponent,
   TableComponent,
   TableHeader,
   TableRow,
@@ -33,6 +34,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, finalize } from 'rxjs';
 import { ErrorHandlerService } from '../../../../shared/services';
+import { SockectService } from '../../../../core/services/socket.service';
 
 // Store the workbook to avoid re-reading the file
 type WorkbookCache = XLSX.WorkBook | null;
@@ -45,6 +47,7 @@ type WorkbookCache = XLSX.WorkBook | null;
     ColumnMappingCardComponent,
     FormFieldComponent,
     FormSelectComponent,
+    ProgressOverlayComponent,
     TableComponent,
     ReactiveFormsModule,
   ],
@@ -56,6 +59,7 @@ export class ImportProjectsModalComponent {
   private readonly service = inject(ProyectoService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly handleError = inject(ErrorHandlerService);
+  readonly socket = inject(SockectService);
 
   // Outputs
   closed = output<void>();
@@ -305,6 +309,7 @@ export class ImportProjectsModalComponent {
 
   // --- Step Navigation ---
   nextStep(): void {
+    this.socket.resetProgress();
     if (this.currentStep() < this.steps.length) {
       if (this.currentStep() === 1) {
         this.extractColumnsFromSheet();
@@ -598,10 +603,9 @@ export class ImportProjectsModalComponent {
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         catchError(this.handleError.handle),
-        finalize(() => this.isProcessing.set(false))
+        finalize(() => this.isProcessing.set(false)),
       )
       .subscribe(() => {
-
         this.imported.emit();
       });
   }

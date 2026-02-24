@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { provideIcons } from '@ng-icons/core';
+import { provideLottieOptions } from 'ngx-lottie';
 import {
   lucidePlus,
   lucideListFilter,
@@ -46,6 +47,16 @@ import {
   lucideCheck,
   lucideClipboardList,
   lucideListChecks,
+  lucideSparkles,
+  lucideMegaphone,
+  lucideSun,
+  lucideMoon,
+  lucideMonitor,
+  lucideLogOut,
+  lucidePencil,
+  lucideCopy,
+  lucideHistory,
+  lucideTrash2,
 } from '@ng-icons/lucide';
 
 import { routes } from './app.routes';
@@ -98,6 +109,19 @@ export const appConfig: ApplicationConfig = {
       lucideCheck,
       lucideClipboardList,
       lucideListChecks,
-    })
+      lucideSparkles,
+      lucideMegaphone,
+      lucideSun,
+      lucideMoon,
+      lucideMonitor,
+      lucideLogOut,
+      lucidePencil,
+      lucideCopy,
+      lucideHistory,
+      lucideTrash2,
+    }),
+    provideLottieOptions({
+      player: () => import('lottie-web'),
+    }),
   ]
 };

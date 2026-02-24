@@ -14,3 +14,4 @@ export * from './icon-button/icon-button.component';
 export * from './primary-button/primary-button.component';
 export * from './column-mapping-card/column-mapping-card.component';
 export * from './form-select/form-select.component';
+export * from './progress-overlay/progress-overlay.component';

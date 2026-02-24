@@ -1,20 +1,64 @@
-import { Component, computed, input, output } from '@angular/core';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideEllipsis, lucideUser } from '@ng-icons/lucide';
-import { EstadoProyecto, Proyecto } from '../../utils';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { NgIcon } from '@ng-icons/core';
+import { EstadoProyecto, ListarProyectos } from '../../utils';
+import { ProjectCardMenuComponent, ProjectCardAction } from '../project-card-menu/project-card-menu.component';
 
 @Component({
   selector: 'app-project-card',
-  imports: [NgIcon],
-  viewProviders: [provideIcons({ lucideEllipsis, lucideUser })],
+  imports: [NgIcon, ProjectCardMenuComponent],
   templateUrl: './project-card.component.html',
   styleUrl: './project-card.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProjectCardComponent {
-  proyecto = input.required<Proyecto>();
-  verDetalles = output<string>();
+  readonly proyecto = input.required<ListarProyectos>();
+  readonly verDetalles = output<string>();
+  readonly menuAction = output<{ projectId: string; action: ProjectCardAction }>();
 
-  estadoConfig = computed(() => {
+  readonly showMenu = signal(false);
+
+  // Mapped computed values from ListarProyectos
+  readonly nombre = computed(() => this.proyecto().nombre);
+  readonly creadoPor = computed(() => this.proyecto().creadoPor);
+  readonly totalBeneficiarios = computed(() => this.proyecto().totalBeneficiarios);
+  readonly fotoCreadoPor = computed(() => this.proyecto().fotoCreadoPor);
+  
+  readonly iniciales = computed(() => {
+    const nombre = this.proyecto().creadoPor;
+    if (!nombre) return '';
+    const parts = nombre.split(' ');
+    const first = parts[0]?.charAt(0) ?? '';
+    const last = parts[1]?.charAt(0) ?? '';
+    return (first + last).toUpperCase();
+  });
+
+  readonly ultimaActualizacion = computed(() => {
+    const fecha = this.proyecto().fechaActualizacion;
+    if (!fecha) return 'Sin actualización';
+    return this.formatRelativeTime(fecha);
+  });
+
+  // Map estado string to EstadoProyecto type
+  readonly estado = computed<EstadoProyecto>(() => {
+    const estado = this.proyecto().estado?.toUpperCase();
+    if (estado === 'EJECUCION' || estado === 'PLANIFICACION' || estado === 'FINALIZADO') {
+      return estado;
+    }
+    return 'PLANIFICACION'; // Default fallback
+  });
+
+  // Calculate progress based on estado (placeholder until real progress is available)
+  readonly progreso = computed(() => {
+    const estado = this.estado();
+    switch (estado) {
+      case 'FINALIZADO': return 100;
+      case 'EJECUCION': return 50; // TODO: Get real progress from backend
+      case 'PLANIFICACION': return 10;
+      default: return 0;
+    }
+  });
+
+  readonly estadoConfig = computed(() => {
     const configs: Record<
       EstadoProyecto,
       {
@@ -43,10 +87,39 @@ export class ProjectCardComponent {
         progressClass: 'bg-emerald-500',
       },
     };
-    return configs[this.proyecto().estado];
+    return configs[this.estado()];
   });
 
   onVerDetalles(): void {
     this.verDetalles.emit(this.proyecto().id);
+  }
+
+  toggleMenu(event: MouseEvent): void {
+    event.stopPropagation();
+    this.showMenu.update(v => !v);
+  }
+
+  closeMenu(): void {
+    this.showMenu.set(false);
+  }
+
+  onMenuAction(action: ProjectCardAction): void {
+    this.menuAction.emit({ projectId: this.proyecto().id, action });
+  }
+
+  private formatRelativeTime(dateString: string): string {
+    const date = new Date(dateString);
+    const now = new Date();
+    const diffMs = now.getTime() - date.getTime();
+    const diffMins = Math.floor(diffMs / 60000);
+    const diffHours = Math.floor(diffMins / 60);
+    const diffDays = Math.floor(diffHours / 24);
+
+    if (diffMins < 1) return 'Hace un momento';
+    if (diffMins < 60) return `Hace ${diffMins} min`;
+    if (diffHours < 24) return `Hace ${diffHours} ${diffHours === 1 ? 'hora' : 'horas'}`;
+    if (diffDays < 7) return `Hace ${diffDays} ${diffDays === 1 ? 'día' : 'días'}`;
+    
+    return date.toLocaleDateString('es-AR', { day: 'numeric', month: 'short' });
   }
 }

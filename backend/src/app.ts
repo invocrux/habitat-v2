@@ -3,9 +3,11 @@ import cors from "cors";
 import { DependencyInjectionContainer } from "./infrastructure/config/dependency-injection.js";
 import swaggerUi from "swagger-ui-express";
 import { swaggerSpec } from "./infrastructure/config/swagger.config.js";
+import { Server } from "socket.io";
+import { createServer } from "http";
 export class App {
   private app: Express;
-
+  private io: Server | null = null;
   constructor() {
     this.app = express();
     this.configurarMiddlewares();
@@ -36,12 +38,17 @@ export class App {
   }
 
   private configurarMiddlewares() {
-    const allowedOrigins = process.env.ALLOWED_ORIGINS?.split(',') || ['http://localhost:4200'];
-    
-    this.app.use(cors({
-      origin: allowedOrigins,
-      credentials: true,
-    }));
+    const allowedOrigins = process.env.ALLOWED_ORIGINS?.split(",") || [
+      "http://localhost:4200",
+    ];
+
+    this.app.use(
+      cors({
+        origin: allowedOrigins,
+        credentials: true,
+      }),
+    );
+
     this.app.use(express.json());
     this.app.use(express.urlencoded({ extended: true }));
   }
@@ -51,9 +58,26 @@ export class App {
   }
 
   async iniciar(puerto: number = 3000): Promise<void> {
-    this.app.listen(puerto, () => {
+    const allowedOrigins = process.env.ALLOWED_ORIGINS?.split(",") || [
+      "http://localhost:4200",
+    ];
+
+    const server = createServer(this.app);
+
+    this.io = new Server(server, {
+      cors: {
+        origin: allowedOrigins,
+        credentials: true,
+      },
+    });
+    DependencyInjectionContainer.configurarSocketIO(this.io);
+    server.listen(puerto, () => {
       console.log(`❇️ Servidor corriendo en puerto ${puerto}`);
     });
+  }
+
+  obtenerIO(): Server | null {
+    return this.io;
   }
 
   async detener(): Promise<void> {

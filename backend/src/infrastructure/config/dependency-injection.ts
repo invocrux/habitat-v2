@@ -22,9 +22,21 @@ import { ResendEmailService } from "../adapters/services/resend-email.service.js
 import { GoogleAuthService } from "../adapters/services/google-auth.service.js";
 import { AutenticarGoogleUseCase } from "../../domain/use-cases/google-auth.use-case.js";
 import { ListarProyectosUseCase } from "../../domain/use-cases/listar-proyecto.use-case.js";
+import { SocketEventEmitterService } from "../adapters/services/socket-event-emitter.service.js";
+import { Server } from "socket.io";
 
 export class DependencyInjectionContainer {
   private static prisma: PrismaClient = new PrismaClient();
+  private static io = new SocketEventEmitterService();
+
+  static obtenerEventEmitter() {
+    return this.io;
+  }
+
+  static configurarSocketIO(server: Server) {
+    this.io.setIO(server);
+  }
+
   // Repositories
   static obtenerUsuarioRepository() {
     return new UsuarioPrismaRepository(this.prisma);
@@ -107,6 +119,7 @@ export class DependencyInjectionContainer {
       this.obtenerCampoPersonalizadoRepository(),
       this.obtenerBeneficiarioRepository(),
       this.obtenerValorCampoBeneficiarioRepository(),
+      this.obtenerEventEmitter()
     );
   }
 

@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
+import { TooltipDirective, TooltipPosition } from '@core/directives';
 
 @Component({
   selector: 'app-icon-button',
   standalone: true,
-  imports: [NgIcon],
+  imports: [NgIcon, TooltipDirective],
   templateUrl: './icon-button.component.html',
   styleUrl: './icon-button.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -12,6 +13,8 @@ import { NgIcon } from '@ng-icons/core';
 export class IconButtonComponent {
   icon = input.required<string>();
   size = input<string>('20');
+  tooltip = input<string>('');
+  tooltipPosition = input<TooltipPosition>('top');
   clicked = output<void>();
 
   onClick(): void {

@@ -11,6 +11,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - TypeScript 5.7 with strict mode
 - Tailwind CSS v3 (downgraded from v4 due to compatibility issues)
 - `@ng-icons/core` + `@ng-icons/lucide` for icons
+- `ngx-lottie` + `lottie-web` for Lottie animations
 - Karma + Jasmine for testing
 - Standalone API (no NgModules)
 
@@ -43,7 +44,12 @@ src/app/
 ├── app.routes.ts          # Main application routes
 ├── app.config.ts          # Root application configuration
 ├── app.component.*        # Root component
-├── core/                  # Core services (singleton, dependency injection)
+├── core/                  # Core services, guards, interceptors, directives
+│   ├── directives/        # Reusable directives (TooltipDirective)
+│   ├── guards/            # Route guards (authGuard)
+│   ├── interceptors/      # HTTP interceptors (authInterceptor)
+│   ├── services/          # Singleton services
+│   └── utils/             # Utility functions
 ├── layout/                # Shared layout components
 │   └── components/
 │       ├── main-layout/   # Root layout with router-outlet
@@ -186,6 +192,37 @@ When you need a new icon, add it to `app.config.ts`:
 - `lucideCircleAlert`, `lucideClock` (for alerts)
 - `lucideChevronLeft`, `lucideChevronRight` (for pagination)
 - `lucideListFilter`, `lucideLayoutGrid` (for toolbars)
+
+## Lottie Animations
+
+### Setup
+Lottie is configured globally in `app.config.ts`:
+```typescript
+import { provideLottieOptions } from 'ngx-lottie';
+
+provideLottieOptions({
+  player: () => import('lottie-web'),
+})
+```
+
+### Usage
+```typescript
+import { LottieComponent, AnimationOptions } from 'ngx-lottie';
+
+@Component({
+  imports: [LottieComponent],
+  template: `<ng-lottie [options]="lottieOptions" class="w-full max-w-lg" />`
+})
+export class MyComponent {
+  lottieOptions: AnimationOptions = {
+    path: 'assets/animations/my-animation.json',
+  };
+}
+```
+
+### Animation Files
+Store Lottie JSON files in `src/assets/animations/`:
+- `login-animation.json` - Used in auth layout left panel
 
 ## Key Components
 
@@ -567,12 +604,21 @@ Custom animations defined in `tailwind.config.js`:
 - `src/assets/habitat-icono.svg` - Icon for collapsed sidebar
 
 ### Barrel Exports
+- `core/directives/index.ts`
 - `shared/components/index.ts`
 - `shared/services/index.ts`
 - `features/home/components/index.ts`
 - `features/login/components/index.ts`
 - `features/proyectos/components/index.ts`
 - `features/proyectos/utils/index.ts`
+
+### Path Aliases (tsconfig.json)
+```typescript
+"@core/*"     -> "src/app/core/*"
+"@shared/*"   -> "src/app/shared/*"
+"@features/*" -> "src/app/features/*"
+"@env/*"      -> "src/environments/*"
+```
 
 ---
 
@@ -680,16 +726,19 @@ Container component with `justify-between` layout. Uses content projection with 
 
 ### IconButtonComponent (`shared/components/icon-button/`)
 
-Square button (36x36) with centered icon. Used for toolbar actions like filter, grid view, etc.
+Square button (36x36) with centered icon. Used for toolbar actions like filter, grid view, etc. Supports built-in tooltip.
 
 ```html
 <app-icon-button icon="lucideListFilter" (clicked)="onFilter()" />
-<app-icon-button icon="lucideLayoutGrid" size="18" />
+<app-icon-button icon="lucideLayoutGrid" tooltip="Cambiar vista" />
+<app-icon-button icon="lucideFilter" tooltip="Filtrar" tooltipPosition="bottom" />
 ```
 
 **Inputs:**
 - `icon` (required) - Lucide icon name (e.g., `lucideListFilter`)
 - `size` - Icon size in pixels (default: `'20'`)
+- `tooltip` - Tooltip text (optional)
+- `tooltipPosition` - Tooltip position: `'top'` | `'bottom'` | `'left'` | `'right'` (default: `'top'`)
 
 **Outputs:**
 - `clicked` - Emits when button is clicked
@@ -772,6 +821,44 @@ interface Proyecto {
   ultimaActualizacion: string;
   responsable: Responsable;
 }
+```
+
+---
+
+## Tooltip Directive (`core/directives/tooltip.directive.ts`)
+
+Reusable tooltip directive with slide-in animation and arrow indicator. Same visual style as sidebar tooltips.
+
+### Usage
+```html
+<!-- On any element -->
+<button appTooltip="Guardar cambios">Save</button>
+
+<!-- With position -->
+<button appTooltip="Filtrar" position="bottom">Filter</button>
+<div appTooltip="Info" position="left">Hover me</div>
+
+<!-- With custom delay -->
+<button appTooltip="Tooltip text" [delay]="500">Slow tooltip</button>
+```
+
+### Inputs
+| Input | Type | Default | Description |
+|-------|------|---------|-------------|
+| `appTooltip` | `string` | required | Tooltip text |
+| `position` | `'top'` \| `'bottom'` \| `'left'` \| `'right'` | `'top'` | Tooltip position |
+| `delay` | `number` | `200` | Delay before showing (ms) |
+
+### Features
+- **Arrow**: Visual indicator pointing to the element
+- **Animation**: Slide-in from opposite direction with fade
+- **Auto-adjust**: Repositions if tooltip would overflow viewport
+- **Consistent style**: Dark background (`#111827`), white text, rounded corners
+
+### Integration with IconButtonComponent
+`IconButtonComponent` has built-in tooltip support via `tooltip` and `tooltipPosition` inputs:
+```html
+<app-icon-button icon="lucideFilter" tooltip="Filtrar proyectos" />
 ```
 
 ---

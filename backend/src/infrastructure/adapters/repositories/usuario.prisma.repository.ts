@@ -73,6 +73,7 @@ export class UsuarioPrismaRepository implements IUsuarioRepository {
       estado: usuarioDB.estado as EstadoUsuario,
       fechaCreacion: usuarioDB.fecha_creacion,
       fechaActualizacion: usuarioDB.fecha_actualizacion,
+      photoUrl: usuarioDB.photo_url,
     });
   }
 }

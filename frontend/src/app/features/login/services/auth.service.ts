@@ -1,10 +1,19 @@
 import { HttpClient } from '@angular/common/http';
-import { computed, inject, Injectable, signal } from '@angular/core';
+import {
+  computed,
+  DestroyRef,
+  inject,
+  Injectable,
+  signal,
+} from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, tap } from 'rxjs';
+import { catchError, Observable, tap } from 'rxjs';
 import { IResponseLogin } from '../utils/interfaces';
 import { UserService } from '../../../core/services';
 import { environment } from '../../../../environments/environment';
+import { ErrorHandlerService } from '../../../shared/services';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { SockectService } from '../../../core/services/socket.service';
 
 interface LoginRequest {
   email: string;
@@ -22,6 +31,9 @@ export class AuthService {
   private router = inject(Router);
   private userService = inject(UserService);
   isAuthenticated = computed(() => !!this.tokenSignal());
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly handleError = inject(ErrorHandlerService);
+  private socket = inject(SockectService);
   constructor() {}
 
   private getStoredToken(): string | null {
@@ -32,14 +44,19 @@ export class AuthService {
     return this.http
       .post<IResponseLogin>(`${this.API_URL}/auth/login`, credentials)
       .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        catchError(this.handleError.handle),
         tap((response) => {
+          console.log('datos del usuario logueado', response);
           this.setToken(response.token);
           this.userService.setUser(response.usuario);
+          this.socket.joinRoom();
         }),
       );
   }
 
   logout(): void {
+    this.socket.desconectar();
     sessionStorage.removeItem(this.TOKEN_KEY);
     this.tokenSignal.set(null);
     this.userService.clearUser();
@@ -58,5 +75,6 @@ export class AuthService {
   handleExternalLogin(response: IResponseLogin): void {
     this.setToken(response.token);
     this.userService.setUser(response.usuario);
+    this.socket.joinRoom();
   }
 }
