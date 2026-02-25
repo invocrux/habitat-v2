@@ -36,8 +36,8 @@ export class SockectService {
 
     this.socket.on('connect', () => {
       this.isConnected.set(true);
-      console.log('🔌 Socket conectado, uniéndose a room:', this.currentUser.idUser);
-      this.socket?.emit('join', this.currentUser.idUser);
+      console.log('🔌 Socket conectado, uniéndose a room:', this.currentUser.idUser());
+      this.socket?.emit('join', this.currentUser.idUser());
     });
 
     this.socket.on('disconnect', () => {

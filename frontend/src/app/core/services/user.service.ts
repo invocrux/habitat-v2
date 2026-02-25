@@ -11,7 +11,7 @@ export class UserService {
 
   /** Usuario actual (signal reactivo) */
   readonly user = this.userSignal.asReadonly();
-  readonly idUser = this.userSignal()?.id;
+  readonly idUser = computed(() => this.userSignal()?.id);
   /** Indica si hay un usuario logueado */
   readonly isLoggedIn = computed(() => !!this.userSignal());
 

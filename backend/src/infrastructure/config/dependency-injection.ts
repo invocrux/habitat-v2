@@ -27,7 +27,14 @@ import { SocketEventEmitterService } from "../adapters/services/socket-event-emi
 import { Server } from "socket.io";
 
 export class DependencyInjectionContainer {
-  private static prisma: PrismaClient = new PrismaClient();
+  private static prisma: PrismaClient = new PrismaClient({
+    datasources: {
+      db: {
+        url: process.env.DATABASE_URL,
+      },
+    },
+    log: process.env.NODE_ENV === "development" ? ["query", "error", "warn"] : ["error"],
+  });
   private static io = new SocketEventEmitterService();
 
   static obtenerEventEmitter() {
