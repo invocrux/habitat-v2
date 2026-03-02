@@ -83,15 +83,9 @@ export class App {
       "http://localhost:4200",
     ];
 
-    // Connect to database before starting server
-    try {
-      const prisma = DependencyInjectionContainer.obtenerPrisma();
-      await prisma.$connect();
-      console.log("✅ Database connected successfully");
-    } catch (error) {
-      console.error("❌ Failed to connect to database:", error);
-      throw error;
-    }
+    // Note: Prisma connects lazily on first query
+    // This avoids startup failures when DB is temporarily unreachable
+    console.log("⏳ Database will connect on first request...");
 
     const server = createServer(this.app);
 
