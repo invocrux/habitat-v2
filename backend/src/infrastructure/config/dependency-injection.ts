@@ -29,8 +29,11 @@ import { ObtenerBeneficiariosUseCase } from "../../domain/use-cases/obtener-bene
 import { SocketEventEmitterService } from "../adapters/services/socket-event-emitter.service.js";
 import { Server } from "socket.io";
 
-export class DependencyInjectionContainer {
-  private static prisma: PrismaClient = new PrismaClient({
+/**
+ * Creates a new PrismaClient with proper configuration for serverless/pooled connections.
+ */
+function createPrismaClient(): PrismaClient {
+  const client = new PrismaClient({
     datasources: {
       db: {
         url: process.env.DATABASE_URL,
@@ -38,7 +41,61 @@ export class DependencyInjectionContainer {
     },
     log: process.env.NODE_ENV === "development" ? ["query", "error", "warn"] : ["error"],
   });
+  
+  return client;
+}
+
+// Global variable for singleton pattern (survives module reloads in dev)
+declare global {
+  // eslint-disable-next-line no-var
+  var __prisma: PrismaClient | undefined;
+}
+
+/**
+ * Gets or creates a PrismaClient singleton.
+ * In production, uses a module-level singleton.
+ * In development, uses a global to survive hot reloads.
+ */
+function getPrismaClientSingleton(): PrismaClient {
+  if (process.env.NODE_ENV === "production") {
+    return createPrismaClient();
+  }
+  
+  // In development, use global to prevent multiple instances during hot reload
+  if (!global.__prisma) {
+    global.__prisma = createPrismaClient();
+  }
+  return global.__prisma;
+}
+
+export class DependencyInjectionContainer {
+  private static prisma: PrismaClient | null = null;
   private static io = new SocketEventEmitterService();
+
+  /**
+   * Get the PrismaClient instance using lazy initialization.
+   * This ensures a fresh connection when the service wakes up from sleep.
+   */
+  private static getPrismaClient(): PrismaClient {
+    if (!this.prisma) {
+      this.prisma = getPrismaClientSingleton();
+      console.log("[Prisma] New client instance created");
+    }
+    return this.prisma;
+  }
+
+  /**
+   * Force reconnection - useful when connection is stale
+   */
+  static async reconectar(): Promise<void> {
+    if (this.prisma) {
+      await this.prisma.$disconnect();
+      this.prisma = null;
+    }
+    // Force new connection
+    await this.getPrismaClient().$connect();
+    console.log("[Prisma] Reconnected successfully");
+  }
 
   static obtenerEventEmitter() {
     return this.io;
@@ -50,23 +107,23 @@ export class DependencyInjectionContainer {
 
   // Repositories
   static obtenerUsuarioRepository() {
-    return new UsuarioPrismaRepository(this.prisma);
+    return new UsuarioPrismaRepository(this.getPrismaClient());
   }
 
   static obtenerProyectoRepository() {
-    return new ProyectoPrismaRepository(this.prisma);
+    return new ProyectoPrismaRepository(this.getPrismaClient());
   }
 
   static obtenerCampoPersonalizadoRepository() {
-    return new CampoPersonalizadoPrismaReposity(this.prisma);
+    return new CampoPersonalizadoPrismaReposity(this.getPrismaClient());
   }
 
   static obtenerBeneficiarioRepository() {
-    return new BeneficiarioPrismaRepository(this.prisma);
+    return new BeneficiarioPrismaRepository(this.getPrismaClient());
   }
 
   static obtenerValorCampoBeneficiarioRepository() {
-    return new ValorCampoBeneficiarioPrismaRepository(this.prisma);
+    return new ValorCampoBeneficiarioPrismaRepository(this.getPrismaClient());
   }
 
   // Services
@@ -216,10 +273,13 @@ export class DependencyInjectionContainer {
 
   // Prisma
   static obtenerPrisma() {
-    return this.prisma;
+    return this.getPrismaClient();
   }
 
   static async desconectar() {
-    return this.prisma.$disconnect();
+    if (this.prisma) {
+      await this.prisma.$disconnect();
+      this.prisma = null;
+    }
   }
 }
