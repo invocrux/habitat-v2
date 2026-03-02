@@ -9,7 +9,7 @@ import {
   computed,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { NgIcon } from '@ng-icons/core';
 import { FormFieldComponent } from '../form-field/form-field.component';
 import { FormSelectComponent, SelectOption } from '../form-select/form-select.component';
@@ -33,35 +33,37 @@ export class ColumnMappingCardComponent {
   excelColumn = input.required<string>();
   fieldName = input<string>('');
   dataType = input<string>('texto');
+  esIdentificador = input<boolean>(false);
   definesProcess = input<boolean>(false);
   processType = input<ProcessType>(null);
   stageNumber = input<number | null>(null);
   enabled = input<boolean>(true);
-  
+
   // Process validation inputs from parent
   processTypeOptions = input<ProcessTypeOption[]>([]);
   availableStageNumbers = input<number[]>([]);
 
+  // Indica si ya hay otro campo marcado como identificador
+  hasOtherIdentifier = input<boolean>(false);
+
   // Outputs
   changed = output<ColumnMappingChange>();
 
+  // Data type options (values must match DataType enum)
+  readonly dataTypes: SelectOption[] = [
+    { value: DataType.TEXTO, label: 'Texto' },
+    { value: DataType.NUMERO, label: 'Número' },
+    { value: DataType.FECHA, label: 'Fecha' },
+    { value: DataType.BOOLEAN, label: 'Booleano' },
+  ];
+
   // Form Controls as signals
-  fieldNameControl = signal(new FormControl('', { nonNullable: true }));
-  dataTypeControl = signal(new FormControl('texto', { nonNullable: true }));
+  fieldNameControl = signal(new FormControl('', { nonNullable: true, validators: [Validators.required] }));
+  dataTypeControl = signal(new FormControl(this.dataTypes[0].value, { nonNullable: true }));
+  esIdentificadorControl = signal(new FormControl(false, { nonNullable: true }));
   definesProcessControl = signal(new FormControl(false, { nonNullable: true }));
   processTypeControl = signal(new FormControl<string>('', { nonNullable: true }));
   stageNumberControl = signal(new FormControl<string>('', { nonNullable: true }));
-
-  // Data type options
-  readonly dataTypes: SelectOption[] = [
-    { value: 'texto', label: 'Texto' },
-    { value: 'numero', label: 'Numero' },
-    { value: 'fecha', label: 'Fecha' },
-    { value: 'moneda', label: 'Moneda' },
-    { value: 'usuario', label: 'Usuario' },
-    { value: 'ubicacion', label: 'Ubicacion' },
-    { value: 'booleano', label: 'Booleano' },
-  ];
 
   // Computed: show process type select when definesProcess is true
   showProcessType = computed(() => this.definesProcess());
@@ -85,18 +87,19 @@ export class ColumnMappingCardComponent {
   });
 
   // Computed: check if INICIO option is available
-  hasInicioOption = computed(() => 
+  hasInicioOption = computed(() =>
     this.enabledProcessTypeOptions().some((o) => o.value === Process.INICIO)
   );
 
   // Computed: check if FIN option is available
-  hasFinOption = computed(() => 
+  hasFinOption = computed(() =>
     this.enabledProcessTypeOptions().some((o) => o.value === Process.FIN)
   );
 
   constructor() {
     this.setupFieldNameControl();
     this.setupDataTypeControl();
+    this.setupEsIdentificadorControl();
     this.setupDefinesProcessControl();
     this.setupProcessTypeControl();
     this.setupStageNumberControl();
@@ -132,6 +135,24 @@ export class ColumnMappingCardComponent {
       .subscribe((value) => this.emitChange({ dataType: value as DataType }));
   }
 
+  private setupEsIdentificadorControl(): void {
+    effect(() => {
+      const ctrl = this.esIdentificadorControl();
+      const value = this.esIdentificador();
+      const isEnabled = this.enabled();
+      const hasOther = this.hasOtherIdentifier();
+
+      ctrl.setValue(value, { emitEvent: false });
+      // Deshabilitar si no está enabled O si ya hay otro identificador y este no lo es
+      const shouldDisable = !isEnabled || (hasOther && !value);
+      shouldDisable ? ctrl.disable({ emitEvent: false }) : ctrl.enable({ emitEvent: false });
+    });
+
+    this.esIdentificadorControl()
+      .valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((value) => this.emitChange({ esIdentificador: value }));
+  }
+
   private setupDefinesProcessControl(): void {
     effect(() => {
       const ctrl = this.definesProcessControl();
@@ -147,10 +168,10 @@ export class ColumnMappingCardComponent {
       .subscribe((value) => {
         // When unchecking, also clear processType and stageNumber
         if (!value) {
-          this.emitChange({ 
-            definesProcess: value, 
-            processType: null, 
-            stageNumber: null 
+          this.emitChange({
+            definesProcess: value,
+            processType: null,
+            stageNumber: null
           });
         } else {
           this.emitChange({ definesProcess: value });
@@ -204,13 +225,14 @@ export class ColumnMappingCardComponent {
   // Toggle enabled state
   onToggleEnabled(): void {
     const newState = !this.enabled();
-    // When disabling, also clear process settings
+    // When disabling, also clear process settings and identifier
     if (!newState) {
-      this.emitChange({ 
-        enabled: newState, 
-        definesProcess: false, 
-        processType: null, 
-        stageNumber: null 
+      this.emitChange({
+        enabled: newState,
+        esIdentificador: false,
+        definesProcess: false,
+        processType: null,
+        stageNumber: null
       });
     } else {
       this.emitChange({ enabled: newState });

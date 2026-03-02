@@ -25,9 +25,13 @@
           }
         </tr>
       </thead>
-      <tbody class="divide-y divide-gray-100" [formGroup]="formGroup!">
+      <tbody 
+        class="divide-y divide-gray-100 transition-opacity duration-200" 
+        [formGroup]="formGroup!"
+        [class.opacity-50]="isUpdating()"
+      >
         @for (row of paginatedRows(); track $index; let rowIdx = $index) {
-          <tr class="hover:bg-gray-50/50 transition-colors">
+          <tr class="hover:bg-gray-50/50 transition-colors animate-fade-in">
             @for (header of displayHeaders(); track header.key) {
               <td
                 [style.width]="getColumnWidth(header)"

@@ -1,0 +1,41 @@
+:host {
+  display: block;
+  margin-bottom: 1.5rem;
+}
+
+.breadcrumbs {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+
+  &__link {
+    @apply text-slate-500 transition-colors;
+
+    &:hover {
+      @apply text-primary-500;
+    }
+  }
+
+  &__current {
+    @apply text-slate-900;
+  }
+
+  &__separator {
+    @apply text-slate-400;
+  }
+}
+
+.page-title {
+  &__heading {
+    @apply text-3xl font-extrabold tracking-tight text-slate-900;
+    line-height: 1.2;
+  }
+
+  &__subtitle {
+    @apply mt-1 text-slate-500;
+    font-size: 0.9375rem;
+  }
+}

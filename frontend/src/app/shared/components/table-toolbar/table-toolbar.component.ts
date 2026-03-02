@@ -1,39 +1,51 @@
-import { Component, input, output, computed, signal, effect } from '@angular/core';
+import {
+  Component,
+  input,
+  output,
+  computed,
+  signal,
+  effect,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { 
-  lucideSearch, 
-  lucideX, 
-  lucideFilter, 
-  lucideFilterX, 
-  lucideDownload, 
-  lucideChevronUp, 
-  lucideChevronDown,
-  lucideFileText,
-  lucideFileSpreadsheet,
-  lucideUpload
+import {
+  lucideSearch,
+  lucideX,
+  lucideFilter,
+  lucideFilterX,
+  lucideEllipsisVertical,
 } from '@ng-icons/lucide';
 import { TableHeader, TableRow } from '../table/table.component';
-import { FilterModalComponent, AppliedFilters } from '../filter-modal/filter-modal.component';
+import {
+  FilterModalComponent,
+  AppliedFilters,
+} from '../filter-modal/filter-modal.component';
+import {
+  ToolbarActionsMenuComponent,
+  ToolbarAction,
+} from './toolbar-actions-menu/toolbar-actions-menu.component';
 
 @Component({
   selector: 'app-table-toolbar',
-  imports: [CommonModule, FormsModule, NgIcon, FilterModalComponent],
-  viewProviders: [provideIcons({ 
-    lucideSearch, 
-    lucideX, 
-    lucideFilter, 
-    lucideFilterX, 
-    lucideDownload, 
-    lucideChevronUp, 
-    lucideChevronDown,
-    lucideFileText,
-    lucideFileSpreadsheet,
-    lucideUpload
-  })],
+  imports: [
+    CommonModule,
+    FormsModule,
+    NgIcon,
+    FilterModalComponent,
+    ToolbarActionsMenuComponent,
+  ],
+  viewProviders: [
+    provideIcons({
+      lucideSearch,
+      lucideX,
+      lucideFilter,
+      lucideFilterX,
+      lucideEllipsisVertical,
+    }),
+  ],
   templateUrl: './table-toolbar.component.html',
-  styleUrl: './table-toolbar.component.scss'
+  styleUrl: './table-toolbar.component.scss',
 })
 export class TableToolbarComponent {
   // Inputs
@@ -44,11 +56,13 @@ export class TableToolbarComponent {
   filteredData = output<TableRow[]>();
   exportRequested = output<'csv' | 'excel'>();
   importRequested = output<void>();
+  addFieldRequested = output<void>();
+  bulkEditRequested = output<void>();
 
   // State
   searchTerm = signal('');
   isFilterModalOpen = signal(false);
-  isExportDropdownOpen = signal(false);
+  isActionsMenuOpen = signal(false);
   appliedFilters = signal<AppliedFilters>({});
 
   // Cuenta total de filtros activos
@@ -57,19 +71,12 @@ export class TableToolbarComponent {
     return Object.values(filters).reduce((sum, set) => sum + set.size, 0);
   });
 
-  constructor() {
-    // Efecto para emitir datos filtrados cuando cambie algo
-    effect(() => {
-      const filtered = this.applyAllFilters();
-      this.filteredData.emit(filtered);
-    });
-  }
-
-  // Aplica todos los filtros activos
-  private applyAllFilters(): TableRow[] {
-    let result = [...this.rows()];
+  // Computed que calcula los datos filtrados reactivamente (búsqueda + filtros)
+  readonly filteredResult = computed(() => {
+    const rowsData = this.rows();
     const search = this.searchTerm().trim();
     const filters = this.appliedFilters();
+    let result = [...rowsData];
 
     // 1. Aplicar búsqueda (global o múltiple)
     if (search) {
@@ -79,7 +86,7 @@ export class TableToolbarComponent {
     // 2. Aplicar filtros de columna (del modal)
     Object.entries(filters).forEach(([key, selectedValues]) => {
       if (selectedValues.size > 0) {
-        result = result.filter(row => {
+        result = result.filter((row) => {
           const value = String(row[key] ?? '');
           return selectedValues.has(value);
         });
@@ -87,6 +94,19 @@ export class TableToolbarComponent {
     });
 
     return result;
+  });
+
+  constructor() {
+    // Efecto para emitir datos filtrados cuando cambie el computed
+    effect(() => {
+      const filtered = this.filteredResult();
+      setTimeout(() => this.filteredData.emit(filtered), 0);
+    });
+  }
+
+  // Normaliza espacios: múltiples espacios → uno solo
+  private normalizeSpaces(str: string): string {
+    return str.replace(/\s+/g, ' ').trim();
   }
 
   // Detecta si es búsqueda múltiple (tiene comas) o global
@@ -97,21 +117,27 @@ export class TableToolbarComponent {
       // Búsqueda múltiple: separar por comas y buscar coincidencias exactas
       const searchValues = search
         .split(',')
-        .map(v => v.trim().toLowerCase())
-        .filter(v => v.length > 0);
+        .map((v) => this.normalizeSpaces(v.toLowerCase()))
+        .filter((v) => v.length > 0);
 
-      return rows.filter(row => {
-        return Object.values(row).some(cellValue => {
-          const cellStr = String(cellValue ?? '').toLowerCase();
-          return searchValues.some(sv => cellStr === sv || cellStr.includes(sv));
+      return rows.filter((row) => {
+        return Object.values(row).some((cellValue) => {
+          const cellStr = this.normalizeSpaces(
+            String(cellValue ?? '').toLowerCase(),
+          );
+          return searchValues.some(
+            (sv) => cellStr === sv || cellStr.includes(sv),
+          );
         });
       });
     } else {
       // Búsqueda global: buscar en todas las columnas
-      const searchLower = search.toLowerCase();
-      return rows.filter(row => {
-        return Object.values(row).some(cellValue => {
-          const cellStr = String(cellValue ?? '').toLowerCase();
+      const searchLower = this.normalizeSpaces(search.toLowerCase());
+      return rows.filter((row) => {
+        return Object.values(row).some((cellValue) => {
+          const cellStr = this.normalizeSpaces(
+            String(cellValue ?? '').toLowerCase(),
+          );
           return cellStr.includes(searchLower);
         });
       });
@@ -150,27 +176,33 @@ export class TableToolbarComponent {
     return hasSearch || this.activeFiltersCount() > 0;
   }
 
-  // Export dropdown
-  toggleExportDropdown(): void {
-    this.isExportDropdownOpen.update(v => !v);
+  // Actions menu
+  toggleActionsMenu(): void {
+    this.isActionsMenuOpen.update((v) => !v);
   }
 
-  closeExportDropdown(): void {
-    this.isExportDropdownOpen.set(false);
+  closeActionsMenu(): void {
+    this.isActionsMenuOpen.set(false);
   }
 
-  // Export handlers
-  onExportCSV(): void {
-    this.exportRequested.emit('csv');
-    this.closeExportDropdown();
-  }
-
-  onExportExcel(): void {
-    this.exportRequested.emit('excel');
-    this.closeExportDropdown();
-  }
-
-  onImport(): void {
-    this.importRequested.emit();
+  // Handle actions from menu
+  onMenuAction(action: ToolbarAction): void {
+    switch (action) {
+      case 'addField':
+        this.addFieldRequested.emit();
+        break;
+      case 'bulkEdit':
+        this.bulkEditRequested.emit();
+        break;
+      case 'exportCsv':
+        this.exportRequested.emit('csv');
+        break;
+      case 'exportExcel':
+        this.exportRequested.emit('excel');
+        break;
+      case 'import':
+        this.importRequested.emit();
+        break;
+    }
   }
 }

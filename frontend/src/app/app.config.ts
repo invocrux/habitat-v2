@@ -54,9 +54,11 @@ import {
   lucideMonitor,
   lucideLogOut,
   lucidePencil,
+  lucidePencilLine,
   lucideCopy,
   lucideHistory,
   lucideTrash2,
+  lucideKey,
 } from '@ng-icons/lucide';
 
 import { routes } from './app.routes';
@@ -116,9 +118,11 @@ export const appConfig: ApplicationConfig = {
       lucideMonitor,
       lucideLogOut,
       lucidePencil,
+      lucidePencilLine,
       lucideCopy,
       lucideHistory,
       lucideTrash2,
+      lucideKey,
     }),
     provideLottieOptions({
       player: () => import('lottie-web'),

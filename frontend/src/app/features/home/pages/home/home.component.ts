@@ -28,8 +28,6 @@ interface Metric {
     TableToolbarComponent,
     AlertsCardComponent,
     ActivityCardComponent,
-    PageHeaderComponent,
-    PrimaryButtonComponent,
   ],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',

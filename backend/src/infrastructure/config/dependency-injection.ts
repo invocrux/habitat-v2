@@ -11,6 +11,9 @@ import { AutenticarUsuarioUseCase } from "../../domain/use-cases/autenticar-usua
 import { CambiarContrasenaUseCase } from "../../domain/use-cases/cambiar-contrasena.use-case.js";
 import { ObtenerUsuarioUseCase } from "../../domain/use-cases/obtener-usuario.use-case.js";
 import { ImportarProyectoUseCase } from "../../domain/use-cases/importar-proyecto.use-case.js";
+import { EliminarProyectoUseCase } from "../../domain/use-cases/eliminar-proyecto.use-case.js";
+import { ActualizarProyectoUseCase } from "../../domain/use-cases/actualizar-proyecto.use-case.js";
+import { DuplicarProyectoUseCase } from "../../domain/use-cases/duplicar-proyecto.use-case.js";
 import { UsuarioController } from "../adapters/controllers/usuario.controller.js";
 import { ProyectoController } from "../adapters/controllers/proyecto.controller.js";
 import { AutenticacionMiddleware } from "../middleware/autenticacion.middleware.js";
@@ -143,6 +146,23 @@ export class DependencyInjectionContainer {
     );
   }
 
+  static obtenerEliminarProyectoUseCase() {
+    return new EliminarProyectoUseCase(this.obtenerProyectoRepository());
+  }
+
+  static obtenerActualizarProyectoUseCase() {
+    return new ActualizarProyectoUseCase(this.obtenerProyectoRepository());
+  }
+
+  static obtenerDuplicarProyectoUseCase() {
+    return new DuplicarProyectoUseCase(
+      this.obtenerProyectoRepository(),
+      this.obtenerCampoPersonalizadoRepository(),
+      this.obtenerBeneficiarioRepository(),
+      this.obtenerValorCampoBeneficiarioRepository(),
+    );
+  }
+
   // Controllers
   static obtenerUsuarioController() {
     return new UsuarioController(
@@ -160,6 +180,9 @@ export class DependencyInjectionContainer {
       this.obtenerImportarProyectoUseCase(),
       this.obtenerListarProyectoUseCase(),
       this.obtenerObtenerBeneficiariosUseCase(),
+      this.obtenerEliminarProyectoUseCase(),
+      this.obtenerActualizarProyectoUseCase(),
+      this.obtenerDuplicarProyectoUseCase(),
     );
   }
 

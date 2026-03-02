@@ -1,0 +1,31 @@
+.fase-layout {
+  @apply flex flex-col h-full;
+}
+
+.toolbar-container {
+  @apply border-b border-gray-100 bg-white;
+}
+
+.table-container {
+  @apply flex-1 overflow-auto;
+}
+
+.empty-state {
+  @apply flex flex-col items-center justify-center py-16 text-gray-400;
+
+  &__icon {
+    @apply mb-4 text-gray-300;
+  }
+
+  &__title {
+    @apply text-lg font-medium text-gray-600 mb-1;
+  }
+
+  &__subtitle {
+    @apply text-sm text-gray-400;
+  }
+}
+
+.info-footer {
+  @apply px-6 py-3 border-t border-gray-100 bg-gray-50;
+}

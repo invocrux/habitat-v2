@@ -1,0 +1,63 @@
+<!-- Backdrop (invisible, just for closing) -->
+<div
+  class="backdrop fixed inset-0 z-40"
+  (click)="onBackdropClick($event)"
+></div>
+
+<!-- Menu Container -->
+<div class="absolute top-full right-0 z-50 animate-fade-in mt-1">
+  <div class="w-52 bg-white rounded-lg border border-slate-200 shadow-xl overflow-hidden py-1">
+
+    <!-- Agregar campo -->
+    <button
+      (click)="onAction('addField')"
+      class="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-slate-50 group transition-colors text-left"
+    >
+      <ng-icon name="lucidePlus" class="text-slate-400 group-hover:text-primary-500 transition-colors" size="18" />
+      <span class="text-slate-600 text-sm font-medium">Agregar campo</span>
+    </button>
+
+    <!-- Editar en pila -->
+    <button
+      (click)="onAction('bulkEdit')"
+      class="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-slate-50 group transition-colors text-left"
+    >
+      <ng-icon name="lucidePencilLine" class="text-slate-400 group-hover:text-primary-500 transition-colors" size="18" />
+      <span class="text-slate-600 text-sm font-medium">Editar en pila</span>
+    </button>
+
+    <!-- Separator -->
+    <div class="my-1 border-t border-slate-100"></div>
+
+    <!-- Exportar CSV -->
+    <button
+      (click)="onAction('exportCsv')"
+      class="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-slate-50 group transition-colors text-left"
+    >
+      <ng-icon name="lucideFileText" class="text-slate-400 group-hover:text-emerald-500 transition-colors" size="18" />
+      <span class="text-slate-600 text-sm font-medium">Exportar CSV</span>
+    </button>
+
+    <!-- Exportar Excel -->
+    <button
+      (click)="onAction('exportExcel')"
+      class="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-slate-50 group transition-colors text-left"
+    >
+      <ng-icon name="lucideFileSpreadsheet" class="text-slate-400 group-hover:text-emerald-600 transition-colors" size="18" />
+      <span class="text-slate-600 text-sm font-medium">Exportar Excel</span>
+    </button>
+
+    <!-- Separator -->
+    <div class="my-1 border-t border-slate-100"></div>
+
+    <!-- Importar -->
+    <button
+      (click)="onAction('import')"
+      class="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-slate-50 group transition-colors text-left"
+    >
+      <ng-icon name="lucideUpload" class="text-slate-400 group-hover:text-primary-500 transition-colors" size="18" />
+      <span class="text-slate-600 text-sm font-medium">Importar</span>
+    </button>
+
+  </div>
+</div>

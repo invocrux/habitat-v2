@@ -1,8 +1,16 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { ImportarExcel, ListarProyectos } from '../utils';
+import {
+  ImportarExcel,
+  ListarProyectos,
+  ActualizarProyectoRequest,
+  ActualizarProyectoResponse,
+  DuplicarProyectoRequest,
+  DuplicarProyectoResponse,
+} from '../utils';
 import { environment } from '../../../../environments/environment';
+
 const API = environment.CONNECTIOS[0].API;
 
 @Injectable({
@@ -10,7 +18,6 @@ const API = environment.CONNECTIOS[0].API;
 })
 export class ProyectoService {
   private readonly http = inject(HttpClient);
-  constructor() {}
 
   listarProyectos(): Observable<ListarProyectos[]> {
     const url = `${API}/proyectos`;
@@ -20,5 +27,20 @@ export class ProyectoService {
   importarExcel(body: ImportarExcel): Observable<{ idProyecto: string }> {
     const url = `${API}/proyectos/importar`;
     return this.http.post<{ idProyecto: string }>(url, body);
+  }
+
+  eliminarProyecto(id: string): Observable<{ message: string }> {
+    const url = `${API}/proyectos/${id}`;
+    return this.http.delete<{ message: string }>(url);
+  }
+
+  actualizarProyecto(id: string, body: ActualizarProyectoRequest): Observable<ActualizarProyectoResponse> {
+    const url = `${API}/proyectos/${id}`;
+    return this.http.patch<ActualizarProyectoResponse>(url, body);
+  }
+
+  duplicarProyecto(id: string, body?: DuplicarProyectoRequest): Observable<DuplicarProyectoResponse> {
+    const url = `${API}/proyectos/${id}/duplicar`;
+    return this.http.post<DuplicarProyectoResponse>(url, body ?? {});
   }
 }

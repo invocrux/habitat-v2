@@ -252,6 +252,153 @@ export class ProyectoRoutes {
       this.autenticacionMiddleware.ejecutar,
       this.proyectoController.obtenerBeneficiarios.bind(this.proyectoController)
     );
+
+    /**
+     * @swagger
+     * /api/proyectos/{id}:
+     *   delete:
+     *     summary: Eliminar un proyecto
+     *     description: Elimina un proyecto y todos sus datos relacionados (beneficiarios, campos, valores)
+     *     tags:
+     *       - Proyectos
+     *     security:
+     *       - bearerAuth: []
+     *     parameters:
+     *       - in: path
+     *         name: id
+     *         required: true
+     *         schema:
+     *           type: string
+     *           format: uuid
+     *         description: ID del proyecto a eliminar
+     *     responses:
+     *       200:
+     *         description: Proyecto eliminado exitosamente
+     *         content:
+     *           application/json:
+     *             schema:
+     *               type: object
+     *               properties:
+     *                 message:
+     *                   type: string
+     *                   example: "Proyecto eliminado exitosamente"
+     *       400:
+     *         description: Error al eliminar proyecto
+     *       401:
+     *         description: No autenticado
+     */
+    this.router.delete(
+      "/:id",
+      this.autenticacionMiddleware.ejecutar,
+      this.proyectoController.eliminar.bind(this.proyectoController)
+    );
+
+    /**
+     * @swagger
+     * /api/proyectos/{id}:
+     *   patch:
+     *     summary: Actualizar un proyecto
+     *     description: Actualiza el nombre y/o estado de un proyecto
+     *     tags:
+     *       - Proyectos
+     *     security:
+     *       - bearerAuth: []
+     *     parameters:
+     *       - in: path
+     *         name: id
+     *         required: true
+     *         schema:
+     *           type: string
+     *           format: uuid
+     *         description: ID del proyecto a actualizar
+     *     requestBody:
+     *       required: true
+     *       content:
+     *         application/json:
+     *           schema:
+     *             type: object
+     *             properties:
+     *               nombre:
+     *                 type: string
+     *                 example: "Nuevo nombre del proyecto"
+     *               estado:
+     *                 type: string
+     *                 enum: [FORMULACION, EJECUCION, FACTURACION, TERMINADO]
+     *     responses:
+     *       200:
+     *         description: Proyecto actualizado exitosamente
+     *         content:
+     *           application/json:
+     *             schema:
+     *               type: object
+     *               properties:
+     *                 id:
+     *                   type: string
+     *                   format: uuid
+     *                 nombre:
+     *                   type: string
+     *                 estado:
+     *                   type: string
+     *       400:
+     *         description: Error de validación
+     *       401:
+     *         description: No autenticado
+     */
+    this.router.patch(
+      "/:id",
+      this.autenticacionMiddleware.ejecutar,
+      this.proyectoController.actualizar.bind(this.proyectoController)
+    );
+
+    /**
+     * @swagger
+     * /api/proyectos/{id}/duplicar:
+     *   post:
+     *     summary: Duplicar un proyecto
+     *     description: Crea una copia completa del proyecto incluyendo campos, beneficiarios y valores
+     *     tags:
+     *       - Proyectos
+     *     security:
+     *       - bearerAuth: []
+     *     parameters:
+     *       - in: path
+     *         name: id
+     *         required: true
+     *         schema:
+     *           type: string
+     *           format: uuid
+     *         description: ID del proyecto a duplicar
+     *     requestBody:
+     *       content:
+     *         application/json:
+     *           schema:
+     *             type: object
+     *             properties:
+     *               nuevoNombre:
+     *                 type: string
+     *                 description: Nombre para el proyecto duplicado (opcional, por defecto agrega "(copia)")
+     *                 example: "Mi proyecto duplicado"
+     *     responses:
+     *       201:
+     *         description: Proyecto duplicado exitosamente
+     *         content:
+     *           application/json:
+     *             schema:
+     *               type: object
+     *               properties:
+     *                 idProyecto:
+     *                   type: string
+     *                   format: uuid
+     *       400:
+     *         description: Error al duplicar proyecto
+     *       401:
+     *         description: No autenticado
+     */
+    this.router.post(
+      "/:id/duplicar",
+      this.autenticacionMiddleware.ejecutar,
+      this.proyectoController.duplicar.bind(this.proyectoController)
+    );
   }
 
   obtenerRouter(): Router {

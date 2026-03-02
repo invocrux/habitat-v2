@@ -20,6 +20,7 @@ export class ImportarProyectoMapper {
       excelColumn: data.excelColumn,
       fieldName: data.fieldName,
       dataType: data.dataType || 'TEXTO',
+      esIdentificador: data.esIdentificador ?? false,
       definesProcess: data.definesProcess,
       processType: data.processType,
       stageNumber: data.stageNumber,

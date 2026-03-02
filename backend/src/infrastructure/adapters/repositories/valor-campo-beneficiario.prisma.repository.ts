@@ -44,6 +44,18 @@ export class ValorCampoBeneficiarioPrismaRepository implements IValorCampoBenefi
     return valoresDB.map((v) => this.mapearDB(v));
   }
 
+  async obtenerValoresPorCampo(campoId: string): Promise<string[]> {
+    const valoresDB = await this.prisma.valorCampoBeneficiario.findMany({
+      where: { campo_id: campoId },
+      select: { valor: true },
+    });
+    // Retornar solo los valores no nulos, normalizados a lowercase para comparación
+    return valoresDB
+      .map((v) => v.valor)
+      .filter((v): v is string => v !== null && v !== "")
+      .map((v) => v.toLowerCase().trim());
+  }
+
   async actualizarValor(id: string, valor: string): Promise<ValorCampoBeneficiario> {
     const valorDB = await this.prisma.valorCampoBeneficiario.update({
       where: { id },

@@ -8,16 +8,20 @@ import {
   PageHeaderComponent,
   IconButtonComponent,
   PrimaryButtonComponent,
+  LoadingStateComponent,
+  AlertDialogComponent,
 } from '../../../shared/components';
 import {
   ProjectCardComponent,
   ImportProjectsModalComponent,
 } from '../components';
-import { ListarProyectos, Proyecto } from '../utils';
+import { ListarProyectos } from '../utils';
 import { ProyectoService } from '../services/proyecto.service';
+import { SelectedProjectService } from '@core/services/selected-project.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { catchError, delay, finalize } from 'rxjs';
-import { LottieComponent, AnimationOptions } from 'ngx-lottie';
+import { catchError, finalize } from 'rxjs';
+import { Router } from '@angular/router';
+import { ProjectCardAction } from '../components/project-card-menu/project-card-menu.component';
 
 @Component({
   selector: 'app-proyectos',
@@ -27,7 +31,8 @@ import { LottieComponent, AnimationOptions } from 'ngx-lottie';
     IconButtonComponent,
     PrimaryButtonComponent,
     ImportProjectsModalComponent,
-    LottieComponent,
+    LoadingStateComponent,
+    AlertDialogComponent,
   ],
   templateUrl: './proyectos.component.html',
   styleUrl: './proyectos.component.scss',
@@ -38,15 +43,19 @@ export class ProyectosComponent implements OnInit {
   private readonly service = inject(ProyectoService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly handleError = inject(ErrorHandlerService);
-
+  private readonly selectedProjectService = inject(SelectedProjectService);
+  private readonly router = inject(Router);
   // Loading state
   isLoading = signal(true);
-  lottieOptions: AnimationOptions = {
-    path: 'assets/animations/loading-habitat.json',
-  };
+  isDeleting = signal(false);
+  isDuplicating = signal(false);
 
   // Modal state
   showImportModal = signal(false);
+
+  // Delete confirmation dialog state
+  showDeleteDialog = signal(false);
+  projectToDelete = signal<{ id: string; nombre: string } | null>(null);
 
   // Mock data - después vendrá de un servicio
   // {
@@ -68,7 +77,7 @@ export class ProyectosComponent implements OnInit {
       title: 'Proyectos',
       subtitle: 'Gestiona y supervisa las mejoras habitacionales activas.',
     });
-    this.obtenerProyectos()
+    this.obtenerProyectos();
   }
 
   obtenerProyectos() {
@@ -98,11 +107,106 @@ export class ProyectosComponent implements OnInit {
       title: 'Proyectos importados',
       message: 'Los proyectos se importaron correctamente.',
     });
-    // TODO: Refrescar lista de proyectos
+    this.obtenerProyectos();
   }
 
   onVerDetalles(id: string): void {
-    console.log('Ver detalles del proyecto:', id);
-    // TODO: Navegar a detalle del proyecto
+    const proyecto = this.proyectos().find(p => p.id === id);
+
+    if (proyecto) {
+      // Guardar proyecto seleccionado en el servicio global
+      this.selectedProjectService.select({
+        id: proyecto.id,
+        nombre: proyecto.nombre
+      });
+
+      // Navegar a la fase de formulación
+      this.router.navigate(['/fases/formulacion']);
+    }
+  }
+
+  onMenuAction(event: { projectId: string; action: ProjectCardAction }): void {
+    const { projectId, action } = event;
+    const proyecto = this.proyectos().find(p => p.id === projectId);
+
+    switch (action) {
+      case 'edit':
+        this.onEditProject(projectId);
+        break;
+      case 'duplicate':
+        this.onDuplicateProject(projectId, proyecto?.nombre);
+        break;
+      case 'delete':
+        this.onDeleteProject(projectId, proyecto?.nombre);
+        break;
+      case 'history':
+        this.toast.info({ title: 'Próximamente', message: 'El historial estará disponible pronto.' });
+        break;
+      case 'export':
+        this.toast.info({ title: 'Próximamente', message: 'La exportación estará disponible pronto.' });
+        break;
+    }
+  }
+
+  private onEditProject(projectId: string): void {
+    // TODO: Implementar modal de edición
+    this.toast.info({ title: 'Próximamente', message: 'La edición estará disponible pronto.' });
+  }
+
+  private onDuplicateProject(projectId: string, nombre?: string): void {
+    if (this.isDuplicating()) return;
+
+    this.isDuplicating.set(true);
+    this.service
+      .duplicarProyecto(projectId)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        catchError(this.handleError.handle),
+        finalize(() => this.isDuplicating.set(false)),
+      )
+      .subscribe(() => {
+        this.toast.success({
+          title: 'Proyecto duplicado',
+          message: `Se creó una copia de "${nombre}".`,
+        });
+        this.obtenerProyectos();
+      });
+  }
+
+  private onDeleteProject(projectId: string, nombre?: string): void {
+    this.projectToDelete.set({ id: projectId, nombre: nombre || 'Sin nombre' });
+    this.showDeleteDialog.set(true);
+  }
+
+  onDeleteDialogCancelled(): void {
+    this.showDeleteDialog.set(false);
+    this.projectToDelete.set(null);
+  }
+
+  onDeleteDialogConfirmed(): void {
+    const project = this.projectToDelete();
+    if (!project) return;
+
+    this.isDeleting.set(true);
+    this.service
+      .eliminarProyecto(project.id)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        catchError((error) => {
+          this.showDeleteDialog.set(false);
+          this.projectToDelete.set(null);
+          return this.handleError.handle(error);
+        }),
+        finalize(() => this.isDeleting.set(false)),
+      )
+      .subscribe(() => {
+        this.showDeleteDialog.set(false);
+        this.projectToDelete.set(null);
+        this.toast.success({
+          title: 'Proyecto eliminado',
+          message: `El proyecto "${project.nombre}" fue eliminado correctamente.`,
+        });
+        this.obtenerProyectos();
+      });
   }
 }

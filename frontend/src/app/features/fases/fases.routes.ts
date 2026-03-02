@@ -1,12 +1,26 @@
 import { Routes } from '@angular/router';
-import { FormulacionComponent } from './pages/formulacion/formulacion.component';
-import { EjecucionComponent } from './pages/ejecucion/ejecucion.component';
-import { FacturacionComponent } from './pages/facturacion/facturacion.component';
-import { RechazadosComponent } from './pages/rechazados/rechazados.component';
+import { FaseLayoutComponent } from './pages/fase-layout/fase-layout.component';
+
 export const fasesRoutes: Routes = [
   { path: '', redirectTo: 'formulacion', pathMatch: 'full' },
-  { path: 'formulacion', component: FormulacionComponent },
-  { path: 'ejecucion', component: EjecucionComponent },
-  { path: 'facturacion', component: FacturacionComponent },
-  { path: 'rechazados', component: RechazadosComponent },
+  { 
+    path: 'formulacion', 
+    component: FaseLayoutComponent,
+    data: { fase: 'FORMULACION' }
+  },
+  { 
+    path: 'ejecucion', 
+    component: FaseLayoutComponent,
+    data: { fase: 'EJECUCION' }
+  },
+  { 
+    path: 'facturacion', 
+    component: FaseLayoutComponent,
+    data: { fase: 'FACTURACION' }
+  },
+  { 
+    path: 'rechazados', 
+    component: FaseLayoutComponent,
+    data: { fase: 'RECHAZADO' }
+  },
 ];

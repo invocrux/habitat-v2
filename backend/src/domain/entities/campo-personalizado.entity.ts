@@ -20,6 +20,7 @@ export class CampoPersonalizado {
   readonly nombre: string;
   readonly tipoDato: TipoDato;
   readonly esBasico: boolean;
+  readonly esIdentificador: boolean;
   readonly defineProceso: boolean;
   readonly tipoProceso: TipoProceso | null;
   readonly numeroEtapa: number | null;
@@ -35,6 +36,7 @@ export class CampoPersonalizado {
       nombre,
       tipoDato = TipoDato.TEXTO,
       esBasico = false,
+      esIdentificador = false,
       defineProceso = false,
       tipoProceso,
       numeroEtapa,
@@ -49,6 +51,7 @@ export class CampoPersonalizado {
     this.nombre = nombre;
     this.tipoDato = tipoDato;
     this.esBasico = esBasico;
+    this.esIdentificador = esIdentificador;
     this.defineProceso = defineProceso;
     this.tipoProceso = tipoProceso;
     this.numeroEtapa = numeroEtapa;

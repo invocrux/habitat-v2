@@ -15,3 +15,6 @@ export * from './primary-button/primary-button.component';
 export * from './column-mapping-card/column-mapping-card.component';
 export * from './form-select/form-select.component';
 export * from './progress-overlay/progress-overlay.component';
+export * from './page-title/page-title.component';
+export * from './loading-state/loading-state.component';
+export * from './alert-dialog/alert-dialog.component';

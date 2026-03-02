@@ -4,7 +4,7 @@
 >
   <!-- Header: Excel column name + Toggle -->
   <div class="flex justify-between items-start mb-4">
-    <div 
+    <div
       class="text-[10px] font-bold uppercase tracking-widest truncate pr-2 transition-colors duration-200"
       [class]="enabled() ? 'text-gray-500' : 'text-gray-400'"
       title="{{ excelColumn() }}"
@@ -29,7 +29,7 @@
   </div>
 
   <!-- Form Fields -->
-  <div 
+  <div
     class="space-y-4 flex-1 transition-all duration-300"
     [class]="enabled() ? 'opacity-100' : 'opacity-40 pointer-events-none'"
   >
@@ -38,6 +38,7 @@
       [control]="fieldNameControl()"
       label="Nombre del campo"
       placeholder="Ej. Nombre del Proyecto"
+      [errors]="{ required: 'El nombre es requerido' }"
     />
 
     <!-- Data Type Select -->
@@ -47,8 +48,50 @@
       label="Tipo de dato"
     />
 
+    <!-- Es Identificador Checkbox -->
+    <label
+      class="flex items-center gap-3 pt-2 cursor-pointer group"
+      [class]="enabled() && !hasOtherIdentifier() ? '' : 'pointer-events-none'"
+    >
+      <!-- Hidden native checkbox -->
+      <input
+        type="checkbox"
+        [formControl]="esIdentificadorControl()"
+        class="sr-only peer"
+      />
+
+      <!-- Custom checkbox -->
+      <div
+        class="relative w-5 h-5 rounded-md border-2 transition-all duration-200 flex items-center justify-center
+               peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-500/30 peer-focus-visible:ring-offset-1
+               peer-checked:bg-emerald-500 peer-checked:border-emerald-500
+               peer-disabled:opacity-50 peer-disabled:cursor-not-allowed
+               group-hover:border-emerald-400"
+        [class]="esIdentificadorControl().value ? 'bg-emerald-500 border-emerald-500' : 'bg-white border-gray-300'"
+      >
+        <!-- Checkmark icon -->
+        @if (esIdentificadorControl().value) {
+          <ng-icon
+            name="lucideCheck"
+            size="14"
+            class="text-white animate-scale-in"
+          />
+        }
+      </div>
+
+      <!-- Label text with icon -->
+      <span
+        class="text-xs font-medium transition-colors duration-200 select-none flex items-center gap-1.5"
+        [class]="enabled() ? 'text-gray-600 group-hover:text-gray-800' : 'text-gray-400'"
+      >
+        Es identificador único
+      </span>
+    </label>
+
+
+
     <!-- Defines Process Checkbox -->
-    <label 
+    <label
       class="flex items-center gap-3 pt-2 cursor-pointer group"
       [class]="enabled() ? '' : 'pointer-events-none'"
     >
@@ -58,9 +101,9 @@
         [formControl]="definesProcessControl()"
         class="sr-only peer"
       />
-      
+
       <!-- Custom checkbox -->
-      <div 
+      <div
         class="relative w-5 h-5 rounded-md border-2 transition-all duration-200 flex items-center justify-center
                peer-focus-visible:ring-2 peer-focus-visible:ring-primary-500/30 peer-focus-visible:ring-offset-1
                peer-checked:bg-primary-500 peer-checked:border-primary-500
@@ -70,14 +113,14 @@
       >
         <!-- Checkmark icon -->
         @if (definesProcessControl().value) {
-          <ng-icon 
-            name="lucideCheck" 
-            size="14" 
+          <ng-icon
+            name="lucideCheck"
+            size="14"
             class="text-white animate-scale-in"
           />
         }
       </div>
-      
+
       <!-- Label text -->
       <span
         class="text-xs font-medium transition-colors duration-200 select-none"

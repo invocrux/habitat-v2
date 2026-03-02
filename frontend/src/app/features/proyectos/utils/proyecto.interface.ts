@@ -1,4 +1,4 @@
-export type EstadoProyecto = 'EJECUCION' | 'PLANIFICACION' | 'FINALIZADO';
+export type EstadoProyecto = 'FORMULACION' | 'EJECUCION' | 'FACTURACION' | 'TERMINADO';
 
 export enum Process {
   INICIO = 'INICIO',
@@ -41,6 +41,7 @@ export interface ListarProyectos {
 }
 
 export interface ImportarExcel {
+  proyectoId?: string | null; // Si viene, agrega beneficiarios a proyecto existente
   nombre: string;
   columnMappings: IColumnMappings[];
   data: Record<string, unknown>[];
@@ -56,6 +57,7 @@ export interface IColumnMappings {
     excelColumn: string,
     fieldName: string,
     dataType: DataType,
+    esIdentificador?: boolean,
     definesProcess: boolean,
     processType: Process | null,
     stageNumber: number | null,
@@ -73,6 +75,7 @@ export interface ColumnConfig {
   excelColumn: string;
   fieldName: string;
   dataType: DataType;
+  esIdentificador: boolean;
   definesProcess: boolean;
   processType: Process | null;
   stageNumber: number | null;
@@ -83,4 +86,27 @@ export interface ProcessTypeOption {
   value: string;
   label: string;
   disabled: boolean;
+}
+
+export interface ActualizarProyectoRequest {
+  nombre?: string;
+  estado?: EstadoProyecto;
+}
+
+export interface ActualizarProyectoResponse {
+  id: string;
+  nombre: string;
+  estado: EstadoProyecto;
+  totalBeneficiarios: number;
+  creadoBy: string;
+  fechaCreacion: string;
+  fechaActualizacion: string;
+}
+
+export interface DuplicarProyectoRequest {
+  nuevoNombre?: string;
+}
+
+export interface DuplicarProyectoResponse {
+  idProyecto: string;
 }

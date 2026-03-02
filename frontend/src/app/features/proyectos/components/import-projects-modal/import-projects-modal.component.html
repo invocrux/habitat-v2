@@ -16,36 +16,38 @@
       <ng-icon name="lucideX" size="20" />
     </button>
 
-    <!-- Step Indicator -->
-    <div class="px-8 pt-8 pb-6">
-      <div class="relative flex items-center justify-between max-w-lg mx-auto">
-        <!-- Progress Line Background -->
-        <div
-          class="absolute top-5 left-0 w-full h-0.5 bg-gray-200 -translate-y-1/2 z-0"
-        ></div>
+    <!-- Step Indicator (solo si hay más de un paso) -->
+    @if (steps().length > 1) {
+      <div class="px-8 pt-8 pb-6">
+        <div class="relative flex items-center justify-between max-w-lg mx-auto">
+          <!-- Progress Line Background -->
+          <div
+            class="absolute top-5 left-0 w-full h-0.5 bg-gray-200 -translate-y-1/2 z-0"
+          ></div>
 
-        @for (step of steps; track step.number) {
-          <div class="relative z-10 flex flex-col items-center">
-            <div
-              class="w-10 h-10 rounded-full flex items-center justify-center font-bold ring-4 ring-white transition-colors"
-              [class]="getStepClasses(step.number)"
-            >
-              @if (isStepCompleted(step.number)) {
-                <ng-icon name="lucideCircleCheck" size="24" />
-              } @else {
-                {{ step.number }}
-              }
+          @for (step of steps(); track step.number) {
+            <div class="relative z-10 flex flex-col items-center">
+              <div
+                class="w-10 h-10 rounded-full flex items-center justify-center font-bold ring-4 ring-white transition-colors"
+                [class]="getStepClasses(step.number)"
+              >
+                @if (isStepCompleted(step.number)) {
+                  <ng-icon name="lucideCircleCheck" size="24" />
+                } @else {
+                  {{ step.number }}
+                }
+              </div>
+              <span
+                class="absolute -bottom-6 whitespace-nowrap text-xs uppercase tracking-wider transition-colors"
+                [class]="getLabelClasses(step.number)"
+              >
+                {{ step.number }} {{ step.label }}
+              </span>
             </div>
-            <span
-              class="absolute -bottom-6 whitespace-nowrap text-xs uppercase tracking-wider transition-colors"
-              [class]="getLabelClasses(step.number)"
-            >
-              {{ step.number }} {{ step.label }}
-            </span>
-          </div>
-        }
+          }
+        </div>
       </div>
-    </div>
+    }
 
     <!-- Step Content -->
     <div class="px-8 pt-8 pb-6">
@@ -109,6 +111,9 @@
           @if (isProcessing()) {
             <span class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
             <span>Procesando...</span>
+          } @else if (isAddToExistingMode()) {
+            <span>Agregar Beneficiarios</span>
+            <ng-icon name="lucideUpload" size="16" />
           } @else {
             <span>{{ isLastStep() ? 'Importar' : 'Siguiente' }}</span>
             <ng-icon name="lucideChevronRight" size="16" />
@@ -122,7 +127,7 @@
       <app-progress-overlay
         [progress]="socket.progreso()"
         [message]="socket.mensaje() || 'Preparando importación...'"
-        [title]="'Importando proyecto'"
+        [title]="isAddToExistingMode() ? 'Agregando beneficiarios' : 'Importando proyecto'"
         [icon]="'lucideUpload'"
       />
     }
@@ -132,11 +137,19 @@
 <!-- ==================== STEP 1: Select File ==================== -->
 <ng-template #step1Template>
   <div class="text-center mb-8 animate-slide-up">
-    <h2 class="text-2xl font-bold text-gray-800 mb-2">Importar Proyectos</h2>
-    <p class="text-gray-500 max-w-md mx-auto">
-      Suba su archivo de Excel o CSV para comenzar la carga masiva de sus
-      proyectos de mejora de vivienda.
-    </p>
+    @if (isAddToExistingMode()) {
+      <h2 class="text-2xl font-bold text-gray-800 mb-2">Agregar Beneficiarios</h2>
+      <p class="text-gray-500 max-w-md mx-auto">
+        Suba su archivo de Excel o CSV para agregar más beneficiarios al proyecto
+        <span class="font-semibold text-gray-700">{{ projectName() }}</span>.
+      </p>
+    } @else {
+      <h2 class="text-2xl font-bold text-gray-800 mb-2">Importar Proyectos</h2>
+      <p class="text-gray-500 max-w-md mx-auto">
+        Suba su archivo de Excel o CSV para comenzar la carga masiva de sus
+        proyectos de mejora de vivienda.
+      </p>
+    }
   </div>
 
   <!-- Drag & Drop Area -->
@@ -157,9 +170,9 @@
         class="w-20 h-20 mb-6 bg-primary-100 rounded-full flex items-center justify-center transition-all duration-300"
         [class]="isDragOver() ? 'scale-110 shadow-lg shadow-primary-500/20' : 'group-hover:scale-110'"
       >
-        <ng-icon 
-          name="lucideUpload" 
-          size="40" 
+        <ng-icon
+          name="lucideUpload"
+          size="40"
           class="text-primary-500 transition-transform duration-300"
           [class]="isDragOver() ? '-translate-y-1' : ''"
         />
@@ -235,6 +248,71 @@
           Detectamos {{ sheets().length }} hojas en su archivo. Seleccione cual contiene los datos.
         </p>
       </div>
+
+      <!-- Validación de columnas (solo en modo agregar a existente) -->
+      @if (isAddToExistingMode() && selectedSheet()) {
+        @if (columnValidationError()) {
+          <!-- Error: columnas no coinciden -->
+          <div class="bg-red-50 border border-red-200 rounded-xl p-6 animate-fade-in">
+            <div class="flex items-start gap-4">
+              <div class="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                <ng-icon name="lucideCircleAlert" size="24" class="text-red-500" />
+              </div>
+              <div class="flex-1">
+                <h3 class="text-sm font-bold text-red-800 mb-2">
+                  Las columnas no coinciden con el proyecto
+                </h3>
+                <p class="text-sm text-red-700 mb-4">
+                  El archivo debe contener exactamente las mismas columnas que el proyecto existente.
+                </p>
+
+                @if (missingColumns().length > 0) {
+                  <div class="mb-3">
+                    <p class="text-xs font-semibold text-red-800 mb-1">Columnas faltantes en el archivo:</p>
+                    <div class="flex flex-wrap gap-1">
+                      @for (col of missingColumns(); track col) {
+                        <span class="px-2 py-0.5 text-xs bg-red-100 text-red-700 rounded-full">
+                          {{ col }}
+                        </span>
+                      }
+                    </div>
+                  </div>
+                }
+
+                @if (extraColumns().length > 0) {
+                  <div>
+                    <p class="text-xs font-semibold text-red-800 mb-1">Columnas no reconocidas:</p>
+                    <div class="flex flex-wrap gap-1">
+                      @for (col of extraColumns(); track col) {
+                        <span class="px-2 py-0.5 text-xs bg-red-100 text-red-700 rounded-full">
+                          {{ col }}
+                        </span>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          </div>
+        } @else {
+          <!-- Success: columnas coinciden -->
+          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-6 animate-fade-in">
+            <div class="flex items-center gap-4">
+              <div class="w-12 h-12 bg-emerald-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                <ng-icon name="lucideCircleCheck" size="24" class="text-emerald-500" />
+              </div>
+              <div>
+                <h3 class="text-sm font-bold text-emerald-800">
+                  Columnas validadas correctamente
+                </h3>
+                <p class="text-sm text-emerald-700">
+                  Todas las columnas coinciden con el proyecto. Puede continuar con la importación.
+                </p>
+              </div>
+            </div>
+          </div>
+        }
+      }
     </div>
   }
 
@@ -277,6 +355,23 @@
         </p>
       </div>
     </div>
+
+    <!-- Mensaje de identificador requerido -->
+    @if (!hasIdentifier()) {
+      <div class="mt-4 p-4 bg-primary-50 border border-primary-200 rounded-xl flex items-center gap-3">
+        <ng-icon name="lucideInfo" size="20" class="text-primary-600 flex-shrink-0" />
+        <p class="text-sm text-primary-800">
+          <strong>Identificador requerido:</strong> Debe seleccionar un campo como identificador único para poder detectar duplicados al importar.
+        </p>
+      </div>
+    } @else {
+      <div class="mt-4 p-4 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center gap-3">
+        <ng-icon name="lucideCircleCheck" size="20" class="text-emerald-600 flex-shrink-0" />
+        <p class="text-sm text-emerald-800">
+          <strong>Identificador configurado.</strong> El sistema usará este campo para detectar beneficiarios duplicados.
+        </p>
+      </div>
+    }
   </div>
 
   <!-- Cards Grid -->
@@ -291,6 +386,8 @@
           [excelColumn]="config.excelColumn"
           [fieldName]="config.fieldName"
           [dataType]="config.dataType"
+          [esIdentificador]="config.esIdentificador"
+          [hasOtherIdentifier]="hasOtherIdentifier(config.excelColumn)"
           [definesProcess]="config.definesProcess"
           [processType]="config.processType"
           [stageNumber]="config.stageNumber"
@@ -334,7 +431,7 @@
     <!-- Stats Grid -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
       <!-- Records detected -->
-      <div 
+      <div
         class="p-6 rounded-xl bg-gray-50 border border-gray-100 flex items-center gap-5 animate-card-in"
         style="animation-delay: 100ms"
       >
@@ -348,7 +445,7 @@
       </div>
 
       <!-- Mapped fields -->
-      <div 
+      <div
         class="p-6 rounded-xl bg-gray-50 border border-gray-100 flex items-center gap-5 animate-card-in"
         style="animation-delay: 150ms"
       >
@@ -365,7 +462,7 @@
     <!-- Data Preview Table -->
     <div class="animate-card-in" style="animation-delay: 200ms">
       <h3 class="text-lg font-bold text-gray-800 mb-4">Previsualización de Datos</h3>
-      
+
       <app-table
         [headers]="previewHeaders()"
         [rows]="previewRows()"

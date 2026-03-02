@@ -1,4 +1,4 @@
-import { Component, input, output, signal, computed } from '@angular/core';
+import { Component, input, output, signal, computed, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideFilter, lucideX, lucideFilterX } from '@ng-icons/lucide';
@@ -29,6 +29,7 @@ export interface AppliedFilters {
 })
 export class FilterModalComponent {
   private readonly FILTER_THRESHOLD = 15;
+  private readonly ANIMATION_DURATION = 200; // ms
 
   // Inputs
   isOpen = input.required<boolean>();
@@ -42,6 +43,33 @@ export class FilterModalComponent {
 
   // Estado temporal de filtros (antes de aplicar)
   tempFilters = signal<AppliedFilters>({});
+
+  // Estado de animación
+  isVisible = signal(false);
+  isAnimating = signal(false);
+
+  constructor() {
+    // Efecto para manejar apertura/cierre con animación
+    effect(() => {
+      const open = this.isOpen();
+      
+      if (open) {
+        // Abrir: mostrar y animar entrada
+        this.isVisible.set(true);
+        this.onModalOpen();
+        // Pequeño delay para que el DOM se renderice antes de animar
+        requestAnimationFrame(() => {
+          this.isAnimating.set(true);
+        });
+      } else if (this.isVisible()) {
+        // Cerrar: animar salida y luego ocultar
+        this.isAnimating.set(false);
+        setTimeout(() => {
+          this.isVisible.set(false);
+        }, this.ANIMATION_DURATION);
+      }
+    });
+  }
 
   // Genera los filtros dinámicos con conteo
   availableFilters = computed<ColumnFilter[]>(() => {

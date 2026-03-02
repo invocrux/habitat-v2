@@ -1,11 +1,21 @@
-@if (isOpen()) {
+@if (isVisible()) {
   <!-- Backdrop -->
   <div
-    class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
+    class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 transition-opacity duration-200"
+    [class.opacity-0]="!isAnimating()"
+    [class.opacity-100]="isAnimating()"
     (click)="onBackdropClick($event)"
   >
     <!-- Modal -->
-    <div class="bg-white rounded-xl shadow-xl w-full max-w-4xl max-h-[85vh] flex flex-col">
+    <div 
+      class="bg-white rounded-xl shadow-xl w-full max-w-4xl max-h-[85vh] flex flex-col transition-all duration-200"
+      [class.opacity-0]="!isAnimating()"
+      [class.opacity-100]="isAnimating()"
+      [class.scale-95]="!isAnimating()"
+      [class.scale-100]="isAnimating()"
+      [class.translate-y-4]="!isAnimating()"
+      [class.translate-y-0]="isAnimating()"
+    >
       
       <!-- Header -->
       <div class="flex items-center justify-between px-6 py-4 border-b border-gray-200">

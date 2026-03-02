@@ -40,20 +40,22 @@ export class ProjectCardComponent {
 
   // Map estado string to EstadoProyecto type
   readonly estado = computed<EstadoProyecto>(() => {
-    const estado = this.proyecto().estado?.toUpperCase();
-    if (estado === 'EJECUCION' || estado === 'PLANIFICACION' || estado === 'FINALIZADO') {
+    const estado = this.proyecto().estado?.toUpperCase() as EstadoProyecto;
+    const validEstados: EstadoProyecto[] = ['FORMULACION', 'EJECUCION', 'FACTURACION', 'TERMINADO'];
+    if (validEstados.includes(estado)) {
       return estado;
     }
-    return 'PLANIFICACION'; // Default fallback
+    return 'FORMULACION'; // Default fallback
   });
 
   // Calculate progress based on estado (placeholder until real progress is available)
   readonly progreso = computed(() => {
     const estado = this.estado();
     switch (estado) {
-      case 'FINALIZADO': return 100;
-      case 'EJECUCION': return 50; // TODO: Get real progress from backend
-      case 'PLANIFICACION': return 10;
+      case 'TERMINADO': return 100;
+      case 'FACTURACION': return 75;
+      case 'EJECUCION': return 50;
+      case 'FORMULACION': return 10;
       default: return 0;
     }
   });
@@ -68,20 +70,26 @@ export class ProjectCardComponent {
         progressClass: string;
       }
     > = {
+      FORMULACION: {
+        label: 'Formulación',
+        badgeClass: 'bg-slate-100 text-slate-500',
+        borderClass: 'border-b-slate-200',
+        progressClass: 'bg-primary-500 opacity-40',
+      },
       EJECUCION: {
         label: 'Ejecución',
         badgeClass: 'bg-primary-100 text-primary-600',
         borderClass: 'border-b-primary-400',
         progressClass: 'bg-primary-500',
       },
-      PLANIFICACION: {
-        label: 'Planificación',
-        badgeClass: 'bg-slate-100 text-slate-500',
-        borderClass: 'border-b-slate-200',
-        progressClass: 'bg-primary-500 opacity-40',
+      FACTURACION: {
+        label: 'Facturación',
+        badgeClass: 'bg-blue-100 text-blue-600',
+        borderClass: 'border-b-blue-400',
+        progressClass: 'bg-blue-500',
       },
-      FINALIZADO: {
-        label: 'Finalizado',
+      TERMINADO: {
+        label: 'Terminado',
         badgeClass: 'bg-emerald-100 text-emerald-600',
         borderClass: 'border-b-emerald-400',
         progressClass: 'bg-emerald-500',

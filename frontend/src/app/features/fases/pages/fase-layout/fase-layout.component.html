@@ -1,0 +1,81 @@
+<div class="fase-layout">
+  <!-- Page Title -->
+  <app-page-title
+    [breadcrumbs]="breadcrumbs()"
+    [title]="faseConfig().title"
+    [subtitle]="faseConfig().subtitle"
+  />
+
+  <!-- Loading State -->
+  @if (isLoading()) {
+    <app-loading-state
+      title="Cargando beneficiarios"
+      subtitle="Obteniendo datos de la fase..."
+      animationPath="assets/animations/loading-habitat.json"
+    />
+  }
+
+  <!-- Error State -->
+  @else if (error()) {
+    <div class="p-6">
+      <app-alert
+        type="error"
+        [message]="error()!"
+        [dismissible]="true"
+        (dismissed)="loadBeneficiarios()"
+      />
+    </div>
+  }
+
+  <!-- Content -->
+  @else {
+    <!-- Toolbar -->
+    <div class="toolbar-container">
+      <app-table-toolbar
+        [headers]="headers()"
+        [rows]="rows()"
+        (filteredData)="onFilteredData($event)"
+        (exportRequested)="onExport($event)"
+        (importRequested)="onImport()"
+      />
+    </div>
+
+    <!-- Table -->
+    <div class="table-container">
+      @if (filteredRows().length === 0) {
+        <div class="empty-state">
+          <div class="empty-state__icon">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-16 h-16">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5m6 4.125l2.25 2.25m0 0l2.25 2.25M12 13.875l2.25-2.25M12 13.875l-2.25 2.25M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
+            </svg>
+          </div>
+          <p class="empty-state__title">No hay beneficiarios</p>
+          <p class="empty-state__subtitle">No se encontraron beneficiarios en la fase {{ faseConfig().title }}</p>
+        </div>
+      } @else {
+        <app-table
+          [headers]="headers()"
+          [rows]="filteredRows()"
+          [itemsPerPage]="limit()"
+          [showFooter]="true"
+          [showPagination]="true"
+          [enableSorting]="true"
+          [enableColumnReorder]="true"
+          [editable]="false"
+          emptyMessage="No hay beneficiarios para mostrar"
+        />
+      }
+    </div>
+  }
+</div>
+
+<!-- Modal de importación -->
+@if (showImportModal()) {
+  <app-import-projects-modal
+    [proyectoId]="proyectoId()"
+    [existingHeaders]="existingHeaders()"
+    [projectName]="nombreProyecto()"
+    (closed)="onImportModalClosed()"
+    (imported)="onImportCompleted()"
+  />
+}

@@ -1,5 +1,5 @@
 <div class="bg-white rounded-xl border border-gray-200 p-4 mb-4 shadow-sm">
-  <div class="flex items-center gap-4">
+  <div class="flex items-center gap-3">
     
     <!-- Buscador inteligente -->
     <div class="relative flex-1">
@@ -8,7 +8,7 @@
         type="text"
         [ngModel]="searchTerm()"
         (ngModelChange)="onSearchChange($event)"
-        placeholder="Buscar... (pegar varios valores separados por coma para busqueda multiple)"
+        placeholder="Buscar... (separar por comas para búsqueda múltiple)"
         class="w-full pl-10 pr-4 py-2.5 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all"
       />
       @if (searchTerm()) {
@@ -42,80 +42,43 @@
     @if (hasActiveFilters()) {
       <button
         (click)="clearAll()"
-        class="flex items-center gap-1 px-3 py-2.5 text-sm font-medium text-primary-600 hover:text-primary-700 hover:bg-primary-50 rounded-lg transition-colors"
+        class="flex items-center justify-center w-10 h-10 text-primary-600 hover:text-primary-700 hover:bg-primary-50 rounded-lg transition-colors"
         title="Limpiar todos los filtros"
       >
-        <ng-icon name="lucideFilterX" size="18"></ng-icon>
+        <ng-icon name="lucideFilterX" size="20"></ng-icon>
       </button>
     }
 
     <!-- Separador -->
     <div class="w-px h-8 bg-gray-200"></div>
 
-    <!-- Dropdown Exportar -->
+    <!-- Boton Más opciones -->
     <div class="relative">
       <button
-        (click)="toggleExportDropdown()"
-        class="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-gray-600 bg-gray-50 hover:bg-gray-100 rounded-lg border border-gray-200 transition-all"
+        (click)="toggleActionsMenu()"
+        class="flex items-center justify-center w-10 h-10 text-gray-600 bg-gray-50 hover:bg-gray-100 rounded-lg border border-gray-200 transition-all"
+        title="Más opciones"
       >
-        <ng-icon name="lucideDownload" size="18"></ng-icon>
-        Exportar
-        <ng-icon [name]="isExportDropdownOpen() ? 'lucideChevronUp' : 'lucideChevronDown'" size="18"></ng-icon>
+        <ng-icon name="lucideEllipsisVertical" size="20"></ng-icon>
       </button>
 
-      <!-- Dropdown menu -->
-      @if (isExportDropdownOpen()) {
-        <div class="absolute top-full right-0 mt-1 bg-white rounded-lg border border-gray-200 shadow-lg z-50 min-w-[200px] overflow-hidden">
-          <button
-            (click)="onExportCSV()"
-            class="flex items-center gap-3 w-full px-4 py-3 hover:bg-gray-50 transition-colors text-left"
-          >
-            <ng-icon name="lucideFileText" size="20" class="text-emerald-500"></ng-icon>
-            <div>
-              <p class="text-sm font-medium text-gray-700">Exportar CSV</p>
-              <p class="text-xs text-gray-400">Archivo de datos</p>
-            </div>
-          </button>
-          <button
-            (click)="onExportExcel()"
-            class="flex items-center gap-3 w-full px-4 py-3 hover:bg-gray-50 transition-colors text-left border-t border-gray-100"
-          >
-            <ng-icon name="lucideFileSpreadsheet" size="20" class="text-emerald-600"></ng-icon>
-            <div>
-              <p class="text-sm font-medium text-gray-700">Exportar Excel</p>
-              <p class="text-xs text-gray-400">Hoja de calculo</p>
-            </div>
-          </button>
-        </div>
+      <!-- Actions Menu -->
+      @if (isActionsMenuOpen()) {
+        <app-toolbar-actions-menu
+          (action)="onMenuAction($event)"
+          (close)="closeActionsMenu()"
+        />
       }
     </div>
 
-    <!-- Boton Importar -->
-    <button
-      (click)="onImport()"
-      class="flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium text-white bg-primary-500 hover:bg-primary-600 rounded-lg transition-colors"
-      title="Importar datos"
-    >
-      <ng-icon name="lucideUpload" size="18"></ng-icon>
-      Importar
-    </button>
-
   </div>
 </div>
-
-<!-- Overlay para cerrar dropdown -->
-@if (isExportDropdownOpen()) {
-  <div
-    class="fixed inset-0 z-40"
-    (click)="closeExportDropdown()"
-  ></div>
-}
 
 <!-- Modal de Filtros -->
 <app-filter-modal
   [isOpen]="isFilterModalOpen()"
   [headers]="headers()"
-  [rows]="rows()"
+  [rows]="filteredResult()"
   [currentFilters]="appliedFilters()"
   (closed)="closeFilterModal()"
   (filtersApplied)="onFiltersApplied($event)"

@@ -1,4 +1,4 @@
-import { Component, input, signal, computed, OnInit, inject, Output, EventEmitter, DestroyRef } from '@angular/core';
+import { Component, input, signal, computed, OnInit, inject, Output, EventEmitter, DestroyRef, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { debounceTime } from 'rxjs';
@@ -33,7 +33,7 @@ export class TableComponent implements OnInit {
   rows = input.required<TableRow[]>();
   itemsPerPage = input<number>(10);
   editable = input<boolean>(false);
-  
+
   // Display options
   showFooter = input<boolean>(true);
   showPagination = input<boolean>(true);
@@ -53,6 +53,9 @@ export class TableComponent implements OnInit {
   isSaving = signal(false);
   saveStatus = signal<'idle' | 'saving' | 'success' | 'error'>('idle');
   lastError = signal<string | null>(null);
+
+  // Animación de actualización
+  isUpdating = signal(false);
 
   formGroup: FormGroup | null = null;
 
@@ -76,8 +79,18 @@ export class TableComponent implements OnInit {
     return { start, end };
   });
 
+  constructor() {
+    effect(() => {
+      const headers = this.headers();
+      const rows = this.rows();
+      this.isUpdating.set(true);
+      setTimeout(() => this.isUpdating.set(false), 300);
+      this.reorderService.initialize(headers, rows);
+      this.currentPage.set(1);
+    });
+  }
+
   ngOnInit(): void {
-    this.reorderService.initialize(this.headers(), this.rows());
     this.initializeFormGroup();
     if (this.editable()) {
       this.setupAutoSave();

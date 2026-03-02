@@ -1,5 +1,5 @@
 import { PrismaClient } from "@prisma/client";
-import { IProyectoRepository, ProyectoConUsuario } from "../../../domain/ports/repositories/proyecto.repository.port.js";
+import { IProyectoRepository, ProyectoConUsuario, ActualizarProyectoInput } from "../../../domain/ports/repositories/proyecto.repository.port.js";
 import { Proyecto, EstadoProyecto } from "../../../domain/entities/proyecto.entity.js";
 
 export class ProyectoPrismaRepository implements IProyectoRepository {
@@ -63,6 +63,28 @@ export class ProyectoPrismaRepository implements IProyectoRepository {
   async eliminarProyecto(id: string): Promise<void> {
     await this.prisma.proyecto.delete({
       where: { id },
+    });
+  }
+
+  async actualizarProyecto(id: string, datos: ActualizarProyectoInput): Promise<Proyecto> {
+    const proyectoDB = await this.prisma.proyecto.update({
+      where: { id },
+      data: {
+        ...(datos.nombre && { nombre: datos.nombre }),
+        ...(datos.estado && { estado: datos.estado }),
+        fecha_actualizacion: new Date(),
+      },
+    });
+    return this.mapearDesdeDB(proyectoDB);
+  }
+
+  async actualizarTotalBeneficiarios(id: string, total: number): Promise<void> {
+    await this.prisma.proyecto.update({
+      where: { id },
+      data: {
+        total_beneficiarios: total,
+        fecha_actualizacion: new Date(),
+      },
     });
   }
 

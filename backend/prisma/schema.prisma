@@ -149,6 +149,7 @@ model CampoPersonalizado {
   nombre              String
   tipo_dato           TipoDatoCampo @default(TEXTO)
   es_basico           Boolean   @default(false)
+  es_identificador    Boolean   @default(false)
   define_proceso      Boolean   @default(false)
   tipo_proceso        TipoProceso?
   numero_etapa        Int?
