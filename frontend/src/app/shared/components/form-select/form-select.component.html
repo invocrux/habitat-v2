@@ -47,7 +47,7 @@
                 [class]="getOptionClasses(option)"
               >
                 <span>{{ option.label }}</span>
-                
+
                 <!-- Check icon for selected -->
                 @if (isSelected(option)) {
                   <ng-icon
@@ -71,8 +71,4 @@
     }
   </div>
 
-  <!-- Error Popover -->
-  @if (isInvalid() && getErrorMessage()) {
-    <app-popover-error [message]="getErrorMessage()!" />
-  }
 </div>

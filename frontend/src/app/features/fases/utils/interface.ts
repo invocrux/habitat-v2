@@ -25,6 +25,10 @@ export interface Header {
     dataType:  DataType;
     esBasico:  boolean;
     orden:     number;
+    // Campos de proceso
+    definesProcess: boolean;
+    processType: 'INICIO' | 'ETAPA' | 'FIN' | null;
+    stageNumber: number | null;
 }
 
 export enum DataType {

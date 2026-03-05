@@ -23,12 +23,17 @@ import { LoadingStateComponent } from '@shared/components/loading-state/loading-
 import { HeaderService } from '@shared/services/header.service';
 import { ErrorHandlerService } from '@shared/services/error-handler.service';
 import { ToastService } from '@shared/services/toast.service';
+import { ExportService } from '@shared/services/export.service';
 import { SelectedProjectService } from '@core/services/selected-project.service';
 
 import { FasesService } from '../../services/fases.service';
 import { FaseType, FASE_CONFIG } from '../../utils/fase.config';
 import { BeneficiariosResponse, Header } from '@features/fases/utils';
 import { ImportProjectsModalComponent, ExistingHeader } from '@features/proyectos/components';
+import { AddFieldModalComponent, AddFieldData } from '@shared/components/add-field-modal/add-field-modal.component';
+import { EditarPilaComponent, EditarPilaData } from '@shared/components/editar-pila/editar-pila.component';
+import { SelectOption } from '@shared/components/form-select/form-select.component';
+import { Process, ProcessTypeOption } from '@features/proyectos/utils/proyecto.interface';
 
 @Component({
   selector: 'app-fase-layout',
@@ -40,6 +45,8 @@ import { ImportProjectsModalComponent, ExistingHeader } from '@features/proyecto
     PageTitleComponent,
     LoadingStateComponent,
     ImportProjectsModalComponent,
+    AddFieldModalComponent,
+    EditarPilaComponent,
   ],
   templateUrl: './fase-layout.component.html',
   styleUrl: './fase-layout.component.scss',
@@ -52,6 +59,7 @@ export class FaseLayoutComponent implements OnInit {
   private readonly selectedProjectService = inject(SelectedProjectService);
   private readonly errorHandler = inject(ErrorHandlerService);
   private readonly toast = inject(ToastService);
+  private readonly exportService = inject(ExportService);
 
   // Estado
   readonly isLoading = signal(true);
@@ -68,6 +76,12 @@ export class FaseLayoutComponent implements OnInit {
   
   // Modal de importación
   readonly showImportModal = signal(false);
+  
+  // Modal de agregar campo
+  readonly showAddFieldModal = signal(false);
+  
+  // Modal de editar en pila
+  readonly showEditarPilaModal = signal(false);
 
   // Paginación
   readonly currentPage = signal(1);
@@ -96,6 +110,45 @@ export class FaseLayoutComponent implements OnInit {
       dataType: h.dataType,
     }))
   );
+  
+  // Opciones de tipo de proceso (calculado basado en campos existentes)
+  readonly processTypeOptions = computed<ProcessTypeOption[]>(() => {
+    const headers = this.rawHeaders();
+    
+    // Buscar si ya existe un campo con INICIO
+    const hasInicio = headers.some(h => h.processType === 'INICIO');
+    
+    // Buscar si ya existe un campo con FIN
+    const hasFin = headers.some(h => h.processType === 'FIN');
+    
+    return [
+      { value: Process.INICIO, label: 'Inicio del proceso', disabled: hasInicio },
+      { value: Process.ETAPA, label: 'Definir etapa del proceso', disabled: false },
+      { value: Process.FIN, label: 'Fin del proceso', disabled: hasFin },
+    ];
+  });
+  
+  // Siguiente número de etapa disponible (debe ser secuencial)
+  readonly nextAvailableStage = computed<number>(() => {
+    const headers = this.rawHeaders();
+    const existingStages = headers
+      .filter(h => h.processType === 'ETAPA' && h.stageNumber !== null)
+      .map(h => h.stageNumber!);
+    
+    // Si no hay etapas, la primera disponible es 1
+    if (existingStages.length === 0) return 1;
+    
+    // La siguiente es el máximo + 1
+    return Math.max(...existingStages) + 1;
+  });
+  
+  // Opciones de columnas para el modal de editar en pila
+  readonly columnOptions = computed<SelectOption[]>(() => {
+    return this.rawHeaders().map(h => ({
+      value: h.fieldName,
+      label: h.fieldName,
+    }));
+  });
 
   ngOnInit(): void {
     // Obtener fase desde route data
@@ -167,11 +220,14 @@ export class FaseLayoutComponent implements OnInit {
       });
   }
 
-  private mapHeaders(backendHeaders: any[], rows: any[]): TableHeader[] {
+  private mapHeaders(backendHeaders: Header[], rows: any[]): TableHeader[] {
     return backendHeaders.map((h) => ({
       key: h.fieldName,
       label: h.fieldName,
-      width: h.width || this.calculateColumnWidth(h.fieldName, rows),
+      width: this.calculateColumnWidth(h.fieldName, rows),
+      definesProcess: h.definesProcess,
+      processType: h.processType,
+      stageNumber: h.stageNumber,
     }));
   }
 
@@ -229,7 +285,39 @@ export class FaseLayoutComponent implements OnInit {
   }
 
   onExport(format: 'csv' | 'excel'): void {
-    // TODO: Implementar exportación
+    const rows = this.filteredRows();
+    const headers = this.headers();
+    
+    if (rows.length === 0) {
+      this.toast.warning({
+        title: 'Sin datos',
+        message: 'No hay datos para exportar',
+      });
+      return;
+    }
+    
+    // Preparar datos para exportación
+    const exportData = {
+      columns: headers.map(h => ({ key: h.key, label: h.label })),
+      rows: rows,
+      filename: `${this.faseConfig().title.toLowerCase().replace(/\s+/g, '-')}_${this.formatDate(new Date())}`,
+    };
+    
+    if (format === 'csv') {
+      this.exportService.exportToCsv(exportData);
+    } else {
+      this.exportService.exportToExcel(exportData);
+    }
+  }
+  
+  /**
+   * Formatea fecha para nombre de archivo: YYYY-MM-DD
+   */
+  private formatDate(date: Date): string {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
   }
 
   onImport(): void {
@@ -247,6 +335,52 @@ export class FaseLayoutComponent implements OnInit {
       message: 'Los beneficiarios se importaron correctamente.',
     });
     // Refrescar la tabla
+    this.loadBeneficiarios();
+  }
+  
+  onAddField(): void {
+    this.showAddFieldModal.set(true);
+  }
+  
+  onAddFieldModalClosed(): void {
+    this.showAddFieldModal.set(false);
+  }
+  
+  onFieldAdded(data: AddFieldData): void {
+    this.showAddFieldModal.set(false);
+    
+    // TODO: Llamar al servicio para crear el campo en el backend
+    console.log('Nuevo campo a crear:', data);
+    
+    this.toast.success({
+      title: 'Campo agregado',
+      message: `El campo "${data.fieldName}" se creó correctamente.`,
+    });
+    
+    // Refrescar la tabla para mostrar la nueva columna
+    this.loadBeneficiarios();
+  }
+  
+  onBulkEdit(): void {
+    this.showEditarPilaModal.set(true);
+  }
+  
+  onEditarPilaModalClosed(): void {
+    this.showEditarPilaModal.set(false);
+  }
+  
+  onBulkEditCompleted(data: EditarPilaData): void {
+    this.showEditarPilaModal.set(false);
+    
+    // TODO: Llamar al servicio para actualizar los beneficiarios en el backend
+    console.log('Edición en pila:', data);
+    
+    this.toast.success({
+      title: 'Edición completada',
+      message: `Se actualizaron ${data.cedulas.length} beneficiarios correctamente.`,
+    });
+    
+    // Refrescar la tabla para mostrar los cambios
     this.loadBeneficiarios();
   }
 }

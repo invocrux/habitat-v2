@@ -306,6 +306,38 @@ Response: {
 5. Query beneficiaries with filters (uses Prisma relations)
 6. Map values to `{ fieldName: value }` format
 
+## Bulk Edit System (Planned)
+
+### Frontend Integration
+The frontend has an "Editar en pila" modal (`EditarPilaComponent`) that allows bulk editing beneficiaries. The modal collects:
+- `cedulas`: Array of beneficiary IDs (cédulas)
+- `fieldName`: The column/field to modify
+- `newValue`: The new value to set
+
+### Planned Endpoint
+```
+PUT /api/proyectos/beneficiarios/bulk-edit
+Headers: Authorization: Bearer <jwt>
+Body: {
+  proyectoId: "uuid",
+  cedulas: ["123456", "789012"],
+  fieldName: "estado",
+  newValue: "APROBADO"
+}
+Response: {
+  modified: 2,
+  notFound: ["999999"]  // Cédulas that didn't exist
+}
+```
+
+### Implementation Notes
+- Lookup beneficiaries by cédula field value (not by beneficiario.id)
+- Update `valor_campo_beneficiario` for the specified field
+- Track `modificado_by` and `updated_at`
+- Return count of modified + list of not found
+
+---
+
 ## ESModules Import Convention
 
 **IMPORTANT**: All local imports MUST include the `.js` extension:

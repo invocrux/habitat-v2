@@ -18,3 +18,7 @@ export * from './progress-overlay/progress-overlay.component';
 export * from './page-title/page-title.component';
 export * from './loading-state/loading-state.component';
 export * from './alert-dialog/alert-dialog.component';
+export * from './add-field-modal/add-field-modal.component';
+export * from './editar-pila/editar-pila.component';
+export * from './modal-footer/modal-footer.component';
+export * from './modal-header/modal-header.component';

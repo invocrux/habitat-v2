@@ -14,6 +14,10 @@ export interface IHeaderColumn {
   dataType: "TEXTO" | "NUMERO" | "FECHA" | "BOOLEAN";
   esBasico: boolean;
   orden: number;
+  // Campos de proceso
+  definesProcess: boolean;
+  processType: "INICIO" | "ETAPA" | "FIN" | null;
+  stageNumber: number | null;
 }
 
 export interface IBeneficiarioRow {

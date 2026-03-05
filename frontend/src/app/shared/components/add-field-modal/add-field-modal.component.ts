@@ -1,0 +1,334 @@
+import {
+  Component,
+  input,
+  output,
+  signal,
+  computed,
+  inject,
+  DestroyRef,
+  effect,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { merge } from 'rxjs';
+import { NgIcon } from '@ng-icons/core';
+import { FormFieldComponent } from '../form-field/form-field.component';
+import { FormSelectComponent, SelectOption } from '../form-select/form-select.component';
+import { ModalFooterComponent } from '../modal-footer/modal-footer.component';
+import { ModalHeaderComponent } from '../modal-header/modal-header.component';
+import {
+  DataType,
+  Process,
+  ProcessType,
+  ProcessTypeOption,
+} from '../../../features/proyectos/utils/proyecto.interface';
+import { ProcessConfigService } from '../../services/process-config.service';
+
+export interface AddFieldData {
+  fieldName: string;
+  dataType: DataType;
+  defaultValue: string | null;
+  definesProcess: boolean;
+  processType: ProcessType;
+  stageNumber: number | null;
+}
+
+interface Step {
+  number: number;
+  label: string;
+}
+
+@Component({
+  selector: 'app-add-field-modal',
+  imports: [ReactiveFormsModule, NgIcon, FormFieldComponent, FormSelectComponent, ModalFooterComponent, ModalHeaderComponent],
+  templateUrl: './add-field-modal.component.html',
+  styleUrl: './add-field-modal.component.scss',
+})
+export class AddFieldModalComponent {
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly processConfigService = inject(ProcessConfigService);
+
+  // Inputs
+  isOpen = input<boolean>(false);
+  
+  // Process validation inputs from parent
+  processTypeOptions = input<ProcessTypeOption[]>([
+    { value: Process.INICIO, label: 'Inicio del proceso', disabled: false },
+    { value: Process.ETAPA, label: 'Definir etapa del proceso', disabled: false },
+    { value: Process.FIN, label: 'Fin del proceso', disabled: false },
+  ]);
+  
+  // Next available stage number (must be sequential)
+  nextAvailableStage = input<number>(1);
+
+  // Outputs
+  closed = output<void>();
+  saved = output<AddFieldData>();
+
+  // Data type options
+  readonly dataTypes: SelectOption[] = [
+    { value: DataType.TEXTO, label: 'Texto corto' },
+    { value: DataType.NUMERO, label: 'Número' },
+    { value: DataType.FECHA, label: 'Fecha' },
+    { value: DataType.BOOLEAN, label: 'Lista de selección' },
+  ];
+
+  // Steps configuration
+  readonly steps: Step[] = [
+    { number: 1, label: 'Campo' },
+    { number: 2, label: 'Proceso' },
+  ];
+
+  // Form Controls
+  fieldNameControl = new FormControl('', { nonNullable: true, validators: [Validators.required] });
+  dataTypeControl = new FormControl<string>('', { nonNullable: true, validators: [Validators.required] });
+  defaultValueControl = new FormControl('', { nonNullable: true });
+  definesProcessControl = new FormControl(false, { nonNullable: true });
+  processTypeControl = new FormControl<string>('', { nonNullable: true });
+  stageNumberControl = new FormControl<string>('', { nonNullable: true });
+
+  // Internal state
+  currentStep = signal(1);
+  definesProcess = signal(false);
+  processType = signal<ProcessType>(null);
+  
+  // Form validity signal (updated via subscriptions)
+  private formValiditySignal = signal(false);
+
+  // Computed using service
+  showStageNumber = computed(() => 
+    this.processConfigService.shouldShowStageNumber(this.processType())
+  );
+
+  enabledProcessTypeOptions = computed(() => 
+    this.processConfigService.getEnabledProcessTypeOptions(this.processTypeOptions())
+  );
+
+  disabledOptionMessage = computed(() =>
+    this.processConfigService.getDisabledOptionMessage(this.enabledProcessTypeOptions())
+  );
+
+  // Form validity as a readonly signal
+  isFormValid = this.formValiditySignal.asReadonly();
+
+  // Can continue to next step or save
+  canContinue = computed(() => {
+    const step = this.currentStep();
+    
+    if (step === 1) {
+      // Step 1: name and type required
+      return this.fieldNameControl.valid && this.dataTypeControl.valid;
+    }
+    
+    if (step === 2) {
+      // Step 2: process type required, stage number if ETAPA
+      const hasProcessType = !!this.processTypeControl.value;
+      if (!hasProcessType) return false;
+      
+      if (this.processType() === Process.ETAPA) {
+        return !!this.stageNumberControl.value;
+      }
+      return true;
+    }
+    
+    return true;
+  });
+
+  // Is last step?
+  isLastStep = computed(() => {
+    // If defines process, step 2 is last
+    // If not defines process, step 1 is last
+    return this.definesProcess() ? this.currentStep() === 2 : this.currentStep() === 1;
+  });
+
+  constructor() {
+    this.setupDefinesProcessSubscription();
+    this.setupProcessTypeSubscription();
+    this.setupFormValiditySubscription();
+    
+    // Reset form when modal closes
+    effect(() => {
+      if (!this.isOpen()) {
+        this.resetForm();
+      }
+    });
+  }
+
+  private setupDefinesProcessSubscription(): void {
+    this.definesProcessControl.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((value) => {
+        this.definesProcess.set(value);
+        
+        if (value) {
+          // Add required validator when process is enabled
+          this.processTypeControl.setValidators([Validators.required]);
+          // Auto-advance to step 2
+          this.currentStep.set(2);
+        } else {
+          // Remove validators and clear controls when disabled
+          this.processTypeControl.clearValidators();
+          this.stageNumberControl.clearValidators();
+          this.processConfigService.clearProcessControls({
+            definesProcessControl: this.definesProcessControl,
+            processTypeControl: this.processTypeControl,
+            stageNumberControl: this.stageNumberControl,
+          });
+          this.processType.set(null);
+          // Stay on step 1
+          this.currentStep.set(1);
+        }
+        
+        this.processTypeControl.updateValueAndValidity();
+        this.stageNumberControl.updateValueAndValidity();
+      });
+  }
+
+  private setupProcessTypeSubscription(): void {
+    this.processTypeControl.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((value) => {
+        const processType = this.processConfigService.stringToProcessType(value);
+        this.processType.set(processType);
+        
+        // Add/remove required validator for stage number based on process type
+        if (processType === Process.ETAPA) {
+          this.stageNumberControl.setValidators([Validators.required]);
+          // Auto-fill with next available stage (must be sequential)
+          this.stageNumberControl.setValue(this.nextAvailableStage().toString());
+        } else {
+          this.stageNumberControl.clearValidators();
+          this.processConfigService.clearStageNumberIfNeeded(processType, this.stageNumberControl);
+        }
+        
+        this.stageNumberControl.updateValueAndValidity();
+      });
+  }
+
+  private setupFormValiditySubscription(): void {
+    // Listen to all controls that affect form validity
+    merge(
+      this.fieldNameControl.valueChanges,
+      this.dataTypeControl.valueChanges,
+      this.definesProcessControl.valueChanges,
+      this.processTypeControl.valueChanges,
+      this.stageNumberControl.valueChanges
+    )
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.updateFormValidity());
+    
+    // Initial check
+    this.updateFormValidity();
+  }
+
+  private updateFormValidity(): void {
+    const hasName = this.fieldNameControl.valid;
+    const hasType = this.dataTypeControl.valid;
+    
+    if (!hasName || !hasType) {
+      this.formValiditySignal.set(false);
+      return;
+    }
+    
+    if (this.definesProcess()) {
+      const hasProcessType = !!this.processTypeControl.value;
+      if (!hasProcessType) {
+        this.formValiditySignal.set(false);
+        return;
+      }
+      
+      if (this.processType() === Process.ETAPA) {
+        this.formValiditySignal.set(!!this.stageNumberControl.value);
+        return;
+      }
+    }
+    
+    this.formValiditySignal.set(true);
+  }
+
+  // Step navigation
+  nextStep(): void {
+    if (this.isLastStep()) {
+      this.onSave();
+    } else {
+      this.currentStep.update(step => step + 1);
+    }
+  }
+
+  previousStep(): void {
+    if (this.currentStep() > 1) {
+      // Disable the switch when going back from step 2
+      this.definesProcessControl.setValue(false);
+    }
+  }
+
+  // Step indicator helpers
+  getStepClasses(stepNumber: number): string {
+    if (stepNumber < this.currentStep()) {
+      return 'bg-emerald-500 text-white'; // Completed
+    }
+    if (stepNumber === this.currentStep()) {
+      return 'bg-primary-500 text-white'; // Active
+    }
+    return 'bg-slate-200 text-slate-500'; // Pending
+  }
+
+  getLabelClasses(stepNumber: number): string {
+    if (stepNumber < this.currentStep()) {
+      return 'text-emerald-600 font-semibold'; // Completed
+    }
+    if (stepNumber === this.currentStep()) {
+      return 'text-primary-600 font-semibold'; // Active
+    }
+    return 'text-slate-400'; // Pending
+  }
+
+  isStepCompleted(stepNumber: number): boolean {
+    return stepNumber < this.currentStep();
+  }
+
+  onClose(): void {
+    this.closed.emit();
+  }
+
+  onSave(): void {
+    // Mark all controls as touched to show validation errors
+    this.fieldNameControl.markAsTouched();
+    this.dataTypeControl.markAsTouched();
+    
+    if (!this.isFormValid()) return;
+
+    const data: AddFieldData = {
+      fieldName: this.fieldNameControl.value,
+      dataType: this.dataTypeControl.value as DataType,
+      defaultValue: this.defaultValueControl.value || null,
+      definesProcess: this.definesProcess(),
+      processType: this.processType(),
+      stageNumber: this.processConfigService.parseStageNumber(this.stageNumberControl.value),
+    };
+
+    this.saved.emit(data);
+  }
+
+  onBackdropClick(event: MouseEvent): void {
+    if ((event.target as HTMLElement).classList.contains('modal-backdrop')) {
+      this.onClose();
+    }
+  }
+
+  private resetForm(): void {
+    this.fieldNameControl.reset('');
+    this.dataTypeControl.reset('');
+    this.defaultValueControl.reset('');
+    this.definesProcessControl.reset(false);
+    this.processTypeControl.reset('');
+    this.stageNumberControl.reset('');
+    this.definesProcess.set(false);
+    this.processType.set(null);
+    this.currentStep.set(1);
+    
+    // Reset touched state
+    this.fieldNameControl.markAsUntouched();
+    this.dataTypeControl.markAsUntouched();
+  }
+}

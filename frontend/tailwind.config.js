@@ -29,6 +29,7 @@ module.exports = {
         'card-in': 'cardIn 0.4s ease-out forwards',
         'slide-up': 'slideUp 0.3s ease-out forwards',
         'scale-in': 'scaleIn 0.2s ease-out forwards',
+        'row-in': 'rowIn 0.25s ease-out forwards',
       },
       keyframes: {
         fadeIn: {
@@ -70,6 +71,10 @@ module.exports = {
         scaleIn: {
           '0%': { opacity: '0', transform: 'scale(0.9)' },
           '100%': { opacity: '1', transform: 'scale(1)' },
+        },
+        rowIn: {
+          '0%': { opacity: '0', transform: 'translateX(-8px)' },
+          '100%': { opacity: '1', transform: 'translateX(0)' },
         },
       },
     },

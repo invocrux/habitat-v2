@@ -1,0 +1,8 @@
+:host {
+  display: contents;
+}
+
+// Custom select arrow styling
+.custom-select {
+  background-image: none; // Remove default arrow, we use ng-icon
+}

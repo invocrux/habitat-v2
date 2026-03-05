@@ -1,16 +1,20 @@
-import { Component, input, signal, computed, OnInit, inject, Output, EventEmitter, DestroyRef, effect } from '@angular/core';
+import { Component, input, signal, computed, OnInit, inject, Output, EventEmitter, DestroyRef, effect, ElementRef, AfterViewInit, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { debounceTime } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideChevronLeft, lucideChevronRight } from '@ng-icons/lucide';
+import { lucideChevronLeft, lucideChevronRight, lucideFlag } from '@ng-icons/lucide';
 import { TableReorderService } from '../../services/table-reorder.service';
 
 export interface TableHeader {
   key: string;
   label: string;
   width?: string; // e.g., '200px', '150px', '100px'
+  // Process info for visual indicators
+  definesProcess?: boolean;
+  processType?: 'INICIO' | 'ETAPA' | 'FIN' | null;
+  stageNumber?: number | null;
 }
 
 export interface TableRow {
@@ -20,14 +24,15 @@ export interface TableRow {
 @Component({
   selector: 'app-table',
   imports: [CommonModule, ReactiveFormsModule, NgIcon],
-  viewProviders: [provideIcons({ lucideChevronLeft, lucideChevronRight })],
+  viewProviders: [provideIcons({ lucideChevronLeft, lucideChevronRight, lucideFlag })],
   templateUrl: './table.component.html',
   styleUrl: './table.component.scss'
 })
-export class TableComponent implements OnInit {
+export class TableComponent implements OnInit, AfterViewInit {
   private readonly reorderService = inject(TableReorderService);
   private readonly fb = inject(FormBuilder);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly elementRef = inject(ElementRef);
 
   headers = input.required<TableHeader[]>();
   rows = input.required<TableRow[]>();
@@ -40,6 +45,18 @@ export class TableComponent implements OnInit {
   enableSorting = input<boolean>(true);
   enableColumnReorder = input<boolean>(true);
   emptyMessage = input<string>('No hay datos disponibles');
+  
+  /** Calcula automáticamente cuántas filas caben en el viewport disponible */
+  autoFitRows = input<boolean>(false);
+  
+  /** Altura de cada fila en px (default: 49px = py-3 + contenido) */
+  rowHeight = input<number>(49);
+  
+  /** Altura del header en px (default: 41px) */
+  headerHeight = input<number>(41);
+  
+  /** Altura del footer en px (default: 65px) */
+  footerHeight = input<number>(65);
 
   @Output() dataAutoSaved = new EventEmitter<TableRow[]>();
   @Output() dataSaveRequested = new EventEmitter<TableRow[]>();
@@ -56,26 +73,34 @@ export class TableComponent implements OnInit {
 
   // Animación de actualización
   isUpdating = signal(false);
+  
+  // Items por página calculados (cuando autoFitRows está activo)
+  calculatedItemsPerPage = signal<number>(10);
 
   formGroup: FormGroup | null = null;
 
   displayHeaders = computed(() => this.reorderService.headers());
   displayRows = computed(() => this.reorderService.rows());
 
+  /** Items por página efectivos (calculados o del input) */
+  effectiveItemsPerPage = computed(() => {
+    return this.autoFitRows() ? this.calculatedItemsPerPage() : this.itemsPerPage();
+  });
+
   totalPages = computed(() => {
-    return Math.ceil(this.displayRows().length / this.itemsPerPage());
+    return Math.ceil(this.displayRows().length / this.effectiveItemsPerPage());
   });
 
   paginatedRows = computed(() => {
-    const start = (this.currentPage() - 1) * this.itemsPerPage();
-    const end = start + this.itemsPerPage();
+    const start = (this.currentPage() - 1) * this.effectiveItemsPerPage();
+    const end = start + this.effectiveItemsPerPage();
     return this.displayRows().slice(start, end);
   });
 
   totalItems = computed(() => this.displayRows().length);
   displayedItems = computed(() => {
-    const start = (this.currentPage() - 1) * this.itemsPerPage() + 1;
-    const end = Math.min(start + this.itemsPerPage() - 1, this.totalItems());
+    const start = (this.currentPage() - 1) * this.effectiveItemsPerPage() + 1;
+    const end = Math.min(start + this.effectiveItemsPerPage() - 1, this.totalItems());
     return { start, end };
   });
 
@@ -87,6 +112,11 @@ export class TableComponent implements OnInit {
       setTimeout(() => this.isUpdating.set(false), 300);
       this.reorderService.initialize(headers, rows);
       this.currentPage.set(1);
+      
+      // Recalcular filas cuando cambian los datos
+      if (this.autoFitRows()) {
+        setTimeout(() => this.calculateFitRows(), 0);
+      }
     });
   }
 
@@ -95,6 +125,44 @@ export class TableComponent implements OnInit {
     if (this.editable()) {
       this.setupAutoSave();
     }
+  }
+  
+  ngAfterViewInit(): void {
+    if (this.autoFitRows()) {
+      // Pequeño delay para asegurar que el DOM esté listo
+      setTimeout(() => this.calculateFitRows(), 0);
+    }
+  }
+  
+  @HostListener('window:resize')
+  onWindowResize(): void {
+    if (this.autoFitRows()) {
+      this.calculateFitRows();
+    }
+  }
+  
+  /**
+   * Calcula cuántas filas caben en el espacio disponible del viewport.
+   * Considera: altura del viewport - posición del elemento - header - footer
+   */
+  private calculateFitRows(): void {
+    const element = this.elementRef.nativeElement as HTMLElement;
+    const rect = element.getBoundingClientRect();
+    
+    // Espacio disponible desde el top del componente hasta el bottom del viewport
+    const viewportHeight = window.innerHeight;
+    const availableHeight = viewportHeight - rect.top;
+    
+    // Restar header, footer y un pequeño margen de seguridad
+    const tableContentHeight = availableHeight - this.headerHeight() - this.footerHeight() - 16;
+    
+    // Calcular cuántas filas caben
+    const fittingRows = Math.floor(tableContentHeight / this.rowHeight());
+    
+    // Mínimo 1 fila, máximo el total de rows
+    const finalRows = Math.max(1, Math.min(fittingRows, this.displayRows().length || 1));
+    
+    this.calculatedItemsPerPage.set(finalRows);
   }
 
   private initializeFormGroup(): void {

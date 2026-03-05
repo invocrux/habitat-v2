@@ -2,7 +2,7 @@
   <!-- Page Title -->
   <app-page-title
     [breadcrumbs]="breadcrumbs()"
-    [title]="faseConfig().title"
+    [title]="nombreProyecto() || 'Sin proyecto'"
     [subtitle]="faseConfig().subtitle"
   />
 
@@ -37,6 +37,8 @@
         (filteredData)="onFilteredData($event)"
         (exportRequested)="onExport($event)"
         (importRequested)="onImport()"
+        (addFieldRequested)="onAddField()"
+        (bulkEditRequested)="onBulkEdit()"
       />
     </div>
 
@@ -56,7 +58,7 @@
         <app-table
           [headers]="headers()"
           [rows]="filteredRows()"
-          [itemsPerPage]="limit()"
+          [autoFitRows]="true"
           [showFooter]="true"
           [showPagination]="true"
           [enableSorting]="true"
@@ -79,3 +81,20 @@
     (imported)="onImportCompleted()"
   />
 }
+
+<!-- Modal de agregar campo -->
+<app-add-field-modal
+  [isOpen]="showAddFieldModal()"
+  [processTypeOptions]="processTypeOptions()"
+  [nextAvailableStage]="nextAvailableStage()"
+  (closed)="onAddFieldModalClosed()"
+  (saved)="onFieldAdded($event)"
+/>
+
+<!-- Modal de editar en pila -->
+<app-editar-pila
+  [isOpen]="showEditarPilaModal()"
+  [columnOptions]="columnOptions()"
+  (closed)="onEditarPilaModalClosed()"
+  (saved)="onBulkEditCompleted($event)"
+/>

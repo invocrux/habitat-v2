@@ -39,6 +39,9 @@ export class ObtenerBeneficiariosUseCase {
       dataType: campo.tipoDato,
       esBasico: campo.esBasico,
       orden: campo.orden,
+      definesProcess: campo.defineProceso,
+      processType: campo.tipoProceso,
+      stageNumber: campo.numeroEtapa,
     }));
 
     // 3. Construir mapa de fieldName -> campoId para los filtros

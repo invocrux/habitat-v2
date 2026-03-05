@@ -1,0 +1,166 @@
+@if (isOpen()) {
+  <!-- Backdrop -->
+  <div
+    class="modal-backdrop fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-fade-in"
+    (click)="onBackdropClick($event)"
+  >
+    <!-- Modal -->
+    <div
+      class="bg-white w-full max-w-[520px] rounded-xl shadow-2xl overflow-hidden flex flex-col animate-fade-in-scale"
+      (click)="$event.stopPropagation()"
+    >
+      <!-- Header -->
+      <app-modal-header title="Agregar campo" (close)="onClose()" />
+
+      <!-- Step Indicator (only show if defines process is enabled) -->
+      @if (definesProcess()) {
+        <div class="px-6 pt-5 pb-2">
+          <div class="relative flex items-center justify-between max-w-[200px] mx-auto">
+            <!-- Progress Line Background -->
+            <div class="absolute top-4 left-0 w-full h-0.5 bg-slate-200 -translate-y-1/2 z-0"></div>
+
+            <!-- Progress Line Active -->
+            <div
+              class="absolute top-4 left-0 h-0.5 bg-primary-500 -translate-y-1/2 z-0 transition-all duration-300"
+              [style.width]="currentStep() === 2 ? '100%' : '0%'"
+            ></div>
+
+            @for (step of steps; track step.number) {
+              <div class="relative z-10 flex flex-col items-center">
+                <div
+                  class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ring-4 ring-white transition-all duration-300"
+                  [class]="getStepClasses(step.number)"
+                >
+                  @if (isStepCompleted(step.number)) {
+                    <ng-icon name="lucideCheck" size="16" />
+                  } @else {
+                    {{ step.number }}
+                  }
+                </div>
+                <span
+                  class="absolute -bottom-5 whitespace-nowrap text-[10px] uppercase tracking-wider transition-colors"
+                  [class]="getLabelClasses(step.number)"
+                >
+                  {{ step.label }}
+                </span>
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- Body -->
+      <div class="p-6 space-y-5 min-h-[340px]">
+        @switch (currentStep()) {
+          <!-- ==================== STEP 1: Field Info ==================== -->
+          @case (1) {
+            <div class="space-y-5 animate-fade-in">
+              <!-- Field Name -->
+              <app-form-field
+                [control]="fieldNameControl"
+                label="Nombre del campo"
+                placeholder="Ej. Fecha de entrega"
+                [errors]="{ required: 'El nombre del campo es obligatorio' }"
+              />
+
+              <!-- Data Type -->
+              <app-form-select
+                [control]="dataTypeControl"
+                [options]="dataTypes"
+                label="Tipo del campo"
+                placeholder="Seleccionar tipo"
+                [errors]="{ required: 'Selecciona un tipo de campo' }"
+              />
+
+              <!-- Default Value -->
+               <div class="mt-5"></div>
+              <app-form-field
+                [control]="defaultValueControl"
+                label="Valor por defecto (opcional)"
+                placeholder="Ingrese un valor"
+              />
+
+              <!-- Defines Process Card -->
+              <div class="p-4 rounded-xl border border-primary-500/20 bg-primary-50/50">
+                <div class="flex items-start justify-between gap-4">
+                  <div class="flex flex-col gap-1">
+                    <p class="text-slate-900 text-sm font-bold leading-tight">¿Este campo define proceso?</p>
+                    <p class="text-slate-500 text-xs font-normal leading-normal">
+                      Marca esta opción si este campo representa una etapa del proceso de seguimiento
+                    </p>
+                  </div>
+
+                  <!-- iOS-style Toggle Switch -->
+                  <label class="relative inline-flex items-center cursor-pointer flex-shrink-0">
+                    <input
+                      type="checkbox"
+                      [formControl]="definesProcessControl"
+                      class="sr-only peer"
+                    />
+                    <div
+                      class="w-11 h-6 bg-slate-200 rounded-full peer transition-colors duration-200
+                             peer-checked:bg-primary-500
+                             after:content-[''] after:absolute after:top-[2px] after:left-[2px]
+                             after:bg-white after:rounded-full after:h-5 after:w-5 after:shadow-sm
+                             after:transition-transform after:duration-200
+                             peer-checked:after:translate-x-5"
+                    ></div>
+                  </label>
+                </div>
+              </div>
+            </div>
+          }
+
+          <!-- ==================== STEP 2: Process Config ==================== -->
+          @case (2) {
+            <div class="space-y-5 animate-fade-in">
+              <!-- Process Type -->
+              <app-form-select
+                [control]="processTypeControl"
+                [options]="enabledProcessTypeOptions()"
+                label="Tipo de proceso"
+                placeholder="Seleccionar..."
+                [errors]="{ required: 'Selecciona un tipo de proceso' }"
+              />
+
+              <!-- Helper text for disabled options -->
+              @if (disabledOptionMessage(); as message) {
+                <p class="text-[10px] text-slate-400 -mt-3 flex items-center gap-1">
+                  <ng-icon name="lucideInfo" size="12" />
+                  <span>{{ message }}</span>
+                </p>
+              }
+
+              <!-- Stage Number (shown when ETAPA selected) -->
+              @if (showStageNumber()) {
+                <div class="animate-fade-in space-y-2">
+                  <label class="block text-sm font-medium text-slate-700">
+                    Número de etapa
+                  </label>
+                  <div class="flex items-center gap-3">
+                    <div class="w-16 px-4 py-3 bg-slate-100 border border-slate-200 rounded-lg text-center font-bold text-slate-700">
+                      {{ nextAvailableStage() }}
+                    </div>
+                    <p class="text-xs text-slate-500">
+                      Las etapas deben ser secuenciales. Esta será la etapa {{ nextAvailableStage() }}.
+                    </p>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        }
+      </div>
+
+      <!-- Footer -->
+      <app-modal-footer
+        [currentStep]="currentStep()"
+        [isLastStep]="isLastStep()"
+        [canContinue]="canContinue()"
+        (cancel)="onClose()"
+        (back)="previousStep()"
+        (next)="nextStep()"
+      />
+    </div>
+  </div>
+}

@@ -59,6 +59,11 @@ import {
   lucideHistory,
   lucideTrash2,
   lucideKey,
+  lucideLayers,
+  lucideArrowRight,
+  lucideCornerDownLeft,
+  lucideExternalLink,
+  lucideSave,
 } from '@ng-icons/lucide';
 
 import { routes } from './app.routes';
@@ -123,6 +128,11 @@ export const appConfig: ApplicationConfig = {
       lucideHistory,
       lucideTrash2,
       lucideKey,
+      lucideLayers,
+      lucideArrowRight,
+      lucideCornerDownLeft,
+      lucideExternalLink,
+      lucideSave,
     }),
     provideLottieOptions({
       player: () => import('lottie-web'),

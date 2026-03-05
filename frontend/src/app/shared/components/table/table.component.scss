@@ -8,6 +8,12 @@ th {
   }
 }
 
+// Row animation - starts invisible, animates in
+tbody tr {
+  opacity: 0;
+  animation-fill-mode: forwards;
+}
+
 td {
   &.editing-cell {
     background-color: rgba($primary-500, 0.05);

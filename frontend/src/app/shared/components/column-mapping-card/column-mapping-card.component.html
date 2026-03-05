@@ -141,14 +141,10 @@
         />
 
         <!-- Helper text for disabled options -->
-        @if (enabledProcessTypeOptions().length < 3) {
+        @if (disabledOptionMessage(); as message) {
           <p class="text-[10px] text-gray-400 mt-1.5 flex items-center gap-1">
             <ng-icon name="lucideInfo" size="12" />
-            @if (!hasInicioOption()) {
-              <span>Ya existe un inicio definido</span>
-            } @else if (!hasFinOption()) {
-              <span>Ya existe un fin definido</span>
-            }
+            <span>{{ message }}</span>
           </p>
         }
       </div>

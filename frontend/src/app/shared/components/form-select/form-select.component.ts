@@ -11,7 +11,6 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { NgIcon } from '@ng-icons/core';
-import { PopoverErrorComponent } from '../popover-error/popover-error.component';
 
 export interface SelectOption {
   value: string;
@@ -20,11 +19,10 @@ export interface SelectOption {
 
 @Component({
   selector: 'app-form-select',
-  imports: [ReactiveFormsModule, PopoverErrorComponent, NgIcon],
+  imports: [ReactiveFormsModule, NgIcon],
   templateUrl: './form-select.component.html',
   styleUrl: './form-select.component.scss',
   host: {
-    '[class.z-50]': 'isOpen()',
     '[class.relative]': 'true',
   },
 })

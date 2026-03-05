@@ -192,6 +192,7 @@ When you need a new icon, add it to `app.config.ts`:
 - `lucideCircleAlert`, `lucideClock` (for alerts)
 - `lucideChevronLeft`, `lucideChevronRight` (for pagination)
 - `lucideListFilter`, `lucideLayoutGrid` (for toolbars)
+- `lucideLayers`, `lucideArrowRight`, `lucideCornerDownLeft`, `lucideExternalLink` (for modals/wizards)
 
 ## Lottie Animations
 
@@ -248,6 +249,10 @@ Store Lottie JSON files in `src/assets/animations/`:
 - **PageHeaderComponent** - Toolbar container with `justify-between` for left/right content projection
 - **IconButtonComponent** - Square icon button (36x36) for toolbar actions
 - **PrimaryButtonComponent** - Primary action button (orange) with icon + label
+- **ModalHeaderComponent** - Reusable modal header with title and close button
+- **ModalFooterComponent** - Reusable modal footer with Cancelar/Atrás and Siguiente/Guardar buttons
+- **EditarPilaComponent** - 3-step wizard modal for bulk editing beneficiaries
+- **AddFieldModalComponent** - Modal for adding new custom fields to a phase
 
 ### Feature-specific (`features/home/components/`)
 - **AlertsCard** - Alerts and pending items with severity colors
@@ -605,12 +610,13 @@ Custom animations defined in `tailwind.config.js`:
 
 ### Barrel Exports
 - `core/directives/index.ts`
-- `shared/components/index.ts`
+- `shared/components/index.ts` - Includes ModalHeaderComponent, ModalFooterComponent, EditarPilaComponent, AddFieldModalComponent
 - `shared/services/index.ts`
 - `features/home/components/index.ts`
 - `features/login/components/index.ts`
 - `features/proyectos/components/index.ts`
 - `features/proyectos/utils/index.ts`
+- `features/fases/components/index.ts`
 
 ### Path Aliases (tsconfig.json)
 ```typescript
@@ -859,6 +865,117 @@ Reusable tooltip directive with slide-in animation and arrow indicator. Same vis
 `IconButtonComponent` has built-in tooltip support via `tooltip` and `tooltipPosition` inputs:
 ```html
 <app-icon-button icon="lucideFilter" tooltip="Filtrar proyectos" />
+```
+
+---
+
+## Modal Microcomponents
+
+### ModalHeaderComponent (`shared/components/modal-header/`)
+Reusable header for all modal dialogs. Simple design with title and close button.
+
+```html
+<app-modal-header title="Editar en Pila" (closeClicked)="onClose()" />
+```
+
+**Inputs:**
+- `title` (required) - Modal title text
+
+**Outputs:**
+- `closeClicked` - Emits when X button is clicked
+
+### ModalFooterComponent (`shared/components/modal-footer/`)
+Reusable footer for modal dialogs. Context-aware buttons that change based on step.
+
+```html
+<!-- Single step modal -->
+<app-modal-footer
+  [currentStep]="1"
+  [totalSteps]="1"
+  (cancelClicked)="onClose()"
+  (nextClicked)="onSave()"
+/>
+
+<!-- Multi-step wizard -->
+<app-modal-footer
+  [currentStep]="currentStep()"
+  [totalSteps]="3"
+  (cancelClicked)="onCancelOrBack()"
+  (nextClicked)="onNextOrSave()"
+/>
+```
+
+**Inputs:**
+- `currentStep` - Current step number (1-indexed)
+- `totalSteps` - Total number of steps
+- `cancelLabel` - Custom label for cancel button (default: context-aware)
+- `nextLabel` - Custom label for next button (default: context-aware)
+
+**Outputs:**
+- `cancelClicked` - Emits when Cancelar/Atrás is clicked
+- `nextClicked` - Emits when Siguiente/Guardar is clicked
+
+**Button Behavior:**
+| Step | Cancel Button | Next Button |
+|------|---------------|-------------|
+| First | "Cancelar" | "Siguiente" |
+| Middle | "Atrás" | "Siguiente" |
+| Last | "Atrás" | "Guardar" |
+| Single (1/1) | "Cancelar" | "Guardar" |
+
+---
+
+## EditarPilaComponent (`shared/components/editar-pila/`)
+
+3-step wizard modal for bulk editing beneficiaries. Triggered from table toolbar "Editar en pila" menu.
+
+### Steps
+1. **Cédulas** - Enter beneficiary IDs (one per line) in textarea
+2. **Columna** - Select which column/field to modify
+3. **Valor** - Enter the new value + see summary
+
+### Usage
+```html
+@if (showEditarPilaModal()) {
+  <app-editar-pila
+    [columnOptions]="columnOptions()"
+    (closed)="showEditarPilaModal.set(false)"
+    (saved)="onBulkEditSave($event)"
+  />
+}
+```
+
+### Integration with FaseLayout
+The `fase-layout` component connects the table toolbar's `bulkEditRequested` event to show this modal:
+
+```typescript
+// fase-layout.component.ts
+showEditarPilaModal = signal(false);
+
+columnOptions = computed(() => {
+  const headers = this.rawHeaders();
+  return headers.map((h) => ({
+    value: h.fieldName,
+    label: h.fieldName,
+  }));
+});
+
+onBulkEdit(): void {
+  this.showEditarPilaModal.set(true);
+}
+```
+
+```html
+<!-- fase-layout.component.html -->
+<app-table-toolbar (bulkEditRequested)="onBulkEdit()" ... />
+
+@if (showEditarPilaModal()) {
+  <app-editar-pila
+    [columnOptions]="columnOptions()"
+    (closed)="showEditarPilaModal.set(false)"
+    (saved)="onBulkEditSave($event)"
+  />
+}
 ```
 
 ---

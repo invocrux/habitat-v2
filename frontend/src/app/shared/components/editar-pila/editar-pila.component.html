@@ -1,0 +1,182 @@
+@if (isOpen()) {
+  <!-- Backdrop -->
+  <div
+    class="modal-backdrop fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-fade-in"
+    (click)="onBackdropClick($event)"
+  >
+    <!-- Modal -->
+    <div
+      class="bg-white w-full max-w-2xl rounded-xl shadow-2xl flex flex-col animate-fade-in-scale"
+      (click)="$event.stopPropagation()"
+    >
+      <!-- Header -->
+      <app-modal-header title="Editar en Pila" (close)="onClose()" />
+
+      <!-- Steppers -->
+      <div class="px-8 pt-8 pb-4">
+        <nav class="flex items-start justify-between relative max-w-md mx-auto">
+          <!-- Connector Line Background -->
+          <div class="absolute top-4 left-0 w-full h-0.5 bg-slate-100 -translate-y-1/2 z-0"></div>
+          
+          <!-- Progress Line Active -->
+          <div
+            class="absolute top-4 left-0 h-0.5 bg-primary-500 -translate-y-1/2 z-0 transition-all duration-300"
+            [style.width]="getProgressWidth()"
+          ></div>
+
+          @for (step of steps; track step.number) {
+            <div class="relative z-10 flex flex-col items-center gap-2 bg-white px-4">
+              <div
+                class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs transition-all duration-300"
+                [class]="getStepClasses(step.number)"
+              >
+                @if (isStepCompleted(step.number)) {
+                  <ng-icon name="lucideCheck" size="16" />
+                } @else {
+                  {{ step.number }}
+                }
+              </div>
+              <span
+                class="text-[11px] uppercase tracking-wider transition-colors"
+                [class]="getLabelClasses(step.number)"
+              >
+                {{ step.label }}
+              </span>
+            </div>
+          }
+        </nav>
+      </div>
+
+      <!-- Content Area -->
+      <main class="flex-1 px-8 py-4 space-y-6 min-h-[340px] overflow-visible relative z-10">
+        @switch (currentStep()) {
+          <!-- ==================== STEP 1: Cédulas ==================== -->
+          @case (1) {
+            <div class="space-y-6 animate-fade-in">
+              <!-- Help Info Box -->
+              <div class="bg-orange-50 border border-primary-500/10 rounded-lg p-4 flex gap-4">
+                <div class="text-primary-500 pt-0.5">
+                  <ng-icon name="lucideInfo" size="20" />
+                </div>
+                <p class="text-slate-700 text-sm leading-relaxed">
+                  Esta herramienta permite editar el mismo campo para múltiples beneficiarios a la vez. 
+                  Ingrese las cédulas separadas por comas, espacios o saltos de línea.
+                </p>
+              </div>
+
+              <!-- Textarea Group -->
+              <div class="space-y-2">
+                <label class="block text-slate-900 text-sm font-semibold" for="cedulas">
+                  Cédulas de beneficiarios
+                </label>
+                <div class="relative group">
+                  <textarea
+                    id="cedulas"
+                    [formControl]="cedulasControl"
+                    class="w-full rounded-lg border-slate-200 bg-slate-50/50 p-4 text-slate-900 placeholder:text-slate-400 
+                           focus:border-primary-500 focus:ring-4 focus:ring-primary-500/5 transition-all outline-none 
+                           resize-none text-base leading-relaxed"
+                    placeholder="Ejemplo: 123456, 789012, 345678 O una por línea..."
+                    rows="6"
+                  ></textarea>
+                </div>
+                <div class="flex items-center gap-2 text-slate-500">
+                  <ng-icon name="lucideCornerDownLeft" size="16" />
+                  <p class="text-xs">Separa las cédulas con comas, espacios o saltos de línea</p>
+                </div>
+              </div>
+
+              <!-- Tutorial Link -->
+              <div class="flex justify-start">
+                <button class="flex items-center gap-2 text-primary-500 hover:text-primary-600 text-sm font-bold transition-colors">
+                  Ver tutorial de edición masiva
+                  <ng-icon name="lucideExternalLink" size="18" />
+                </button>
+              </div>
+            </div>
+          }
+
+          <!-- ==================== STEP 2: Columna ==================== -->
+          @case (2) {
+            <div class="space-y-6 animate-fade-in">
+              <!-- Help Info Box -->
+              <div class="bg-orange-50 border border-primary-500/10 rounded-lg p-4 flex gap-4">
+                <div class="text-primary-500 pt-0.5">
+                  <ng-icon name="lucideInfo" size="20" />
+                </div>
+                <p class="text-slate-700 text-sm leading-relaxed">
+                  Seleccione la columna que desea modificar para todos los beneficiarios ingresados anteriormente.
+                </p>
+              </div>
+
+              <!-- Column Select -->
+              <div class="space-y-2">
+                <app-form-select
+                  [control]="columnaControl"
+                  [options]="columnOptions()"
+                  label="Campo a editar"
+                  placeholder="Seleccione una opción..."
+                  [errors]="{ required: 'Seleccione una columna' }"
+                />
+                <p class="text-xs text-slate-500">Solo se muestran los campos editables del proyecto actual.</p>
+              </div>
+            </div>
+          }
+
+          <!-- ==================== STEP 3: Valor ==================== -->
+          @case (3) {
+            <div class="space-y-6 animate-fade-in">
+              <!-- Help Info Box -->
+              <div class="bg-orange-50 border border-primary-500/20 rounded-lg p-4 flex gap-4">
+                <div class="text-primary-500 pt-0.5">
+                  <ng-icon name="lucideInfo" size="22" />
+                </div>
+                <p class="text-slate-700 text-sm leading-relaxed">
+                  Ingrese el nuevo valor que se asignará al campo seleccionado para todos los beneficiarios.
+                </p>
+              </div>
+
+              <!-- Value Input -->
+              <div class="space-y-2">
+                <label class="block text-slate-700 text-sm font-semibold" for="valor">
+                  Valor a asignar
+                </label>
+                <input
+                  id="valor"
+                  type="text"
+                  [formControl]="valorControl"
+                  class="w-full rounded-lg border border-primary-500/20 bg-white px-4 py-3.5 text-slate-900 placeholder:text-slate-400 
+                         focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition-all outline-none text-base"
+                  placeholder="Ej: Nuevo Departamento, 1500, etc."
+                />
+                <p class="text-[13px] text-slate-500 flex items-center gap-1.5 px-1">
+                  <ng-icon name="lucideInfo" size="16" />
+                  Este valor reemplazará el contenido actual de la columna seleccionada.
+                </p>
+              </div>
+
+              <!-- Summary Box -->
+              <div class="bg-slate-50 rounded-lg p-4 border border-slate-100">
+                <div class="flex justify-between items-center text-xs text-slate-500">
+                  <span>Beneficiarios afectados:</span>
+                  <span class="font-bold text-slate-700">{{ parsedCedulas().length }} registros</span>
+                </div>
+              </div>
+            </div>
+          }
+        }
+      </main>
+
+      <!-- Footer -->
+      <app-modal-footer
+        [currentStep]="currentStep()"
+        [isLastStep]="isLastStep()"
+        [canContinue]="canContinue()"
+        saveLabel="Guardar cambios"
+        (cancel)="onClose()"
+        (back)="previousStep()"
+        (next)="nextStep()"
+      />
+    </div>
+  </div>
+}

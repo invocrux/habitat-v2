@@ -14,6 +14,7 @@ import { NgIcon } from '@ng-icons/core';
 import { FormFieldComponent } from '../form-field/form-field.component';
 import { FormSelectComponent, SelectOption } from '../form-select/form-select.component';
 import { ColumnConfig, DataType, Process, ProcessType, ProcessTypeOption } from '../../../features/proyectos/utils/proyecto.interface';
+import { ProcessConfigService } from '../../services/process-config.service';
 
 export interface ColumnMappingChange {
   excelColumn: string;
@@ -28,6 +29,7 @@ export interface ColumnMappingChange {
 })
 export class ColumnMappingCardComponent {
   private readonly destroyRef = inject(DestroyRef);
+  private readonly processConfigService = inject(ProcessConfigService);
 
   // Inputs
   excelColumn = input.required<string>();
@@ -65,35 +67,37 @@ export class ColumnMappingCardComponent {
   processTypeControl = signal(new FormControl<string>('', { nonNullable: true }));
   stageNumberControl = signal(new FormControl<string>('', { nonNullable: true }));
 
-  // Computed: show process type select when definesProcess is true
-  showProcessType = computed(() => this.definesProcess());
+  // Computed using service
+  showProcessType = computed(() => 
+    this.processConfigService.shouldShowProcessType(this.definesProcess())
+  );
 
-  // Computed: show stage number input when processType is ETAPA
-  showStageNumber = computed(() => this.processType() === Process.ETAPA);
+  showStageNumber = computed(() => 
+    this.processConfigService.shouldShowStageNumber(this.processType())
+  );
 
-  // Computed: filter enabled process type options for the select
-  enabledProcessTypeOptions = computed((): SelectOption[] => {
-    return this.processTypeOptions()
-      .filter((opt) => !opt.disabled)
-      .map((opt) => ({ value: opt.value, label: opt.label }));
-  });
+  enabledProcessTypeOptions = computed(() => 
+    this.processConfigService.getEnabledProcessTypeOptions(this.processTypeOptions())
+  );
 
-  // Computed: stage number options for select
-  stageNumberOptions = computed((): SelectOption[] => {
+  stageNumberOptions = computed(() => {
+    // Keep the "Etapa X" label format for this component
     return this.availableStageNumbers().map((n) => ({
       value: n.toString(),
       label: `Etapa ${n}`,
     }));
   });
 
-  // Computed: check if INICIO option is available
-  hasInicioOption = computed(() =>
-    this.enabledProcessTypeOptions().some((o) => o.value === Process.INICIO)
+  hasInicioOption = computed(() => 
+    this.processConfigService.hasInicioOption(this.enabledProcessTypeOptions())
   );
 
-  // Computed: check if FIN option is available
-  hasFinOption = computed(() =>
-    this.enabledProcessTypeOptions().some((o) => o.value === Process.FIN)
+  hasFinOption = computed(() => 
+    this.processConfigService.hasFinOption(this.enabledProcessTypeOptions())
+  );
+
+  disabledOptionMessage = computed(() =>
+    this.processConfigService.getDisabledOptionMessage(this.enabledProcessTypeOptions())
   );
 
   constructor() {
@@ -185,14 +189,14 @@ export class ColumnMappingCardComponent {
       const value = this.processType();
       const isEnabled = this.enabled();
 
-      ctrl.setValue(value ?? '', { emitEvent: false });
+      ctrl.setValue(this.processConfigService.processTypeToString(value), { emitEvent: false });
       isEnabled ? ctrl.enable({ emitEvent: false }) : ctrl.disable({ emitEvent: false });
     });
 
     this.processTypeControl()
       .valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((value) => {
-        const processType = (value || null) as ProcessType;
+        const processType = this.processConfigService.stringToProcessType(value);
         // When changing away from ETAPA, clear stageNumber
         if (processType !== Process.ETAPA) {
           this.emitChange({ processType, stageNumber: null });
@@ -216,8 +220,7 @@ export class ColumnMappingCardComponent {
     this.stageNumberControl()
       .valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((value) => {
-        // Convert string back to number
-        const num = value ? parseInt(value, 10) : null;
+        const num = this.processConfigService.parseStageNumber(value);
         this.emitChange({ stageNumber: num });
       });
   }
