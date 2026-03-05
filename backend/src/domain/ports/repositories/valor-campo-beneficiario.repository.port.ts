@@ -9,6 +9,24 @@ export interface IValorCampoBeneficiarioRepository {
    * Útil para validar duplicados usando el campo identificador.
    */
   obtenerValoresPorCampo(campoId: string): Promise<string[]>;
+  /**
+   * Obtiene beneficiarioIds por valores de un campo (para bulk edit).
+   * Retorna mapa de valor -> beneficiarioId
+   */
+  obtenerBeneficiarioIdsPorValoresCampo(
+    campoId: string,
+    valores: string[],
+  ): Promise<Map<string, string>>;
+  /**
+   * Actualiza o crea valores en masa para un campo específico.
+   * Si el valor ya existe, lo actualiza. Si no existe, lo crea.
+   */
+  upsertValoresPorCampoYBeneficiarios(
+    campoId: string,
+    beneficiarioIds: string[],
+    nuevoValor: string,
+    modificadoBy: string,
+  ): Promise<number>;
   actualizarValor(id: string, valor: string): Promise<ValorCampoBeneficiario>;
   eliminarValor(id: string): Promise<void>;
   eliminarValoresPorBeneficiario(beneficiarioId: string): Promise<void>;

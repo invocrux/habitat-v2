@@ -11,4 +11,16 @@ export interface ICampoPersonalizadoRepository {
     proyectoId: string,
     fase: FaseBeneficiario,
   ): Promise<CampoPersonalizado[]>;
+  /**
+   * Obtiene el campo identificador de un proyecto (es_identificador = true).
+   */
+  obtenerCampoIdentificador(proyectoId: string): Promise<CampoPersonalizado | null>;
+  /**
+   * Obtiene un campo por nombre dentro de un proyecto.
+   */
+  obtenerCampoPorNombre(proyectoId: string, nombre: string): Promise<CampoPersonalizado | null>;
+  /**
+   * Obtiene el máximo orden de los campos de un proyecto.
+   */
+  obtenerMaxOrden(proyectoId: string): Promise<number>;
 }

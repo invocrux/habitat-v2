@@ -252,7 +252,7 @@ Store Lottie JSON files in `src/assets/animations/`:
 - **ModalHeaderComponent** - Reusable modal header with title and close button
 - **ModalFooterComponent** - Reusable modal footer with Cancelar/Atrás and Siguiente/Guardar buttons
 - **EditarPilaComponent** - 3-step wizard modal for bulk editing beneficiaries
-- **AddFieldModalComponent** - Modal for adding new custom fields to a phase
+- **AddFieldModalComponent** - Modal for adding new custom fields to a phase (with saving state)
 
 ### Feature-specific (`features/home/components/`)
 - **AlertsCard** - Alerts and pending items with severity colors
@@ -673,6 +673,115 @@ Floating error popover that appears below form fields. Supports simple messages 
 
 ---
 
+## Signals + Reactive Forms Pattern
+
+### The Problem
+Angular's `FormControl.valid` is NOT a signal - it's a regular property. Using it inside a `computed()` will NOT trigger reactivity:
+
+```typescript
+// ❌ WRONG - computed never re-evaluates
+canSave = computed(() => this.myControl.valid && this.otherControl.valid);
+```
+
+### The Solution: Mirror Signals
+Create signals that mirror the FormControl validity state, updated via `valueChanges`:
+
+```typescript
+// ✅ CORRECT - mirror signals pattern
+private fieldNameValid = signal(false);
+private dataTypeValid = signal(false);
+
+canSave = computed(() => this.fieldNameValid() && this.dataTypeValid());
+
+constructor() {
+  // Update mirror signals on value changes
+  this.fieldNameControl.valueChanges
+    .pipe(takeUntilDestroyed())
+    .subscribe(() => this.fieldNameValid.set(this.fieldNameControl.valid));
+
+  this.dataTypeControl.valueChanges
+    .pipe(takeUntilDestroyed())
+    .subscribe(() => this.dataTypeValid.set(this.dataTypeControl.valid));
+}
+```
+
+### When to Use
+- Modal forms with conditional validation (checkbox enables/disables fields)
+- Any `computed()` that depends on FormControl state
+- Save button enablement based on form validity
+
+### Alternative for Simple Cases
+For simple forms without conditional logic, consider template-driven forms with `[(ngModel)]` + signals directly.
+
+---
+
+## Modal Saving State Pattern
+
+### Overview
+Modals that perform async operations (save to backend) should show a saving state with spinner and disabled buttons.
+
+### Components Involved
+1. **ModalFooterComponent** - Has `isSaving` input and shows spinner
+2. **Modal Component** (e.g., AddFieldModalComponent) - Has `isSaving` signal and `finishSaving()` method
+3. **Parent Component** (e.g., FaseLayoutComponent) - Calls `finishSaving()` on success/error
+
+### Implementation Pattern
+
+**Modal Component:**
+```typescript
+export class AddFieldModalComponent {
+  isSaving = signal(false);
+
+  finishSaving(): void {
+    this.isSaving.set(false);
+  }
+
+  onSave(): void {
+    this.isSaving.set(true);
+    this.saved.emit(this.formData);
+    // Parent will call finishSaving() after API response
+  }
+}
+```
+
+**Parent Component:**
+```typescript
+export class FaseLayoutComponent {
+  addFieldModal = viewChild<AddFieldModalComponent>('addFieldModal');
+
+  onFieldSaved(data: FieldData): void {
+    this.fieldService.create(data).subscribe({
+      next: () => {
+        this.addFieldModal()?.finishSaving();
+        this.showModal.set(false);
+        this.toast.success({ title: 'Campo creado' });
+      },
+      error: () => {
+        this.addFieldModal()?.finishSaving();
+        // ErrorHandlerService already shows toast
+      }
+    });
+  }
+}
+```
+
+**Template:**
+```html
+<app-add-field-modal
+  #addFieldModal
+  (saved)="onFieldSaved($event)"
+/>
+```
+
+### Saving State Behavior
+- Spinner + "Guardando..." text in save button
+- Both Cancel and Save buttons disabled
+- Backdrop click disabled (modal can't be closed)
+- Close (X) button disabled
+- State resets via `finishSaving()` regardless of success/error
+
+---
+
 ## Form Validation Patterns
 
 ### Custom Validators
@@ -885,7 +994,7 @@ Reusable header for all modal dialogs. Simple design with title and close button
 - `closeClicked` - Emits when X button is clicked
 
 ### ModalFooterComponent (`shared/components/modal-footer/`)
-Reusable footer for modal dialogs. Context-aware buttons that change based on step.
+Reusable footer for modal dialogs. Context-aware buttons that change based on step. Includes built-in saving state with spinner.
 
 ```html
 <!-- Single step modal -->
@@ -903,6 +1012,16 @@ Reusable footer for modal dialogs. Context-aware buttons that change based on st
   (cancelClicked)="onCancelOrBack()"
   (nextClicked)="onNextOrSave()"
 />
+
+<!-- With saving state -->
+<app-modal-footer
+  [currentStep]="1"
+  [totalSteps]="1"
+  [isSaving]="isSaving()"
+  savingLabel="Guardando..."
+  (cancelClicked)="onClose()"
+  (nextClicked)="onSave()"
+/>
 ```
 
 **Inputs:**
@@ -910,6 +1029,9 @@ Reusable footer for modal dialogs. Context-aware buttons that change based on st
 - `totalSteps` - Total number of steps
 - `cancelLabel` - Custom label for cancel button (default: context-aware)
 - `nextLabel` - Custom label for next button (default: context-aware)
+- `isSaving` - When true, shows spinner and disables buttons (default: false)
+- `savingLabel` - Text to show next to spinner (default: "Guardando...")
+- `canContinue` - Enable/disable the next/save button (default: true)
 
 **Outputs:**
 - `cancelClicked` - Emits when Cancelar/Atrás is clicked
@@ -923,6 +1045,11 @@ Reusable footer for modal dialogs. Context-aware buttons that change based on st
 | Last | "Atrás" | "Guardar" |
 | Single (1/1) | "Cancelar" | "Guardar" |
 
+**Saving State Behavior:**
+- Shows inline SVG spinner + savingLabel text
+- Disables both Cancel and Save buttons
+- Parent modal should also disable backdrop click and close button during save
+
 ---
 
 ## EditarPilaComponent (`shared/components/editar-pila/`)
@@ -934,10 +1061,32 @@ Reusable footer for modal dialogs. Context-aware buttons that change based on st
 2. **Columna** - Select which column/field to modify
 3. **Valor** - Enter the new value + see summary
 
+### Saving State
+The component exposes `isSaving` signal and `finishSaving()` method for parent components to manage saving state:
+
+```typescript
+// In parent component
+editarPilaModal = viewChild<EditarPilaComponent>('editarPilaModal');
+
+onBulkEditSave(data: BulkEditData): void {
+  this.service.bulkEdit(data).subscribe({
+    next: () => {
+      this.editarPilaModal()?.finishSaving();
+      this.showEditarPilaModal.set(false);
+      this.toast.success({ title: 'Cambios guardados' });
+    },
+    error: () => {
+      this.editarPilaModal()?.finishSaving();
+    }
+  });
+}
+```
+
 ### Usage
 ```html
 @if (showEditarPilaModal()) {
   <app-editar-pila
+    #editarPilaModal
     [columnOptions]="columnOptions()"
     (closed)="showEditarPilaModal.set(false)"
     (saved)="onBulkEditSave($event)"
@@ -975,6 +1124,83 @@ onBulkEdit(): void {
     (closed)="showEditarPilaModal.set(false)"
     (saved)="onBulkEditSave($event)"
   />
+}
+```
+
+---
+
+## AddFieldModalComponent (`shared/components/add-field-modal/`)
+
+Single-step modal for adding custom fields to a project phase. Uses the Signals + Reactive Forms pattern for save button enablement.
+
+### Form Fields
+- **Nombre del campo** (required) - Text input for field name
+- **Tipo de dato** (required) - Select: TEXTO, NUMERO, FECHA, BOOLEAN
+- **¿Este campo define proceso?** - Checkbox that conditionally shows:
+  - **Tipo de proceso** (required if checkbox active) - Select: INICIO, ETAPA, FIN
+  - **Número de etapa** (required if tipo is ETAPA) - Number input
+
+### Validation Logic
+Save button is enabled when:
+1. Field name is filled AND data type is selected (basic case)
+2. If checkbox is active: also requires process type selected
+3. If process type is ETAPA: also requires stage number filled
+
+### Reactivity Pattern
+Uses mirror signals to track FormControl validity (see "Signals + Reactive Forms Pattern" section):
+
+```typescript
+private fieldNameValid = signal(false);
+private dataTypeValid = signal(false);
+private processTypeValid = signal(true); // true when checkbox inactive
+
+canContinue = computed(() => {
+  const basicValid = this.fieldNameValid() && this.dataTypeValid();
+  if (!this.definesProceso()) return basicValid;
+  // ... conditional validation
+});
+```
+
+### Saving State
+Exposes `isSaving` signal and `finishSaving()` method:
+
+```typescript
+addFieldModal = viewChild<AddFieldModalComponent>('addFieldModal');
+
+onFieldSaved(data: AddFieldData): void {
+  this.fieldService.addField(this.proyectoId(), data).subscribe({
+    next: () => {
+      this.addFieldModal()?.finishSaving();
+      this.showAddFieldModal.set(false);
+      this.toast.success({ title: 'Campo agregado' });
+    },
+    error: () => {
+      this.addFieldModal()?.finishSaving();
+    }
+  });
+}
+```
+
+### Usage
+```html
+@if (showAddFieldModal()) {
+  <app-add-field-modal
+    #addFieldModal
+    [fase]="currentFase()"
+    (closed)="showAddFieldModal.set(false)"
+    (saved)="onFieldSaved($event)"
+  />
+}
+```
+
+### Output Data Structure
+```typescript
+interface AddFieldData {
+  fieldName: string;
+  dataType: 'TEXTO' | 'NUMERO' | 'FECHA' | 'BOOLEAN';
+  definesProceso: boolean;
+  processType: 'INICIO' | 'ETAPA' | 'FIN' | null;
+  stageNumber: number | null;
 }
 ```
 

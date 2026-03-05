@@ -103,7 +103,7 @@ export class CampoPersonalizadoPrismaReposity implements ICampoPersonalizadoRepo
     return camposDB.map((b) => this.mapearDB(b));
   }
 
-  async obtenerCamposPorProyectoYFase(
+async obtenerCamposPorProyectoYFase(
     proyectoId: string,
     fase: FaseBeneficiario,
   ): Promise<CampoPersonalizado[]> {
@@ -111,6 +111,47 @@ export class CampoPersonalizadoPrismaReposity implements ICampoPersonalizadoRepo
       where: { proyecto_id: proyectoId, fase },
     });
     return camposBD.map((b) => this.mapearDB(b));
+  }
+
+  async obtenerCampoIdentificador(
+    proyectoId: string,
+  ): Promise<CampoPersonalizado | null> {
+    const campoDB = await this.prisma.campoPersonalizado.findFirst({
+      where: {
+        proyecto_id: proyectoId,
+        es_identificador: true,
+      },
+    });
+    if (!campoDB) return null;
+    return this.mapearDB(campoDB);
+  }
+
+  async obtenerCampoPorNombre(
+    proyectoId: string,
+    nombre: string,
+  ): Promise<CampoPersonalizado | null> {
+    // Búsqueda case-insensitive
+    const camposBD = await this.prisma.campoPersonalizado.findMany({
+      where: {
+        proyecto_id: proyectoId,
+      },
+    });
+    
+    const nombreLower = nombre.toLowerCase().trim();
+    const campoDB = camposBD.find(
+      (c) => c.nombre.toLowerCase().trim() === nombreLower,
+    );
+    
+    if (!campoDB) return null;
+    return this.mapearDB(campoDB);
+  }
+
+  async obtenerMaxOrden(proyectoId: string): Promise<number> {
+    const resultado = await this.prisma.campoPersonalizado.aggregate({
+      where: { proyecto_id: proyectoId },
+      _max: { orden: true },
+    });
+    return resultado._max.orden ?? -1;
   }
 
   private mapearDB(campoDB: any): CampoPersonalizado {

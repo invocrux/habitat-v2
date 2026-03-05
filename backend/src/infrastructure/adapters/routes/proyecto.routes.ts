@@ -394,10 +394,156 @@ export class ProyectoRoutes {
      *       401:
      *         description: No autenticado
      */
-    this.router.post(
+this.router.post(
       "/:id/duplicar",
       this.autenticacionMiddleware.ejecutar,
-      this.proyectoController.duplicar.bind(this.proyectoController)
+      this.proyectoController.duplicar.bind(this.proyectoController),
+    );
+
+    /**
+     * @swagger
+     * /api/proyectos/beneficiarios/bulk-edit:
+     *   put:
+     *     summary: Editar en pila (bulk edit)
+     *     description: Actualiza el valor de un campo para múltiples beneficiarios identificados por cédula
+     *     tags:
+     *       - Proyectos
+     *     security:
+     *       - bearerAuth: []
+     *     requestBody:
+     *       required: true
+     *       content:
+     *         application/json:
+     *           schema:
+     *             type: object
+     *             properties:
+     *               proyectoId:
+     *                 type: string
+     *                 format: uuid
+     *                 example: "123e4567-e89b-12d3-a456-426614174000"
+     *               cedulas:
+     *                 type: array
+     *                 items:
+     *                   type: string
+     *                 example: ["12345678", "87654321"]
+     *               columna:
+     *                 type: string
+     *                 description: Nombre del campo a modificar
+     *                 example: "estado"
+     *               valor:
+     *                 type: string
+     *                 description: Nuevo valor a asignar
+     *                 example: "APROBADO"
+     *             required:
+     *               - proyectoId
+     *               - cedulas
+     *               - columna
+     *               - valor
+     *     responses:
+     *       200:
+     *         description: Edición completada
+     *         content:
+     *           application/json:
+     *             schema:
+     *               type: object
+     *               properties:
+     *                 modified:
+     *                   type: integer
+     *                   description: Cantidad de beneficiarios modificados
+     *                   example: 5
+     *                 notFound:
+     *                   type: array
+     *                   description: Cédulas que no se encontraron
+     *                   items:
+     *                     type: string
+     *                   example: ["99999999"]
+     *       400:
+     *         description: Error de validación
+     *       401:
+     *         description: No autenticado
+     */
+    this.router.put(
+      "/beneficiarios/bulk-edit",
+      this.autenticacionMiddleware.ejecutar,
+      this.proyectoController.editarPila.bind(this.proyectoController),
+    );
+
+    /**
+     * @swagger
+     * /api/proyectos/{id}/campos:
+     *   post:
+     *     summary: Agregar campo personalizado
+     *     description: Crea un nuevo campo personalizado asociado a una fase del proyecto
+     *     tags:
+     *       - Proyectos
+     *     security:
+     *       - bearerAuth: []
+     *     parameters:
+     *       - in: path
+     *         name: id
+     *         required: true
+     *         schema:
+     *           type: string
+     *           format: uuid
+     *         description: ID del proyecto
+     *     requestBody:
+     *       required: true
+     *       content:
+     *         application/json:
+     *           schema:
+     *             type: object
+     *             properties:
+     *               fase:
+     *                 type: string
+     *                 enum: [FORMULACION, EJECUCION, FACTURACION, RECHAZADO]
+     *                 example: "FORMULACION"
+     *               fieldName:
+     *                 type: string
+     *                 example: "observaciones"
+     *               dataType:
+     *                 type: string
+     *                 enum: [TEXTO, NUMERO, FECHA, BOOLEAN]
+     *                 example: "TEXTO"
+     *               defaultValue:
+     *                 type: string
+     *                 nullable: true
+     *                 example: "Pendiente"
+     *               definesProcess:
+     *                 type: boolean
+     *                 example: false
+     *               processType:
+     *                 type: string
+     *                 enum: [INICIO, ETAPA, FIN]
+     *                 nullable: true
+     *               stageNumber:
+     *                 type: integer
+     *                 nullable: true
+     *             required:
+     *               - fase
+     *               - fieldName
+     *               - dataType
+     *     responses:
+     *       201:
+     *         description: Campo creado exitosamente
+     *         content:
+     *           application/json:
+     *             schema:
+     *               type: object
+     *               properties:
+     *                 id:
+     *                   type: string
+     *                   format: uuid
+     *                 fieldName:
+     *                   type: string
+     *       400:
+     *         description: Error de validación
+     *       401:
+     *         description: No autenticado
+     */
+    this.router.post(
+      "/:id/campos",
+      this.autenticacionMiddleware.ejecutar,
+      this.proyectoController.agregarCampo.bind(this.proyectoController),
     );
   }
 

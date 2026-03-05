@@ -10,7 +10,6 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
-import { merge } from 'rxjs';
 import { NgIcon } from '@ng-icons/core';
 import { FormFieldComponent } from '../form-field/form-field.component';
 import { FormSelectComponent, SelectOption } from '../form-select/form-select.component';
@@ -25,6 +24,8 @@ import {
 import { ProcessConfigService } from '../../services/process-config.service';
 
 export interface AddFieldData {
+  proyectoId: string;
+  fase: string;
   fieldName: string;
   dataType: DataType;
   defaultValue: string | null;
@@ -50,6 +51,8 @@ export class AddFieldModalComponent {
 
   // Inputs
   isOpen = input<boolean>(false);
+  proyectoId = input.required<string>();
+  fase = input.required<string>();
   
   // Process validation inputs from parent
   processTypeOptions = input<ProcessTypeOption[]>([
@@ -91,9 +94,14 @@ export class AddFieldModalComponent {
   currentStep = signal(1);
   definesProcess = signal(false);
   processType = signal<ProcessType>(null);
+  isSaving = signal(false);
   
-  // Form validity signal (updated via subscriptions)
+  // Form validity signals (updated via subscriptions)
   private formValiditySignal = signal(false);
+  private fieldNameValid = signal(false);
+  private dataTypeValid = signal(false);
+  private processTypeValue = signal('');
+  private stageNumberValue = signal('');
 
   // Computed using service
   showStageNumber = computed(() => 
@@ -117,16 +125,16 @@ export class AddFieldModalComponent {
     
     if (step === 1) {
       // Step 1: name and type required
-      return this.fieldNameControl.valid && this.dataTypeControl.valid;
+      return this.fieldNameValid() && this.dataTypeValid();
     }
     
     if (step === 2) {
       // Step 2: process type required, stage number if ETAPA
-      const hasProcessType = !!this.processTypeControl.value;
+      const hasProcessType = !!this.processTypeValue();
       if (!hasProcessType) return false;
       
       if (this.processType() === Process.ETAPA) {
-        return !!this.stageNumberControl.value;
+        return !!this.stageNumberValue();
       }
       return true;
     }
@@ -207,17 +215,43 @@ export class AddFieldModalComponent {
 
   private setupFormValiditySubscription(): void {
     // Listen to all controls that affect form validity
-    merge(
-      this.fieldNameControl.valueChanges,
-      this.dataTypeControl.valueChanges,
-      this.definesProcessControl.valueChanges,
-      this.processTypeControl.valueChanges,
-      this.stageNumberControl.valueChanges
-    )
+    this.fieldNameControl.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.fieldNameValid.set(this.fieldNameControl.valid);
+        this.updateFormValidity();
+      });
+    
+    this.dataTypeControl.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.dataTypeValid.set(this.dataTypeControl.valid);
+        this.updateFormValidity();
+      });
+    
+    this.definesProcessControl.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.updateFormValidity());
     
+    this.processTypeControl.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.processTypeValue.set(this.processTypeControl.value);
+        this.updateFormValidity();
+      });
+    
+    this.stageNumberControl.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.stageNumberValue.set(this.stageNumberControl.value);
+        this.updateFormValidity();
+      });
+    
     // Initial check
+    this.fieldNameValid.set(this.fieldNameControl.valid);
+    this.dataTypeValid.set(this.dataTypeControl.valid);
+    this.processTypeValue.set(this.processTypeControl.value);
+    this.stageNumberValue.set(this.stageNumberControl.value);
     this.updateFormValidity();
   }
 
@@ -288,6 +322,7 @@ export class AddFieldModalComponent {
   }
 
   onClose(): void {
+    if (this.isSaving()) return;
     this.closed.emit();
   }
 
@@ -296,9 +331,13 @@ export class AddFieldModalComponent {
     this.fieldNameControl.markAsTouched();
     this.dataTypeControl.markAsTouched();
     
-    if (!this.isFormValid()) return;
+    if (!this.isFormValid() || this.isSaving()) return;
+
+    this.isSaving.set(true);
 
     const data: AddFieldData = {
+      proyectoId: this.proyectoId(),
+      fase: this.fase(),
       fieldName: this.fieldNameControl.value,
       dataType: this.dataTypeControl.value as DataType,
       defaultValue: this.defaultValueControl.value || null,
@@ -310,7 +349,13 @@ export class AddFieldModalComponent {
     this.saved.emit(data);
   }
 
+  /** Called by parent when save completes (success or error) */
+  finishSaving(): void {
+    this.isSaving.set(false);
+  }
+
   onBackdropClick(event: MouseEvent): void {
+    if (this.isSaving()) return;
     if ((event.target as HTMLElement).classList.contains('modal-backdrop')) {
       this.onClose();
     }
@@ -326,6 +371,13 @@ export class AddFieldModalComponent {
     this.definesProcess.set(false);
     this.processType.set(null);
     this.currentStep.set(1);
+    this.isSaving.set(false);
+    
+    // Reset validity signals
+    this.fieldNameValid.set(false);
+    this.dataTypeValid.set(false);
+    this.processTypeValue.set('');
+    this.stageNumberValue.set('');
     
     // Reset touched state
     this.fieldNameControl.markAsUntouched();

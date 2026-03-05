@@ -16,6 +16,7 @@ import { ModalFooterComponent } from '../modal-footer/modal-footer.component';
 import { ModalHeaderComponent } from '../modal-header/modal-header.component';
 
 export interface EditarPilaData {
+  proyectoId: string;
   cedulas: string[];
   columna: string;
   valor: string;
@@ -37,6 +38,7 @@ export class EditarPilaComponent {
 
   // Inputs
   isOpen = input<boolean>(false);
+  proyectoId = input.required<string>();
   columnOptions = input<SelectOption[]>([]);
 
   // Outputs
@@ -57,6 +59,7 @@ export class EditarPilaComponent {
 
   // Internal state
   currentStep = signal(1);
+  isSaving = signal(false);
   
   // Reactive signals for form values (to trigger computed updates)
   private cedulasValue = signal('');
@@ -172,6 +175,7 @@ export class EditarPilaComponent {
   }
 
   onClose(): void {
+    if (this.isSaving()) return;
     this.closed.emit();
   }
 
@@ -181,9 +185,12 @@ export class EditarPilaComponent {
     this.columnaControl.markAsTouched();
     this.valorControl.markAsTouched();
 
-    if (!this.canContinue()) return;
+    if (!this.canContinue() || this.isSaving()) return;
+
+    this.isSaving.set(true);
 
     const data: EditarPilaData = {
+      proyectoId: this.proyectoId(),
       cedulas: this.parsedCedulas(),
       columna: this.columnaControl.value,
       valor: this.valorControl.value,
@@ -192,7 +199,13 @@ export class EditarPilaComponent {
     this.saved.emit(data);
   }
 
+  /** Called by parent when save completes (success or error) */
+  finishSaving(): void {
+    this.isSaving.set(false);
+  }
+
   onBackdropClick(event: MouseEvent): void {
+    if (this.isSaving()) return;
     if ((event.target as HTMLElement).classList.contains('modal-backdrop')) {
       this.onClose();
     }
@@ -203,6 +216,7 @@ export class EditarPilaComponent {
     this.columnaControl.reset('');
     this.valorControl.reset('');
     this.currentStep.set(1);
+    this.isSaving.set(false);
 
     // Reset signals
     this.cedulasValue.set('');

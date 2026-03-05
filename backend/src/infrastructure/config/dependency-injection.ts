@@ -26,6 +26,8 @@ import { GoogleAuthService } from "../adapters/services/google-auth.service.js";
 import { AutenticarGoogleUseCase } from "../../domain/use-cases/google-auth.use-case.js";
 import { ListarProyectosUseCase } from "../../domain/use-cases/listar-proyecto.use-case.js";
 import { ObtenerBeneficiariosUseCase } from "../../domain/use-cases/obtener-beneficiarios.use-case.js";
+import { EditarPilaUseCase } from "../../domain/use-cases/editar-pila.use-case.js";
+import { AgregarCampoUseCase } from "../../domain/use-cases/agregar-campo.use-case.js";
 import { SocketEventEmitterService } from "../adapters/services/socket-event-emitter.service.js";
 import { Server } from "socket.io";
 
@@ -220,6 +222,22 @@ export class DependencyInjectionContainer {
     );
   }
 
+  static obtenerEditarPilaUseCase() {
+    return new EditarPilaUseCase(
+      this.obtenerCampoPersonalizadoRepository(),
+      this.obtenerValorCampoBeneficiarioRepository(),
+    );
+  }
+
+  static obtenerAgregarCampoUseCase() {
+    return new AgregarCampoUseCase(
+      this.obtenerProyectoRepository(),
+      this.obtenerCampoPersonalizadoRepository(),
+      this.obtenerBeneficiarioRepository(),
+      this.obtenerValorCampoBeneficiarioRepository(),
+    );
+  }
+
   // Controllers
   static obtenerUsuarioController() {
     return new UsuarioController(
@@ -240,6 +258,8 @@ export class DependencyInjectionContainer {
       this.obtenerEliminarProyectoUseCase(),
       this.obtenerActualizarProyectoUseCase(),
       this.obtenerDuplicarProyectoUseCase(),
+      this.obtenerEditarPilaUseCase(),
+      this.obtenerAgregarCampoUseCase(),
     );
   }
 

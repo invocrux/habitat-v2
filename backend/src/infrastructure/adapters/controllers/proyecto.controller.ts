@@ -9,6 +9,10 @@ import { ActualizarProyectoUseCase } from "../../../domain/use-cases/actualizar-
 import { DuplicarProyectoUseCase } from "../../../domain/use-cases/duplicar-proyecto.use-case.js";
 import { ActualizarProyectoDTO } from "../../../application/dtos/actualizar-proyecto.dto.js";
 import { DuplicarProyectoDTO } from "../../../application/dtos/duplicar-proyecto.dto.js";
+import { EditarPilaUseCase } from "../../../domain/use-cases/editar-pila.use-case.js";
+import { EditarPilaDTO } from "../../../application/dtos/editar-pila.dto.js";
+import { AgregarCampoUseCase } from "../../../domain/use-cases/agregar-campo.use-case.js";
+import { AgregarCampoDTO } from "../../../application/dtos/agregar-campo.dto.js";
 
 export class ProyectoController {
   constructor(
@@ -18,6 +22,8 @@ export class ProyectoController {
     private eliminarProyectoUseCase: EliminarProyectoUseCase,
     private actualizarProyectoUseCase: ActualizarProyectoUseCase,
     private duplicarProyectoUseCase: DuplicarProyectoUseCase,
+    private editarPilaUseCase: EditarPilaUseCase,
+    private agregarCampoUseCase: AgregarCampoUseCase,
   ) {}
 
   async importar(req: Request, res: Response): Promise<void> {
@@ -85,6 +91,29 @@ export class ProyectoController {
       const usuarioId = (req as any).usuario?.userId;
       const dto = DuplicarProyectoDTO.validar({ proyectoId: id, ...req.body });
       const resultado = await this.duplicarProyectoUseCase.ejecutar(dto, usuarioId);
+      res.status(201).json(resultado);
+    } catch (error) {
+      res.status(400).json({ error: (error as Error).message });
+    }
+  }
+
+  async editarPila(req: Request, res: Response): Promise<void> {
+    try {
+      const usuarioId = (req as any).usuario?.userId;
+      const dto = EditarPilaDTO.validar(req.body);
+      const resultado = await this.editarPilaUseCase.ejecutar(dto, usuarioId);
+      res.status(200).json(resultado);
+    } catch (error) {
+      res.status(400).json({ error: (error as Error).message });
+    }
+  }
+
+  async agregarCampo(req: Request, res: Response): Promise<void> {
+    try {
+      const id = req.params.id as string;
+      const usuarioId = (req as any).usuario?.userId;
+      const dto = AgregarCampoDTO.validar({ proyectoId: id, ...req.body });
+      const resultado = await this.agregarCampoUseCase.ejecutar(dto, usuarioId);
       res.status(201).json(resultado);
     } catch (error) {
       res.status(400).json({ error: (error as Error).message });

@@ -306,7 +306,12 @@ Response: {
 5. Query beneficiaries with filters (uses Prisma relations)
 6. Map values to `{ fieldName: value }` format
 
-## Bulk Edit System (Planned)
+## Bulk Edit System
+
+### Architecture
+- **Use Case**: `EditarPilaUseCase` (`src/domain/use-cases/editar-pila.use-case.ts`)
+- **DTO**: `EditarPilaDTO` (`src/application/dtos/editar-pila.dto.ts`)
+- **Controller method**: `ProyectoController.editarPila()`
 
 ### Frontend Integration
 The frontend has an "Editar en pila" modal (`EditarPilaComponent`) that allows bulk editing beneficiaries. The modal collects:
@@ -314,9 +319,9 @@ The frontend has an "Editar en pila" modal (`EditarPilaComponent`) that allows b
 - `fieldName`: The column/field to modify
 - `newValue`: The new value to set
 
-### Planned Endpoint
+### Endpoint
 ```
-PUT /api/proyectos/beneficiarios/bulk-edit
+PUT /api/proyectos/editar-pila
 Headers: Authorization: Bearer <jwt>
 Body: {
   proyectoId: "uuid",
@@ -335,6 +340,45 @@ Response: {
 - Update `valor_campo_beneficiario` for the specified field
 - Track `modificado_by` and `updated_at`
 - Return count of modified + list of not found
+
+---
+
+## Add Field System
+
+### Architecture
+- **Use Case**: `AgregarCampoUseCase` (`src/domain/use-cases/agregar-campo.use-case.ts`)
+- **DTO**: `AgregarCampoDTO` (`src/application/dtos/agregar-campo.dto.ts`)
+- **Controller method**: `ProyectoController.agregarCampo()`
+
+### Overview
+Allows adding new custom fields to an existing project. When a field is added:
+1. Creates `CampoPersonalizado` record with field definition
+2. Creates empty `ValorCampoBeneficiario` for ALL existing beneficiaries in the project
+
+### Endpoint
+```
+POST /api/proyectos/:id/campos
+Headers: Authorization: Bearer <jwt>
+Body: {
+  fieldName: "nuevo_campo",
+  dataType: "TEXTO" | "NUMERO" | "FECHA" | "BOOLEAN",
+  definesProceso: false,
+  processType: null,        // Required if definesProceso is true
+  stageNumber: null         // Required if processType is "ETAPA"
+}
+Response: {
+  id: "uuid",
+  fieldName: "nuevo_campo",
+  dataType: "TEXTO",
+  ...
+}
+```
+
+### Business Rules
+- Field is created with `es_basico: false` (not a basic field)
+- Field order is set to max(existing orders) + 1
+- Empty values are created for ALL beneficiaries in the project
+- `creado_by` tracks which user created the field
 
 ---
 

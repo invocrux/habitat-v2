@@ -85,6 +85,8 @@
 <!-- Modal de agregar campo -->
 <app-add-field-modal
   [isOpen]="showAddFieldModal()"
+  [proyectoId]="proyectoId() ?? ''"
+  [fase]="fase()"
   [processTypeOptions]="processTypeOptions()"
   [nextAvailableStage]="nextAvailableStage()"
   (closed)="onAddFieldModalClosed()"
@@ -94,6 +96,7 @@
 <!-- Modal de editar en pila -->
 <app-editar-pila
   [isOpen]="showEditarPilaModal()"
+  [proyectoId]="proyectoId() ?? ''"
   [columnOptions]="columnOptions()"
   (closed)="onEditarPilaModalClosed()"
   (saved)="onBulkEditCompleted($event)"

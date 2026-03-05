@@ -5,6 +5,7 @@ import {
   inject,
   OnInit,
   signal,
+  viewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
@@ -149,6 +150,10 @@ export class FaseLayoutComponent implements OnInit {
       label: h.fieldName,
     }));
   });
+  
+  // Referencias a modales para controlar estado de saving
+  private readonly addFieldModal = viewChild(AddFieldModalComponent);
+  private readonly editarPilaModal = viewChild(EditarPilaComponent);
 
   ngOnInit(): void {
     // Obtener fase desde route data
@@ -347,18 +352,34 @@ export class FaseLayoutComponent implements OnInit {
   }
   
   onFieldAdded(data: AddFieldData): void {
-    this.showAddFieldModal.set(false);
-    
-    // TODO: Llamar al servicio para crear el campo en el backend
-    console.log('Nuevo campo a crear:', data);
-    
-    this.toast.success({
-      title: 'Campo agregado',
-      message: `El campo "${data.fieldName}" se creó correctamente.`,
-    });
-    
-    // Refrescar la tabla para mostrar la nueva columna
-    this.loadBeneficiarios();
+    this.fasesService
+      .agregarCampo(data.proyectoId, {
+        fase: data.fase,
+        fieldName: data.fieldName,
+        dataType: data.dataType,
+        defaultValue: data.defaultValue,
+        definesProcess: data.definesProcess,
+        processType: data.processType,
+        stageNumber: data.stageNumber,
+      })
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        catchError((error) => {
+          // Reset saving state on error
+          this.addFieldModal()?.finishSaving();
+          return this.errorHandler.handle(error);
+        }),
+      )
+      .subscribe((response) => {
+        this.addFieldModal()?.finishSaving();
+        this.showAddFieldModal.set(false);
+        this.toast.success({
+          title: 'Campo agregado',
+          message: `El campo "${response.fieldName}" se creó correctamente.`,
+        });
+        // Refrescar la tabla para mostrar la nueva columna
+        this.loadBeneficiarios();
+      });
   }
   
   onBulkEdit(): void {
@@ -370,17 +391,38 @@ export class FaseLayoutComponent implements OnInit {
   }
   
   onBulkEditCompleted(data: EditarPilaData): void {
-    this.showEditarPilaModal.set(false);
-    
-    // TODO: Llamar al servicio para actualizar los beneficiarios en el backend
-    console.log('Edición en pila:', data);
-    
-    this.toast.success({
-      title: 'Edición completada',
-      message: `Se actualizaron ${data.cedulas.length} beneficiarios correctamente.`,
-    });
-    
-    // Refrescar la tabla para mostrar los cambios
-    this.loadBeneficiarios();
+    this.fasesService
+      .editarPila({
+        proyectoId: data.proyectoId,
+        cedulas: data.cedulas,
+        columna: data.columna,
+        valor: data.valor,
+      })
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        catchError((error) => {
+          this.editarPilaModal()?.finishSaving();
+          return this.errorHandler.handle(error);
+        }),
+      )
+      .subscribe((response) => {
+        this.editarPilaModal()?.finishSaving();
+        this.showEditarPilaModal.set(false);
+        
+        if (response.notFound.length > 0) {
+          this.toast.warning({
+            title: 'Edición parcial',
+            message: `Se actualizaron ${response.modified} beneficiarios. No se encontraron: ${response.notFound.slice(0, 3).join(', ')}${response.notFound.length > 3 ? '...' : ''}`,
+          });
+        } else {
+          this.toast.success({
+            title: 'Edición completada',
+            message: `Se actualizaron ${response.modified} beneficiarios correctamente.`,
+          });
+        }
+        
+        // Refrescar la tabla para mostrar los cambios
+        this.loadBeneficiarios();
+      });
   }
 }

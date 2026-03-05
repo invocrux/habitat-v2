@@ -76,6 +76,93 @@ export class ValorCampoBeneficiarioPrismaRepository implements IValorCampoBenefi
     });
   }
 
+  async obtenerBeneficiarioIdsPorValoresCampo(
+    campoId: string,
+    valores: string[],
+  ): Promise<Map<string, string>> {
+    // Normalizar valores para búsqueda case-insensitive
+    const valoresLower = valores.map((v) => v.toLowerCase().trim());
+
+    const resultados = await this.prisma.valorCampoBeneficiario.findMany({
+      where: {
+        campo_id: campoId,
+      },
+      select: {
+        valor: true,
+        beneficiario_id: true,
+      },
+    });
+
+    // Crear mapa de valor normalizado -> beneficiario_id
+    const mapa = new Map<string, string>();
+    for (const r of resultados) {
+      if (r.valor) {
+        const valorNormalizado = r.valor.toLowerCase().trim();
+        if (valoresLower.includes(valorNormalizado)) {
+          mapa.set(valorNormalizado, r.beneficiario_id);
+        }
+      }
+    }
+
+    return mapa;
+  }
+
+  async upsertValoresPorCampoYBeneficiarios(
+    campoId: string,
+    beneficiarioIds: string[],
+    nuevoValor: string,
+    modificadoBy: string,
+  ): Promise<number> {
+    // Usar upsert en transacción para cada beneficiario
+    const ahora = new Date();
+    let modificados = 0;
+
+    // Usar createMany para los que no existen y updateMany para los que sí
+    // Primero obtenemos los que ya existen
+    const existentes = await this.prisma.valorCampoBeneficiario.findMany({
+      where: {
+        campo_id: campoId,
+        beneficiario_id: { in: beneficiarioIds },
+      },
+      select: { beneficiario_id: true },
+    });
+
+    const existentesSet = new Set(existentes.map((e) => e.beneficiario_id));
+    const nuevos = beneficiarioIds.filter((id) => !existentesSet.has(id));
+
+    // Actualizar existentes
+    if (existentesSet.size > 0) {
+      const updateResult = await this.prisma.valorCampoBeneficiario.updateMany({
+        where: {
+          campo_id: campoId,
+          beneficiario_id: { in: Array.from(existentesSet) },
+        },
+        data: {
+          valor: nuevoValor,
+          modificado_by: modificadoBy,
+          fecha_actualizacion: ahora,
+        },
+      });
+      modificados += updateResult.count;
+    }
+
+    // Crear nuevos
+    if (nuevos.length > 0) {
+      await this.prisma.valorCampoBeneficiario.createMany({
+        data: nuevos.map((beneficiarioId) => ({
+          campo_id: campoId,
+          beneficiario_id: beneficiarioId,
+          valor: nuevoValor,
+          modificado_by: modificadoBy,
+          fecha_creacion: ahora,
+        })),
+      });
+      modificados += nuevos.length;
+    }
+
+    return modificados;
+  }
+
   private mapearDB(valorDB: any): ValorCampoBeneficiario {
     return new ValorCampoBeneficiario({
       id: valorDB.id,
