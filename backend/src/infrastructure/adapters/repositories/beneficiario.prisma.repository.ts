@@ -1,4 +1,4 @@
-import { PrismaClient, Prisma } from "@prisma/client";
+import { PrismaClient, Prisma, FaseBeneficiario as PrismaFaseBeneficiario } from "@prisma/client";
 import {
   Beneficiario,
   FaseBeneficiario,
@@ -166,6 +166,27 @@ export class BeneficiarioPrismaRepository implements IBeneficiarioRepository {
     });
 
     return { beneficiarios, total };
+  }
+
+  async cambiarFase(
+    beneficiarioIds: string[],
+    nuevaFase: FaseBeneficiario,
+    usuarioId: string,
+  ): Promise<number> {
+    if (beneficiarioIds.length === 0) return 0;
+
+    const result = await this.prisma.beneficiario.updateMany({
+      where: {
+        id: { in: beneficiarioIds },
+      },
+      data: {
+        fase: nuevaFase as PrismaFaseBeneficiario,
+        modificado_by: usuarioId,
+        fecha_actualizacion: new Date(),
+      },
+    });
+
+    return result.count;
   }
 
   private mapearDb(beneficiario: any): Beneficiario {

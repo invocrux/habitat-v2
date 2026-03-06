@@ -545,6 +545,143 @@ this.router.post(
       this.autenticacionMiddleware.ejecutar,
       this.proyectoController.agregarCampo.bind(this.proyectoController),
     );
+
+    /**
+     * @swagger
+     * /api/proyectos/beneficiarios/cambiar-fase:
+     *   post:
+     *     summary: Cambiar fase de beneficiarios
+     *     description: Mueve beneficiarios de una fase a otra, identificándolos por cédula
+     *     tags:
+     *       - Proyectos
+     *     security:
+     *       - bearerAuth: []
+     *     requestBody:
+     *       required: true
+     *       content:
+     *         application/json:
+     *           schema:
+     *             type: object
+     *             properties:
+     *               proyectoId:
+     *                 type: string
+     *                 format: uuid
+     *                 example: "123e4567-e89b-12d3-a456-426614174000"
+     *               cedulas:
+     *                 type: array
+     *                 items:
+     *                   type: string
+     *                 example: ["12345678", "87654321"]
+     *               faseDestino:
+     *                 type: string
+     *                 enum: [FORMULACION, EJECUCION, FACTURACION, RECHAZADO]
+     *                 description: Fase destino a la que se moverán los beneficiarios
+     *                 example: "EJECUCION"
+     *             required:
+     *               - proyectoId
+     *               - cedulas
+     *               - faseDestino
+     *     responses:
+     *       200:
+     *         description: Cambio de fase completado
+     *         content:
+     *           application/json:
+     *             schema:
+     *               type: object
+     *               properties:
+     *                 moved:
+     *                   type: integer
+     *                   description: Cantidad de beneficiarios movidos
+     *                   example: 5
+     *                 notFound:
+     *                   type: array
+     *                   description: Cédulas que no se encontraron
+     *                   items:
+     *                     type: string
+     *                   example: ["99999999"]
+     *                 faseOrigen:
+     *                   type: string
+     *                   description: Fase desde la que se movieron
+     *                   example: "FORMULACION"
+     *                 faseDestino:
+     *                   type: string
+     *                   description: Fase a la que se movieron
+     *                   example: "EJECUCION"
+     *       400:
+     *         description: Error de validación
+     *       401:
+     *         description: No autenticado
+     */
+    this.router.post(
+      "/beneficiarios/cambiar-fase",
+      this.autenticacionMiddleware.ejecutar,
+      this.proyectoController.cambiarFase.bind(this.proyectoController),
+    );
+
+    /**
+     * @swagger
+     * /api/proyectos/beneficiarios/{beneficiarioId}/historial:
+     *   get:
+     *     summary: Obtener historial de un beneficiario
+     *     description: Retorna el historial de cambios de un beneficiario específico
+     *     tags:
+     *       - Proyectos
+     *     security:
+     *       - bearerAuth: []
+     *     parameters:
+     *       - in: path
+     *         name: beneficiarioId
+     *         required: true
+     *         schema:
+     *           type: string
+     *           format: uuid
+     *         description: ID del beneficiario
+     *     responses:
+     *       200:
+     *         description: Historial obtenido exitosamente
+     *         content:
+     *           application/json:
+     *             schema:
+     *               type: array
+     *               items:
+     *                 type: object
+     *                 properties:
+     *                   id:
+     *                     type: string
+     *                     format: uuid
+     *                   beneficiarioId:
+     *                     type: string
+     *                     format: uuid
+     *                   tipoEvento:
+     *                     type: string
+     *                     enum: [CREACION, EDICION, CAMBIO_FASE, ELIMINACION]
+     *                   descripcion:
+     *                     type: string
+     *                   datosAnteriores:
+     *                     type: object
+     *                     nullable: true
+     *                   datosNuevos:
+     *                     type: object
+     *                     nullable: true
+     *                   usuarioId:
+     *                     type: string
+     *                     format: uuid
+     *                   fechaEvento:
+     *                     type: string
+     *                     format: date-time
+     *                   metadata:
+     *                     type: object
+     *                     nullable: true
+     *       400:
+     *         description: Error de validación
+     *       401:
+     *         description: No autenticado
+     */
+    this.router.get(
+      "/beneficiarios/:beneficiarioId/historial",
+      this.autenticacionMiddleware.ejecutar,
+      this.proyectoController.obtenerHistorial.bind(this.proyectoController),
+    );
   }
 
   obtenerRouter(): Router {

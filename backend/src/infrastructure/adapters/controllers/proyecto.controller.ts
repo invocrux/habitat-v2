@@ -13,6 +13,10 @@ import { EditarPilaUseCase } from "../../../domain/use-cases/editar-pila.use-cas
 import { EditarPilaDTO } from "../../../application/dtos/editar-pila.dto.js";
 import { AgregarCampoUseCase } from "../../../domain/use-cases/agregar-campo.use-case.js";
 import { AgregarCampoDTO } from "../../../application/dtos/agregar-campo.dto.js";
+import { CambiarFaseBeneficiariosUseCase } from "../../../domain/use-cases/cambiar-fase-beneficiarios.use-case.js";
+import { CambiarFaseBeneficiariosDTO } from "../../../application/dtos/cambiar-fase-beneficiarios.dto.js";
+import { FaseBeneficiario } from "../../../domain/entities/beneficiario.entity.js";
+import { IHistorialBeneficiarioRepository } from "../../../domain/ports/repositories/historial-beneficiario.repository.port.js";
 
 export class ProyectoController {
   constructor(
@@ -24,6 +28,8 @@ export class ProyectoController {
     private duplicarProyectoUseCase: DuplicarProyectoUseCase,
     private editarPilaUseCase: EditarPilaUseCase,
     private agregarCampoUseCase: AgregarCampoUseCase,
+    private cambiarFaseBeneficiariosUseCase: CambiarFaseBeneficiariosUseCase,
+    private historialRepository: IHistorialBeneficiarioRepository,
   ) {}
 
   async importar(req: Request, res: Response): Promise<void> {
@@ -115,6 +121,77 @@ export class ProyectoController {
       const dto = AgregarCampoDTO.validar({ proyectoId: id, ...req.body });
       const resultado = await this.agregarCampoUseCase.ejecutar(dto, usuarioId);
       res.status(201).json(resultado);
+    } catch (error) {
+      res.status(400).json({ error: (error as Error).message });
+    }
+  }
+
+  async cambiarFase(req: Request, res: Response): Promise<void> {
+    try {
+      const usuarioId = (req as any).usuario?.userId;
+      const { proyectoId, cedulas, faseDestino } = req.body;
+
+      // Validación básica
+      if (!proyectoId || !cedulas || !faseDestino) {
+        res.status(400).json({
+          error: "Se requieren proyectoId, cedulas y faseDestino",
+        });
+        return;
+      }
+
+      if (!Array.isArray(cedulas) || cedulas.length === 0) {
+        res.status(400).json({
+          error: "cedulas debe ser un array con al menos un elemento",
+        });
+        return;
+      }
+
+      // Validar que faseDestino sea un valor válido del enum
+      if (!Object.values(FaseBeneficiario).includes(faseDestino)) {
+        res.status(400).json({
+          error: `faseDestino debe ser uno de: ${Object.values(FaseBeneficiario).join(", ")}`,
+        });
+        return;
+      }
+
+      const dto: CambiarFaseBeneficiariosDTO = {
+        proyectoId,
+        cedulas,
+        faseDestino,
+      };
+
+      const resultado = await this.cambiarFaseBeneficiariosUseCase.ejecutar(dto, usuarioId);
+      res.status(200).json(resultado);
+    } catch (error) {
+      res.status(400).json({ error: (error as Error).message });
+    }
+  }
+
+  async obtenerHistorial(req: Request, res: Response): Promise<void> {
+    try {
+      const beneficiarioId = req.params.beneficiarioId as string;
+
+      if (!beneficiarioId) {
+        res.status(400).json({ error: "El id del beneficiario es requerido" });
+        return;
+      }
+
+      const historial = await this.historialRepository.obtenerPorBeneficiarioId(beneficiarioId);
+
+      // Mapear a formato de respuesta
+      const response = historial.map((h) => ({
+        id: h.id,
+        beneficiarioId: h.beneficiarioId,
+        tipoEvento: h.tipoEvento,
+        descripcion: h.descripcion,
+        datosAnteriores: h.datosAnteriores,
+        datosNuevos: h.datosNuevos,
+        usuarioId: h.usuarioId,
+        fechaEvento: h.fechaEvento.toISOString(),
+        metadata: h.metadata,
+      }));
+
+      res.status(200).json(response);
     } catch (error) {
       res.status(400).json({ error: (error as Error).message });
     }

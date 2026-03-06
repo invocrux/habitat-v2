@@ -44,6 +44,16 @@
               </div>
             </th>
           }
+          <!-- Action Column Header -->
+          @if (actionColumn()) {
+            <th
+              [style.width]="actionColumn()!.width || '80px'"
+              [style.min-width]="actionColumn()!.width || '80px'"
+              class="px-4 py-3 font-bold text-gray-500 uppercase text-xs tracking-wider select-none whitespace-nowrap text-center"
+            >
+              {{ actionColumn()!.headerLabel }}
+            </th>
+          }
         </tr>
       </thead>
       <tbody
@@ -55,6 +65,7 @@
           <tr
             class="hover:bg-primary-50/50 transition-colors animate-row-in"
             [style.animation-delay]="(rowIdx * 30) + 'ms'"
+            (contextmenu)="onRowContextMenu($event, row)"
           >
             @for (header of displayHeaders(); track header.key) {
               <td
@@ -79,11 +90,27 @@
                 }
               </td>
             }
+            <!-- Action Column Cell -->
+            @if (actionColumn()) {
+              <td
+                [style.width]="actionColumn()!.width || '80px'"
+                [style.min-width]="actionColumn()!.width || '80px'"
+                class="px-4 py-3 text-center"
+              >
+                <button
+                  (click)="onActionClick($event, row)"
+                  class="inline-flex items-center justify-center p-1.5 rounded-md text-slate-400 hover:text-primary-500 hover:bg-primary-50 transition-colors"
+                  [title]="actionColumn()!.tooltip || ''"
+                >
+                  <ng-icon [name]="actionColumn()!.icon" size="18" />
+                </button>
+              </td>
+            }
           </tr>
         }
         @empty {
           <tr>
-            <td [colSpan]="displayHeaders().length" class="px-4 py-8 text-center text-gray-500">
+            <td [colSpan]="displayHeaders().length + (actionColumn() ? 1 : 0)" class="px-4 py-8 text-center text-gray-500">
               {{ emptyMessage() }}
             </td>
           </tr>

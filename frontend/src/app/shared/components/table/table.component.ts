@@ -1,11 +1,22 @@
-import { Component, input, signal, computed, OnInit, inject, Output, EventEmitter, DestroyRef, effect, ElementRef, AfterViewInit, HostListener } from '@angular/core';
+import { Component, input, signal, computed, OnInit, inject, Output, EventEmitter, DestroyRef, effect, ElementRef, AfterViewInit, HostListener, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { debounceTime } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideChevronLeft, lucideChevronRight, lucideFlag } from '@ng-icons/lucide';
+import { lucideChevronLeft, lucideChevronRight, lucideFlag, lucideArrowLeftRight } from '@ng-icons/lucide';
 import { TableReorderService } from '../../services/table-reorder.service';
+
+export interface ActionColumnConfig {
+  /** Header label for the action column */
+  headerLabel: string;
+  /** Icon name to display (must be registered globally) */
+  icon: string;
+  /** Tooltip text on hover */
+  tooltip?: string;
+  /** Width of the column */
+  width?: string;
+}
 
 export interface TableHeader {
   key: string;
@@ -24,7 +35,7 @@ export interface TableRow {
 @Component({
   selector: 'app-table',
   imports: [CommonModule, ReactiveFormsModule, NgIcon],
-  viewProviders: [provideIcons({ lucideChevronLeft, lucideChevronRight, lucideFlag })],
+  viewProviders: [provideIcons({ lucideChevronLeft, lucideChevronRight, lucideFlag, lucideArrowLeftRight })],
   templateUrl: './table.component.html',
   styleUrl: './table.component.scss'
 })
@@ -49,6 +60,9 @@ export class TableComponent implements OnInit, AfterViewInit {
   /** Calcula automáticamente cuántas filas caben en el viewport disponible */
   autoFitRows = input<boolean>(false);
   
+  /** Configuración para columna de acción al final de la tabla */
+  actionColumn = input<ActionColumnConfig | null>(null);
+  
   /** Altura de cada fila en px (default: 49px = py-3 + contenido) */
   rowHeight = input<number>(49);
   
@@ -60,6 +74,12 @@ export class TableComponent implements OnInit, AfterViewInit {
 
   @Output() dataAutoSaved = new EventEmitter<TableRow[]>();
   @Output() dataSaveRequested = new EventEmitter<TableRow[]>();
+  
+  /** Emits when user right-clicks on a row */
+  readonly rowContextMenu = output<{ row: TableRow; position: { x: number; y: number } }>();
+  
+  /** Emits when user clicks on the action column icon */
+  readonly actionClicked = output<{ row: TableRow; position: { x: number; y: number } }>();
 
   currentPage = signal(1);
   draggedFromIndex = signal<number | null>(null);
@@ -316,5 +336,29 @@ export class TableComponent implements OnInit, AfterViewInit {
     if (this.currentPage() > 1) {
       this.currentPage.update(p => p - 1);
     }
+  }
+
+  /**
+   * Handles right-click on a table row.
+   * Emits the row data and click position for context menu display.
+   */
+  onRowContextMenu(event: MouseEvent, row: TableRow): void {
+    event.preventDefault();
+    this.rowContextMenu.emit({
+      row,
+      position: { x: event.clientX, y: event.clientY },
+    });
+  }
+
+  /**
+   * Handles click on the action column icon.
+   * Emits the row data and click position for menu display.
+   */
+  onActionClick(event: MouseEvent, row: TableRow): void {
+    event.stopPropagation();
+    this.actionClicked.emit({
+      row,
+      position: { x: event.clientX, y: event.clientY },
+    });
   }
 }

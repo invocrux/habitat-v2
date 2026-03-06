@@ -14,6 +14,7 @@ export interface IHeaderColumn {
   dataType: "TEXTO" | "NUMERO" | "FECHA" | "BOOLEAN";
   esBasico: boolean;
   orden: number;
+  esIdentificador: boolean;
   // Campos de proceso
   definesProcess: boolean;
   processType: "INICIO" | "ETAPA" | "FIN" | null;

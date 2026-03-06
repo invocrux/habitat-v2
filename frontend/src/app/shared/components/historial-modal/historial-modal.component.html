@@ -1,0 +1,148 @@
+@if (isOpen()) {
+  <!-- Backdrop -->
+  <div
+    class="modal-backdrop fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-fade-in"
+    (click)="onBackdropClick($event)"
+  >
+    <!-- Modal -->
+    <div
+      class="bg-white w-full max-w-lg rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-fade-in-scale"
+      (click)="$event.stopPropagation()"
+    >
+      <!-- Header -->
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+        <div class="flex items-center gap-3">
+          <ng-icon name="lucideHistory" class="text-primary-500" size="22" />
+          <h2 class="text-slate-900 text-lg font-semibold tracking-tight">Historial de Cambios</h2>
+        </div>
+        <button 
+          (click)="onClose()"
+          class="p-2 hover:bg-slate-100 rounded-full transition-colors group"
+        >
+          <ng-icon name="lucideX" class="text-slate-400 group-hover:text-slate-600" size="20" />
+        </button>
+      </div>
+
+      <!-- Content Area -->
+      <div class="flex-1 overflow-y-auto p-6 custom-scrollbar">
+        
+        <!-- Loading State -->
+        @if (isLoading()) {
+          <div class="flex flex-col items-center justify-center py-12 gap-3">
+            <div class="w-8 h-8 border-3 border-slate-200 border-t-primary-500 rounded-full animate-spin"></div>
+            <p class="text-sm text-slate-500">Cargando historial...</p>
+          </div>
+        }
+        
+        <!-- Empty State -->
+        @else if (!hasHistorial()) {
+          <div class="flex flex-col items-center justify-center py-12 gap-3">
+            <ng-icon name="lucideHistory" class="text-slate-300" size="48" />
+            <p class="text-sm text-slate-500">No hay historial disponible</p>
+          </div>
+        }
+        
+        <!-- Timeline -->
+        @else {
+          @for (item of historial(); track item.id; let i = $index) {
+            <div class="relative pl-8 pb-8" [class.pb-0]="isLastItem(i)">
+              
+              <!-- Timeline Line -->
+              @if (!isLastItem(i)) {
+                <div 
+                  class="absolute left-[11px] top-2 bottom-0 w-[2px]"
+                  [class.bg-primary-100]="isFirstItem(i)"
+                  [class.bg-slate-100]="!isFirstItem(i)"
+                ></div>
+              }
+              
+              <!-- Timeline Dot -->
+              <div 
+                class="absolute left-0 top-1 size-6 rounded-full bg-white flex items-center justify-center z-10 border-2"
+                [class.border-primary-500]="isFirstItem(i)"
+                [class.border-slate-200]="!isFirstItem(i)"
+              >
+                <div 
+                  class="size-2 rounded-full"
+                  [class.bg-primary-500]="isFirstItem(i)"
+                  [class.bg-slate-300]="!isFirstItem(i)"
+                ></div>
+              </div>
+              
+              <!-- Content -->
+              <div class="flex flex-col gap-3">
+                <!-- User Info & Date -->
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-2">
+                    <!-- Avatar -->
+                    <div class="size-8 rounded-full bg-slate-200 flex items-center justify-center text-xs font-bold text-slate-600">
+                      {{ getIniciales(item.usuarioNombre) }}
+                    </div>
+                    <div>
+                      <p class="text-sm font-semibold text-slate-900">{{ item.usuarioNombre || 'Usuario' }}</p>
+                      <p class="text-xs text-slate-500">{{ item.usuarioRol || 'Sistema' }}</p>
+                    </div>
+                  </div>
+                  <span class="text-xs font-medium text-slate-400">{{ formatFecha(item.fechaEvento) }}</span>
+                </div>
+                
+                <!-- Change Card -->
+                @if (showChangesCard(item)) {
+                  <div class="bg-slate-50 rounded-lg border border-slate-100 p-3">
+                    <!-- Campo Header -->
+                    <p class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
+                      @if (item.tipoEvento === 'CAMBIO_FASE') {
+                        Cambio de Fase
+                      } @else {
+                        Campo: {{ getCampoEditado(item) || 'Desconocido' }}
+                      }
+                    </p>
+                    
+                    <!-- Values Grid -->
+                    <div class="grid grid-cols-2 gap-4">
+                      <!-- Valor Anterior -->
+                      <div>
+                        <p class="text-[10px] text-slate-400 uppercase font-medium">Valor Anterior</p>
+                        <p class="text-sm text-slate-600 line-through decoration-slate-300">
+                          {{ getValorAnterior(item) }}
+                        </p>
+                      </div>
+                      
+                      <!-- Valor Nuevo -->
+                      <div>
+                        <p class="text-[10px] text-primary-500 uppercase font-medium">Valor Nuevo</p>
+                        <p class="text-sm font-medium text-slate-900">
+                          {{ getValorNuevo(item) }}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                }
+                
+                <!-- Simple Description (for CREACION) -->
+                @else if (item.tipoEvento === 'CREACION') {
+                  <div class="bg-emerald-50 rounded-lg border border-emerald-100 p-3">
+                    <p class="text-xs font-bold uppercase tracking-wider text-emerald-600 mb-1">
+                      Beneficiario Creado
+                    </p>
+                    <p class="text-sm text-emerald-700">{{ item.descripcion }}</p>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        }
+      </div>
+
+      <!-- Footer -->
+      <div class="p-4 border-t border-slate-100 bg-slate-50/50 flex justify-end gap-3">
+        <button
+          (click)="onClose()"
+          class="px-6 py-2 bg-primary-500 hover:bg-primary-600 text-white text-sm font-semibold rounded-lg shadow-sm transition-all"
+        >
+          Cerrar
+        </button>
+      </div>
+    </div>
+  </div>
+}

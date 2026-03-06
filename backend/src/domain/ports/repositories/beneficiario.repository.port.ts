@@ -22,6 +22,11 @@ export interface ObtenerBeneficiariosPaginadosResult {
   total: number;
 }
 
+export interface CambiarFaseResult {
+  beneficiariosActualizados: string[]; // IDs de los beneficiarios actualizados
+  faseAnterior: FaseBeneficiario;
+}
+
 export interface IBeneficiarioRepository {
   crearBeneficiario(beneficiario: Beneficiario): Promise<Beneficiario>;
   crearMuchosBeneficiarios(
@@ -38,4 +43,14 @@ export interface IBeneficiarioRepository {
   ): Promise<ObtenerBeneficiariosPaginadosResult>;
   eliminarBeneficiarioPorId(id: string): Promise<void>;
   eliminarMuchosBeneficiarios(beneficiarios: Beneficiario[]): Promise<void>;
+  
+  /**
+   * Cambia la fase de múltiples beneficiarios
+   * @returns Los IDs de los beneficiarios actualizados y su fase anterior
+   */
+  cambiarFase(
+    beneficiarioIds: string[],
+    nuevaFase: FaseBeneficiario,
+    usuarioId: string,
+  ): Promise<number>;
 }

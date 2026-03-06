@@ -25,6 +25,7 @@ export interface Header {
     dataType:  DataType;
     esBasico:  boolean;
     orden:     number;
+    esIdentificador: boolean;
     // Campos de proceso
     definesProcess: boolean;
     processType: 'INICIO' | 'ETAPA' | 'FIN' | null;

@@ -1,0 +1,27 @@
+<!-- Menu Container - Se posiciona a la izquierda del click -->
+<div
+  class="fixed z-50 animate-fade-in"
+  [style.left.px]="position().x - 192"
+  [style.top.px]="position().y"
+  (click)="onMenuClick($event)"
+>
+  <div class="w-48 bg-white rounded-lg border border-slate-200 shadow-xl overflow-hidden py-1">
+    
+    <!-- Header -->
+    <div class="px-3 py-2 border-b border-slate-100">
+      <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Mover a</span>
+    </div>
+
+    <!-- Fase options -->
+    @for (fase of fasesDisponibles(); track fase.value) {
+      <button
+        (click)="onFaseClick(fase.value)"
+        class="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-slate-50 group transition-colors text-left"
+      >
+        <ng-icon [name]="fase.icon" class="text-slate-400 group-hover:text-primary-500 transition-colors" size="18" />
+        <span class="text-slate-600 text-sm font-medium group-hover:text-slate-900">{{ fase.label }}</span>
+      </button>
+    }
+
+  </div>
+</div>

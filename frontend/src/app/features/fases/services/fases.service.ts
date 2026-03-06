@@ -33,6 +33,33 @@ export interface AgregarCampoResponse {
   fieldName: string;
 }
 
+export interface HistorialItemResponse {
+  id: string;
+  beneficiarioId: string;
+  tipoEvento: 'CREACION' | 'EDICION' | 'CAMBIO_FASE' | 'ELIMINACION';
+  descripcion: string;
+  datosAnteriores: Record<string, unknown> | null;
+  datosNuevos: Record<string, unknown> | null;
+  usuarioId: string;
+  usuarioNombre?: string;
+  usuarioRol?: string;
+  fechaEvento: string;
+  metadata?: Record<string, unknown> | null;
+}
+
+export interface CambiarFaseRequest {
+  proyectoId: string;
+  cedulas: string[];
+  faseDestino: string;
+}
+
+export interface CambiarFaseResponse {
+  moved: number;
+  notFound: string[];
+  faseOrigen: string;
+  faseDestino: string;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -52,5 +79,15 @@ export class FasesService {
   agregarCampo(proyectoId: string, body: AgregarCampoRequest): Observable<AgregarCampoResponse> {
     const url = `${API}/proyectos/${proyectoId}/campos`;
     return this.http.post<AgregarCampoResponse>(url, body);
+  }
+
+  getHistorial(beneficiarioId: string): Observable<HistorialItemResponse[]> {
+    const url = `${API}/proyectos/beneficiarios/${beneficiarioId}/historial`;
+    return this.http.get<HistorialItemResponse[]>(url);
+  }
+
+  cambiarFase(body: CambiarFaseRequest): Observable<CambiarFaseResponse> {
+    const url = `${API}/proyectos/beneficiarios/cambiar-fase`;
+    return this.http.post<CambiarFaseResponse>(url, body);
   }
 }

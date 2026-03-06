@@ -43,7 +43,18 @@
     </div>
 
     <!-- Table -->
-    <div class="table-container">
+    <div class="table-container relative">
+      <!-- Overlay de cambio de fase -->
+      @if (isChangingFase()) {
+        <app-loading-state
+          title="Cambiando fase..."
+          subtitle="Actualizando el beneficiario"
+          animationPath="assets/animations/loading-habitat.json"
+          size="sm"
+          [overlay]="true"
+        />
+      }
+      
       @if (filteredRows().length === 0) {
         <div class="empty-state">
           <div class="empty-state__icon">
@@ -64,7 +75,10 @@
           [enableSorting]="true"
           [enableColumnReorder]="true"
           [editable]="false"
+          [actionColumn]="actionColumnConfig"
           emptyMessage="No hay beneficiarios para mostrar"
+          (rowContextMenu)="onRowContextMenu($event)"
+          (actionClicked)="onActionClicked($event)"
         />
       }
     </div>
@@ -101,3 +115,33 @@
   (closed)="onEditarPilaModalClosed()"
   (saved)="onBulkEditCompleted($event)"
 />
+
+<!-- Context Menu (right-click on row) -->
+@if (showContextMenu()) {
+  <app-row-context-menu
+    [position]="contextMenuPosition()"
+    [beneficiarioId]="selectedBeneficiarioId()"
+    (closed)="onContextMenuClosed()"
+    (action)="onContextMenuAction($event)"
+  />
+}
+
+<!-- Modal de historial -->
+<app-historial-modal
+  [isOpen]="showHistorialModal()"
+  [historial]="historialData()"
+  [isLoading]="isLoadingHistorial()"
+  [beneficiarioId]="selectedBeneficiarioId()"
+  (closed)="onHistorialModalClosed()"
+/>
+
+<!-- Menu de cambio de fase -->
+@if (showFaseMenu()) {
+  <app-fase-menu
+    [position]="faseMenuPosition()"
+    [beneficiarioId]="selectedBeneficiarioForFase()"
+    [faseActual]="fase()"
+    (closed)="onFaseMenuClosed()"
+    (faseSelected)="onFaseSelected($event)"
+  />
+}

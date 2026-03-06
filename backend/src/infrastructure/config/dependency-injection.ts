@@ -28,7 +28,10 @@ import { ListarProyectosUseCase } from "../../domain/use-cases/listar-proyecto.u
 import { ObtenerBeneficiariosUseCase } from "../../domain/use-cases/obtener-beneficiarios.use-case.js";
 import { EditarPilaUseCase } from "../../domain/use-cases/editar-pila.use-case.js";
 import { AgregarCampoUseCase } from "../../domain/use-cases/agregar-campo.use-case.js";
+import { CambiarFaseBeneficiariosUseCase } from "../../domain/use-cases/cambiar-fase-beneficiarios.use-case.js";
 import { SocketEventEmitterService } from "../adapters/services/socket-event-emitter.service.js";
+import { HistorialBeneficiarioPrismaRepository } from "../adapters/repositories/historial-beneficiario.prisma.repository.js";
+import { HistorialService } from "../adapters/services/historial.service.js";
 import { Server } from "socket.io";
 
 /**
@@ -128,6 +131,10 @@ export class DependencyInjectionContainer {
     return new ValorCampoBeneficiarioPrismaRepository(this.getPrismaClient());
   }
 
+  static obtenerHistorialBeneficiarioRepository() {
+    return new HistorialBeneficiarioPrismaRepository(this.getPrismaClient());
+  }
+
   // Services
   static obtenerContrasenaService() {
     return new BcryptContrasenaEncriptacionService();
@@ -139,6 +146,10 @@ export class DependencyInjectionContainer {
 
   static obtenerEnvioCorreoService() {
     return new ResendEmailService();
+  }
+
+  static obtenerHistorialService() {
+    return new HistorialService(this.obtenerHistorialBeneficiarioRepository());
   }
 
   static obtenerIniciarSesionGoogle() {
@@ -238,6 +249,15 @@ export class DependencyInjectionContainer {
     );
   }
 
+  static obtenerCambiarFaseBeneficiariosUseCase() {
+    return new CambiarFaseBeneficiariosUseCase(
+      this.obtenerCampoPersonalizadoRepository(),
+      this.obtenerValorCampoBeneficiarioRepository(),
+      this.obtenerBeneficiarioRepository(),
+      this.obtenerHistorialService(),
+    );
+  }
+
   // Controllers
   static obtenerUsuarioController() {
     return new UsuarioController(
@@ -260,6 +280,8 @@ export class DependencyInjectionContainer {
       this.obtenerDuplicarProyectoUseCase(),
       this.obtenerEditarPilaUseCase(),
       this.obtenerAgregarCampoUseCase(),
+      this.obtenerCambiarFaseBeneficiariosUseCase(),
+      this.obtenerHistorialBeneficiarioRepository(),
     );
   }
 

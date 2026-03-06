@@ -224,6 +224,7 @@ export class MyComponent {
 ### Animation Files
 Store Lottie JSON files in `src/assets/animations/`:
 - `login-animation.json` - Used in auth layout left panel
+- `loading-habitat.json` - Habitat branded loading animation
 
 ## Key Components
 
@@ -253,6 +254,8 @@ Store Lottie JSON files in `src/assets/animations/`:
 - **ModalFooterComponent** - Reusable modal footer with Cancelar/Atrás and Siguiente/Guardar buttons
 - **EditarPilaComponent** - 3-step wizard modal for bulk editing beneficiaries
 - **AddFieldModalComponent** - Modal for adding new custom fields to a phase (with saving state)
+- **LoadingStateComponent** - Full-area loading with Lottie animation (supports overlay mode with blur)
+- **FaseMenuComponent** - Mini menu for changing beneficiary phase
 
 ### Feature-specific (`features/home/components/`)
 - **AlertsCard** - Alerts and pending items with severity colors
@@ -476,6 +479,53 @@ Loading placeholder that mimics content structure.
 | `table` | Table with header and rows |
 | `avatar` | Circle with optional text lines |
 | `button` | Button placeholder |
+
+---
+
+## LoadingState Component (`shared/components/loading-state/`)
+
+Full-area loading state with Lottie animation. Supports two modes: normal (solid background) and overlay (blur + semi-transparent).
+
+### Usage
+```html
+<!-- Normal mode - solid white background (default) -->
+<app-loading-state
+  title="Cargando beneficiarios"
+  subtitle="Obteniendo datos de la fase..."
+  animationPath="assets/animations/loading-habitat.json"
+/>
+
+<!-- Overlay mode - blur background, blocks interaction -->
+<app-loading-state
+  title="Cambiando fase..."
+  subtitle="Actualizando el beneficiario"
+  animationPath="assets/animations/loading-habitat.json"
+  size="sm"
+  [overlay]="true"
+/>
+```
+
+### Inputs
+| Input | Type | Default | Description |
+|-------|------|---------|-------------|
+| `title` | `string` | `'Cargando...'` | Main loading text |
+| `subtitle` | `string` | `'Preparando tu espacio...'` | Secondary text |
+| `animationPath` | `string` | `'assets/animations/loading-animation.json'` | Path to Lottie JSON |
+| `size` | `'sm'` \| `'md'` \| `'lg'` | `'md'` | Animation size (32/48/64) |
+| `overlay` | `boolean` | `false` | When true, adds blur + blocks clicks |
+
+### Overlay Mode
+When `overlay="true"`:
+- `backdrop-blur-sm` - Blurs content behind
+- `bg-white/50` - Semi-transparent white background
+- `z-50` - Appears above content, blocking all interaction
+
+### Sizes
+| Size | Dimensions |
+|------|------------|
+| `sm` | 128x128px (`w-32 h-32`) |
+| `md` | 192x192px (`w-48 h-48`) |
+| `lg` | 256x256px (`w-64 h-64`) |
 
 ---
 

@@ -382,6 +382,100 @@ Response: {
 
 ---
 
+## Change Phase System (Cambiar Fase)
+
+### Architecture
+- **Use Case**: `CambiarFaseUseCase` (`src/domain/use-cases/cambiar-fase.use-case.ts`)
+- **DTO**: `CambiarFaseDTO` (`src/application/dtos/cambiar-fase.dto.ts`)
+- **Controller method**: `ProyectoController.cambiarFase()`
+
+### Overview
+Moves one or more beneficiaries from their current phase to a new phase. Records the change in `historial_beneficiario`.
+
+### Endpoint
+```
+POST /api/proyectos/beneficiarios/cambiar-fase
+Headers: Authorization: Bearer <jwt>
+Body: {
+  proyectoId: "uuid",
+  cedulas: ["123456", "789012"],
+  faseDestino: "EJECUCION" | "FORMULACION" | "FACTURACION" | "RECHAZADO"
+}
+Response: {
+  moved: 2,
+  faseDestino: "EJECUCION",
+  notFound: []
+}
+```
+
+### Implementation Notes
+- Lookup beneficiaries by cédula field value (field with `es_identificador: true`)
+- Updates `beneficiario.fase` to the new phase
+- Creates `historial_beneficiario` record with `tipo_evento: 'CAMBIO_FASE'`
+- Returns count of moved + list of not found cédulas
+
+### Database
+- `historial_beneficiario.tipo_evento` uses enum `tipo_evento_historial` with values: `CREACION`, `EDICION`, `CAMBIO_FASE`, `ELIMINACION`
+
+---
+
+## Beneficiary History System (Historial)
+
+### Architecture
+- **Use Case**: `ObtenerHistorialUseCase` (`src/domain/use-cases/obtener-historial.use-case.ts`)
+- **Controller method**: `ProyectoController.getHistorial()`
+
+### Overview
+Retrieves the change history for a specific beneficiary, including creations, edits, and phase changes.
+
+### Endpoint
+```
+GET /api/proyectos/beneficiarios/:beneficiarioId/historial
+Headers: Authorization: Bearer <jwt>
+Response: [
+  {
+    id: "uuid",
+    tipoEvento: "CAMBIO_FASE",
+    descripcion: "Cambio de fase: FORMULACION → EJECUCION",
+    usuario: "Juan Pérez",
+    fecha: "2024-01-15T10:30:00Z"
+  }
+]
+```
+
+---
+
+## Identifier Field (Campo Identificador)
+
+### Overview
+Each project has one field marked as `es_identificador: true`. This field (typically "cédula") is used to identify beneficiaries in bulk operations.
+
+### Database Schema
+```prisma
+model CampoPersonalizado {
+  es_identificador Boolean @default(false)
+  // ... other fields
+}
+```
+
+### API Response
+The `esIdentificador` field is included in the headers response from `/api/proyectos/beneficiarios`:
+```json
+{
+  "headers": [
+    { "fieldName": "cedula", "esIdentificador": true, ... },
+    { "fieldName": "nombre", "esIdentificador": false, ... }
+  ]
+}
+```
+
+### Usage
+Frontend uses `esIdentificador` to:
+1. Find the correct field for cédula values
+2. Send cédulas to bulk operations (cambiar-fase, editar-pila)
+
+---
+
 ## ESModules Import Convention
 
 **IMPORTANT**: All local imports MUST include the `.js` extension:

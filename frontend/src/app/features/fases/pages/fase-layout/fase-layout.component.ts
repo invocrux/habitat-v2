@@ -12,11 +12,10 @@ import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, finalize } from 'rxjs';
 
-import {
-  TableComponent,
-  TableHeader,
-  TableRow,
-} from '@shared/components/table/table.component';
+import { TableComponent, TableHeader, TableRow, ActionColumnConfig } from '@shared/components/table/table.component';
+import { RowContextMenuComponent, ContextMenuPosition, RowContextAction } from '@shared/components/row-context-menu/row-context-menu.component';
+import { HistorialModalComponent, HistorialItem } from '@shared/components/historial-modal/historial-modal.component';
+import { FaseMenuComponent, FaseMenuPosition, FaseChangeEvent } from '@shared/components/fase-menu/fase-menu.component';
 import { TableToolbarComponent } from '@shared/components/table-toolbar/table-toolbar.component';
 import { AlertComponent } from '@shared/components/alert/alert.component';
 import { PageTitleComponent, BreadcrumbItem } from '@shared/components/page-title/page-title.component';
@@ -27,7 +26,7 @@ import { ToastService } from '@shared/services/toast.service';
 import { ExportService } from '@shared/services/export.service';
 import { SelectedProjectService } from '@core/services/selected-project.service';
 
-import { FasesService } from '../../services/fases.service';
+import { FasesService, HistorialItemResponse, CambiarFaseResponse } from '../../services/fases.service';
 import { FaseType, FASE_CONFIG } from '../../utils/fase.config';
 import { BeneficiariosResponse, Header } from '@features/fases/utils';
 import { ImportProjectsModalComponent, ExistingHeader } from '@features/proyectos/components';
@@ -48,6 +47,9 @@ import { Process, ProcessTypeOption } from '@features/proyectos/utils/proyecto.i
     ImportProjectsModalComponent,
     AddFieldModalComponent,
     EditarPilaComponent,
+    RowContextMenuComponent,
+    HistorialModalComponent,
+    FaseMenuComponent,
   ],
   templateUrl: './fase-layout.component.html',
   styleUrl: './fase-layout.component.scss',
@@ -83,6 +85,22 @@ export class FaseLayoutComponent implements OnInit {
   
   // Modal de editar en pila
   readonly showEditarPilaModal = signal(false);
+  
+  // Context menu
+  readonly showContextMenu = signal(false);
+  readonly contextMenuPosition = signal<ContextMenuPosition>({ x: 0, y: 0 });
+  readonly selectedBeneficiarioId = signal<string>('');
+  
+  // Modal de historial
+  readonly showHistorialModal = signal(false);
+  readonly historialData = signal<HistorialItem[]>([]);
+  readonly isLoadingHistorial = signal(false);
+  
+  // Menu de cambio de fase
+  readonly showFaseMenu = signal(false);
+  readonly faseMenuPosition = signal<FaseMenuPosition>({ x: 0, y: 0 });
+  readonly selectedBeneficiarioForFase = signal<string>('');
+  readonly isChangingFase = signal(false);
 
   // Paginación
   readonly currentPage = signal(1);
@@ -149,6 +167,20 @@ export class FaseLayoutComponent implements OnInit {
       value: h.fieldName,
       label: h.fieldName,
     }));
+  });
+  
+  // Configuracion de la columna de accion "MOVER"
+  readonly actionColumnConfig: ActionColumnConfig = {
+    headerLabel: 'MOVER',
+    icon: 'lucideArrowLeftRight',
+    tooltip: 'Cambiar de fase',
+    width: '80px',
+  };
+  
+  // Campo identificador (para obtener la cedula de cada row)
+  readonly campoIdentificador = computed(() => {
+    const headers = this.rawHeaders();
+    return headers.find(h => h.esIdentificador)?.fieldName || null;
   });
   
   // Referencias a modales para controlar estado de saving
@@ -423,6 +455,147 @@ export class FaseLayoutComponent implements OnInit {
         
         // Refrescar la tabla para mostrar los cambios
         this.loadBeneficiarios();
+      });
+  }
+
+  // ========================================
+  // Context Menu & Historial
+  // ========================================
+  
+  onRowContextMenu(event: { row: TableRow; position: { x: number; y: number } }): void {
+    this.selectedBeneficiarioId.set(event.row['id']);
+    this.contextMenuPosition.set(event.position);
+    this.showContextMenu.set(true);
+  }
+  
+  onContextMenuClosed(): void {
+    this.showContextMenu.set(false);
+  }
+  
+  onContextMenuAction(event: { action: RowContextAction; beneficiarioId: string }): void {
+    this.showContextMenu.set(false);
+    
+    if (event.action === 'viewHistory') {
+      this.openHistorialModal(event.beneficiarioId);
+    }
+    // Future: handle 'changePhase' action
+  }
+  
+  private openHistorialModal(beneficiarioId: string): void {
+    this.showHistorialModal.set(true);
+    this.selectedBeneficiarioId.set(beneficiarioId);
+    this.isLoadingHistorial.set(true);
+    this.historialData.set([]);
+    
+    this.fasesService
+      .getHistorial(beneficiarioId)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        catchError((error) => {
+          this.isLoadingHistorial.set(false);
+          return this.errorHandler.handle(error);
+        }),
+      )
+      .subscribe((response: HistorialItemResponse[]) => {
+        this.isLoadingHistorial.set(false);
+        // Map response to HistorialItem (they match, but explicit for clarity)
+        this.historialData.set(response as HistorialItem[]);
+      });
+  }
+  
+  onHistorialModalClosed(): void {
+    this.showHistorialModal.set(false);
+    this.historialData.set([]);
+  }
+
+  // ========================================
+  // Fase Menu (Cambio de fase individual)
+  // ========================================
+  
+  onActionClicked(event: { row: TableRow; position: { x: number; y: number } }): void {
+    this.selectedBeneficiarioForFase.set(event.row['id']);
+    this.faseMenuPosition.set(event.position);
+    this.showFaseMenu.set(true);
+  }
+  
+  onFaseMenuClosed(): void {
+    this.showFaseMenu.set(false);
+  }
+  
+  onFaseSelected(event: FaseChangeEvent): void {
+    this.showFaseMenu.set(false);
+    
+    // Obtener el valor del campo identificador para este beneficiario
+    const rows = this.rows();
+    const row = rows.find(r => r['id'] === event.beneficiarioId);
+    
+    if (!row) {
+      this.toast.error({
+        title: 'Error',
+        message: 'No se encontró el beneficiario seleccionado.',
+      });
+      return;
+    }
+    
+    const campoId = this.campoIdentificador();
+    if (!campoId) {
+      this.toast.error({
+        title: 'Error',
+        message: 'El proyecto no tiene un campo identificador definido.',
+      });
+      return;
+    }
+    
+    const cedula = row[campoId];
+    if (!cedula) {
+      this.toast.error({
+        title: 'Error',
+        message: 'El beneficiario no tiene valor en el campo identificador.',
+      });
+      return;
+    }
+    
+    const proyectoId = this.proyectoId();
+    if (!proyectoId) {
+      this.toast.error({
+        title: 'Error',
+        message: 'No hay un proyecto seleccionado.',
+      });
+      return;
+    }
+    
+    // Llamar al backend
+    this.isChangingFase.set(true);
+    
+    this.fasesService
+      .cambiarFase({
+        proyectoId,
+        cedulas: [cedula],
+        faseDestino: event.faseDestino,
+      })
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        catchError((error) => {
+          this.isChangingFase.set(false);
+          return this.errorHandler.handle(error);
+        }),
+      )
+      .subscribe((response) => {
+        this.isChangingFase.set(false);
+        
+        if (response.moved > 0) {
+          this.toast.success({
+            title: 'Fase actualizada',
+            message: `Beneficiario movido a ${response.faseDestino}.`,
+          });
+          // Refrescar la tabla
+          this.loadBeneficiarios();
+        } else {
+          this.toast.warning({
+            title: 'Sin cambios',
+            message: 'No se pudo mover el beneficiario.',
+          });
+        }
       });
   }
 }

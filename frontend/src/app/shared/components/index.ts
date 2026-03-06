@@ -22,3 +22,6 @@ export * from './add-field-modal/add-field-modal.component';
 export * from './editar-pila/editar-pila.component';
 export * from './modal-footer/modal-footer.component';
 export * from './modal-header/modal-header.component';
+export * from './row-context-menu/row-context-menu.component';
+export * from './historial-modal/historial-modal.component';
+export * from './fase-menu/fase-menu.component';

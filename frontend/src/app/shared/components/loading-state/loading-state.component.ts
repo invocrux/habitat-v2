@@ -14,6 +14,9 @@ export class LoadingStateComponent {
   subtitle = input<string>('Preparando tu espacio de trabajo...');
   animationPath = input<string>('assets/animations/loading-animation.json');
   size = input<'sm' | 'md' | 'lg'>('md');
+  
+  /** Si es true, el fondo tiene blur y bloquea interacción (overlay mode) */
+  overlay = input<boolean>(false);
 
   // Opciones de Lottie basadas en el path
   lottieOptions = computed<AnimationOptions>(() => ({
@@ -30,5 +33,12 @@ export class LoadingStateComponent {
       lg: 'w-64 h-64'
     };
     return sizes[this.size()];
+  });
+
+  // Clases del contenedor principal
+  containerClasses = computed(() => {
+    const base = 'absolute inset-0 flex flex-col items-center justify-center';
+    const overlayClasses = this.overlay() ? 'backdrop-blur-sm bg-white/50 z-50' : '';
+    return `${base} ${overlayClasses}`;
   });
 }

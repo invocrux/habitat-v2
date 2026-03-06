@@ -62,6 +62,7 @@ model Usuario {
   beneficiarios       Beneficiario[]
   campos_creados      CampoPersonalizado[]
   valores_modificados ValorCampoBeneficiario[]
+  historial_acciones  HistorialBeneficiario[]
   @@map("usuario")
   @@index([email])
   @@index([rol_id])
@@ -137,6 +138,7 @@ model Beneficiario {
   proyecto            Proyecto  @relation(fields: [proyecto_id], references: [id], onDelete: Cascade)
   usuario             Usuario   @relation(fields: [modificado_by], references: [id], onDelete: Restrict)
   valores_campos      ValorCampoBeneficiario[]
+  historial           HistorialBeneficiario[]
   @@map("beneficiario")
   @@index([proyecto_id])
   @@index([modificado_by])
@@ -181,4 +183,34 @@ model ValorCampoBeneficiario {
   @@map("valor_campo_beneficiario")
   @@index([campo_id])
   @@index([beneficiario_id])
+}
+
+enum TipoEventoHistorial {
+  CREACION
+  EDICION
+  CAMBIO_FASE
+  ELIMINACION
+
+  @@map("tipo_evento_historial")
+}
+
+model HistorialBeneficiario {
+  id                  String    @id @default(uuid())
+  beneficiario_id     String
+  tipo_evento         TipoEventoHistorial
+  descripcion         String
+  datos_anteriores    Json?
+  datos_nuevos        Json?
+  usuario_id          String
+  fecha_evento        DateTime  @default(now())
+  metadata            Json?
+  
+  beneficiario        Beneficiario @relation(fields: [beneficiario_id], references: [id], onDelete: Cascade)
+  usuario             Usuario   @relation(fields: [usuario_id], references: [id], onDelete: Restrict)
+  
+  @@map("historial_beneficiario")
+  @@index([beneficiario_id])
+  @@index([usuario_id])
+  @@index([tipo_evento])
+  @@index([fecha_evento])
 }

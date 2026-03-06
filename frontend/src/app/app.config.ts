@@ -64,6 +64,7 @@ import {
   lucideCornerDownLeft,
   lucideExternalLink,
   lucideSave,
+  lucideArrowLeftRight,
 } from '@ng-icons/lucide';
 
 import { routes } from './app.routes';
@@ -133,6 +134,7 @@ export const appConfig: ApplicationConfig = {
       lucideCornerDownLeft,
       lucideExternalLink,
       lucideSave,
+      lucideArrowLeftRight,
     }),
     provideLottieOptions({
       player: () => import('lottie-web'),
