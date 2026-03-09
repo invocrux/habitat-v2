@@ -15,6 +15,7 @@ import { FormFieldComponent } from '../form-field/form-field.component';
 import { FormSelectComponent, SelectOption } from '../form-select/form-select.component';
 import { ModalFooterComponent } from '../modal-footer/modal-footer.component';
 import { ModalHeaderComponent } from '../modal-header/modal-header.component';
+import { backdropAnimation, modalContentAnimation } from '../../animations';
 import {
   DataType,
   Process,
@@ -44,6 +45,7 @@ interface Step {
   imports: [ReactiveFormsModule, NgIcon, FormFieldComponent, FormSelectComponent, ModalFooterComponent, ModalHeaderComponent],
   templateUrl: './add-field-modal.component.html',
   styleUrl: './add-field-modal.component.scss',
+  animations: [backdropAnimation, modalContentAnimation],
 })
 export class AddFieldModalComponent {
   private readonly destroyRef = inject(DestroyRef);

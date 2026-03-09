@@ -9,10 +9,12 @@ import { NgIcon } from '@ng-icons/core';
 })
 export class ModalHeaderComponent {
   // Inputs
-  title = input.required<string>();
+  readonly title = input.required<string>();
+  /** Optional icon name (e.g., 'lucideHistory') */
+  readonly icon = input<string>();
 
   // Outputs
-  close = output<void>();
+  readonly close = output<void>();
 
   onClose(): void {
     this.close.emit();

@@ -14,6 +14,7 @@ import { NgIcon } from '@ng-icons/core';
 import { FormSelectComponent, SelectOption } from '../form-select/form-select.component';
 import { ModalFooterComponent } from '../modal-footer/modal-footer.component';
 import { ModalHeaderComponent } from '../modal-header/modal-header.component';
+import { backdropAnimation, modalContentAnimation } from '../../animations';
 
 export interface EditarPilaData {
   proyectoId: string;
@@ -32,6 +33,7 @@ interface Step {
   imports: [ReactiveFormsModule, NgIcon, FormSelectComponent, ModalFooterComponent, ModalHeaderComponent],
   templateUrl: './editar-pila.component.html',
   styleUrl: './editar-pila.component.scss',
+  animations: [backdropAnimation, modalContentAnimation],
 })
 export class EditarPilaComponent {
   private readonly destroyRef = inject(DestroyRef);

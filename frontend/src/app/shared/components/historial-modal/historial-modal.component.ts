@@ -1,6 +1,9 @@
-import { ChangeDetectionStrategy, Component, input, output, signal, computed } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output, computed, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { NgIcon } from '@ng-icons/core';
+import { ModalHeaderComponent } from '../modal-header/modal-header.component';
+import { ModalFooterComponent } from '../modal-footer/modal-footer.component';
+import { backdropAnimation, modalContentAnimation } from '../../animations';
 
 export enum TipoEventoHistorial {
   CREACION = 'CREACION',
@@ -25,21 +28,22 @@ export interface HistorialItem {
 
 @Component({
   selector: 'app-historial-modal',
-  imports: [CommonModule, NgIcon],
+  imports: [CommonModule, NgIcon, ModalHeaderComponent, ModalFooterComponent],
   templateUrl: './historial-modal.component.html',
   styleUrl: './historial-modal.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  animations: [backdropAnimation, modalContentAnimation],
 })
 export class HistorialModalComponent {
   /** Controla si el modal está visible */
   readonly isOpen = input.required<boolean>();
-  
+
   /** Items del historial a mostrar */
   readonly historial = input<HistorialItem[]>([]);
-  
+
   /** Indica si está cargando datos */
   readonly isLoading = input<boolean>(false);
-  
+
   /** Identificador del beneficiario (para mostrar en el header si se quiere) */
   readonly beneficiarioId = input<string>('');
 
@@ -59,6 +63,13 @@ export class HistorialModalComponent {
     }
   }
 
+  constructor() {
+    effect(() => {
+        console.log('historial', this.historial());
+
+    })
+  }
+
   /**
    * Formatea la fecha relativa (Hoy, Ayer, o fecha completa)
    */
@@ -71,10 +82,10 @@ export class HistorialModalComponent {
     const esHoy = fecha.toDateString() === hoy.toDateString();
     const esAyer = fecha.toDateString() === ayer.toDateString();
 
-    const hora = fecha.toLocaleTimeString('es-ES', { 
-      hour: '2-digit', 
+    const hora = fecha.toLocaleTimeString('es-ES', {
+      hour: '2-digit',
       minute: '2-digit',
-      hour12: true 
+      hour12: true
     });
 
     if (esHoy) {
@@ -140,7 +151,7 @@ export class HistorialModalComponent {
   getCampoEditado(item: HistorialItem): string | null {
     if (item.tipoEvento !== TipoEventoHistorial.EDICION) return null;
     if (!item.datosAnteriores && !item.datosNuevos) return null;
-    
+
     const keys = Object.keys(item.datosNuevos || item.datosAnteriores || {});
     return keys[0] || null;
   }
@@ -150,16 +161,16 @@ export class HistorialModalComponent {
    */
   getValorAnterior(item: HistorialItem): string {
     if (!item.datosAnteriores) return '-';
-    
+
     if (item.tipoEvento === TipoEventoHistorial.CAMBIO_FASE) {
       return String(item.datosAnteriores['fase'] || '-');
     }
-    
+
     const campo = this.getCampoEditado(item);
     if (campo && item.datosAnteriores[campo] !== undefined) {
       return String(item.datosAnteriores[campo]);
     }
-    
+
     return '-';
   }
 
@@ -168,16 +179,16 @@ export class HistorialModalComponent {
    */
   getValorNuevo(item: HistorialItem): string {
     if (!item.datosNuevos) return '-';
-    
+
     if (item.tipoEvento === TipoEventoHistorial.CAMBIO_FASE) {
       return String(item.datosNuevos['fase'] || '-');
     }
-    
+
     const campo = this.getCampoEditado(item);
     if (campo && item.datosNuevos[campo] !== undefined) {
       return String(item.datosNuevos[campo]);
     }
-    
+
     return '-';
   }
 
@@ -185,7 +196,7 @@ export class HistorialModalComponent {
    * Determina si mostrar la tarjeta de cambios
    */
   showChangesCard(item: HistorialItem): boolean {
-    return item.tipoEvento === TipoEventoHistorial.EDICION || 
+    return item.tipoEvento === TipoEventoHistorial.EDICION ||
            item.tipoEvento === TipoEventoHistorial.CAMBIO_FASE;
   }
 }

@@ -56,6 +56,17 @@ export class HistorialBeneficiarioPrismaRepository implements IHistorialBenefici
     const resultados = await this.prisma.historialBeneficiario.findMany({
       where: { beneficiario_id: beneficiarioId },
       orderBy: { fecha_evento: "desc" },
+      include: {
+        usuario: {
+          select: {
+            nombre: true,
+            apellido: true,
+            rol: {
+              select: { nombre: true },
+            },
+          },
+        },
+      },
     });
 
     return resultados.map((r) => this.mapearDb(r));
@@ -67,12 +78,28 @@ export class HistorialBeneficiarioPrismaRepository implements IHistorialBenefici
     const resultados = await this.prisma.historialBeneficiario.findMany({
       where: { beneficiario_id: { in: beneficiarioIds } },
       orderBy: { fecha_evento: "desc" },
+      include: {
+        usuario: {
+          select: {
+            nombre: true,
+            apellido: true,
+            rol: {
+              select: { nombre: true },
+            },
+          },
+        },
+      },
     });
 
     return resultados.map((r) => this.mapearDb(r));
   }
 
   private mapearDb(record: any): HistorialBeneficiario {
+    const nombreCompleto = record.usuario
+      ? `${record.usuario.nombre} ${record.usuario.apellido}`.trim()
+      : null;
+    const rolNombre = record.usuario?.rol?.nombre || null;
+
     return new HistorialBeneficiario({
       id: record.id,
       beneficiarioId: record.beneficiario_id,
@@ -81,6 +108,8 @@ export class HistorialBeneficiarioPrismaRepository implements IHistorialBenefici
       datosAnteriores: record.datos_anteriores as Record<string, unknown> | null,
       datosNuevos: record.datos_nuevos as Record<string, unknown> | null,
       usuarioId: record.usuario_id,
+      usuarioNombre: nombreCompleto,
+      usuarioRol: rolNombre,
       fechaEvento: record.fecha_evento,
       metadata: record.metadata as Record<string, unknown> | null,
     });

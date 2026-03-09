@@ -1,6 +1,7 @@
 import { ApplicationConfig, provideZoneChangeDetection } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { provideAnimations } from '@angular/platform-browser/animations';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { provideIcons } from '@ng-icons/core';
 import { provideLottieOptions } from 'ngx-lottie';
@@ -65,6 +66,12 @@ import {
   lucideExternalLink,
   lucideSave,
   lucideArrowLeftRight,
+  // Asistente Habitat icons
+  lucideMessageSquarePlus,
+  lucidePaperclip,
+  lucideArrowUp,
+  lucideType,
+  lucideBot,
 } from '@ng-icons/lucide';
 
 import { routes } from './app.routes';
@@ -74,6 +81,7 @@ export const appConfig: ApplicationConfig = {
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(routes),
     provideHttpClient(withInterceptors([authInterceptor])),
+    provideAnimations(),
     provideIcons({
       lucidePlus,
       lucideListFilter,
@@ -135,6 +143,12 @@ export const appConfig: ApplicationConfig = {
       lucideExternalLink,
       lucideSave,
       lucideArrowLeftRight,
+      // Asistente Habitat icons
+      lucideMessageSquarePlus,
+      lucidePaperclip,
+      lucideArrowUp,
+      lucideType,
+      lucideBot,
     }),
     provideLottieOptions({
       player: () => import('lottie-web'),

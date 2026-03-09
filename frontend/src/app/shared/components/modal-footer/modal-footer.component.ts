@@ -9,25 +9,30 @@ import { NgIcon } from '@ng-icons/core';
 })
 export class ModalFooterComponent {
   // Inputs
-  currentStep = input<number>(1);
-  isLastStep = input<boolean>(false);
-  canContinue = input<boolean>(true);
-  isSaving = input<boolean>(false);
-  
+  readonly currentStep = input<number>(1);
+  readonly isLastStep = input<boolean>(false);
+  readonly canContinue = input<boolean>(true);
+  readonly isSaving = input<boolean>(false);
+
+  /** Single button mode - shows only one button aligned right (e.g., "Cerrar") */
+  readonly singleButton = input<boolean>(false);
+
   // Labels personalizables
-  cancelLabel = input<string>('Cancelar');
-  backLabel = input<string>('Atrás');
-  nextLabel = input<string>('Siguiente');
-  saveLabel = input<string>('Guardar');
-  savingLabel = input<string>('Guardando...');
+  readonly cancelLabel = input<string>('Cancelar');
+  readonly backLabel = input<string>('Atrás');
+  readonly nextLabel = input<string>('Siguiente');
+  readonly saveLabel = input<string>('Guardar');
+  readonly savingLabel = input<string>('Guardando...');
+  /** Label for single button mode */
+  readonly singleButtonLabel = input<string>('Cerrar');
 
   // Computed: disable all actions while saving
-  isDisabled = computed(() => !this.canContinue() || this.isSaving());
+  readonly isDisabled = computed(() => !this.canContinue() || this.isSaving());
 
   // Outputs
-  cancel = output<void>();
-  back = output<void>();
-  next = output<void>();
+  readonly cancel = output<void>();
+  readonly back = output<void>();
+  readonly next = output<void>();
 
   onCancel(): void {
     if (this.isSaving()) return;

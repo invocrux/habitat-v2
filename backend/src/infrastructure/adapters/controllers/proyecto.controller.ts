@@ -187,6 +187,8 @@ export class ProyectoController {
         datosAnteriores: h.datosAnteriores,
         datosNuevos: h.datosNuevos,
         usuarioId: h.usuarioId,
+        usuarioNombre: h.usuarioNombre,
+        usuarioRol: h.usuarioRol,
         fechaEvento: h.fechaEvento.toISOString(),
         metadata: h.metadata,
       }));

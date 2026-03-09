@@ -250,8 +250,8 @@ Store Lottie JSON files in `src/assets/animations/`:
 - **PageHeaderComponent** - Toolbar container with `justify-between` for left/right content projection
 - **IconButtonComponent** - Square icon button (36x36) for toolbar actions
 - **PrimaryButtonComponent** - Primary action button (orange) with icon + label
-- **ModalHeaderComponent** - Reusable modal header with title and close button
-- **ModalFooterComponent** - Reusable modal footer with Cancelar/Atrás and Siguiente/Guardar buttons
+- **ModalHeaderComponent** - Reusable modal header with optional icon, title, and close button
+- **ModalFooterComponent** - Reusable modal footer with wizard or single-button modes
 - **EditarPilaComponent** - 3-step wizard modal for bulk editing beneficiaries
 - **AddFieldModalComponent** - Modal for adding new custom fields to a phase (with saving state)
 - **LoadingStateComponent** - Full-area loading with Lottie animation (supports overlay mode with blur)
@@ -630,22 +630,61 @@ combineLatest([
 
 ## Animations
 
+### Tailwind CSS Animations
 Custom animations defined in `tailwind.config.js`:
 
-### Available Classes
+#### Available Classes
 - `animate-fade-in` - Fade in with slight slide up (0.3s)
 - `animate-fade-in-scale` - Fade in with scale effect (0.3s)
 - `animate-slide-in-right` - Slide in from right (0.3s) - used by toasts
 - `animate-slide-out-right` - Slide out to right (0.3s) - used by toasts
 - `animate-progress-bar` - Progress bar countdown (duration set dynamically)
 
-### Usage
+#### Usage
 ```html
 <div class="animate-fade-in">Content appears with animation</div>
 ```
 
+### Angular Animations (for Modals)
+For components that need **enter AND exit** animations (like modals), use Angular Animations instead of Tailwind classes. This is because `@if` removes elements from DOM immediately - Angular Animations let Angular wait for the exit animation to complete.
+
+#### Available Triggers (`shared/animations/modal.animations.ts`)
+- `@backdrop` - Fade in/out for modal backdrop (200ms in, 150ms out)
+- `@modalContent` - Scale + fade for modal content (200ms in, 150ms out)
+
+#### Usage in Modals
+```typescript
+import { backdropAnimation, modalContentAnimation } from '../../animations';
+
+@Component({
+  animations: [backdropAnimation, modalContentAnimation],
+})
+export class MyModalComponent { }
+```
+
+```html
+@if (isOpen()) {
+  <div @backdrop class="modal-backdrop fixed inset-0 bg-slate-900/40 ...">
+    <div @modalContent class="bg-white rounded-xl ...">
+      <!-- Modal content -->
+    </div>
+  </div>
+}
+```
+
+**IMPORTANT:** When using Angular animations:
+- Remove `animate-fade-in` and `animate-fade-in-scale` CSS classes from the elements
+- Use `@backdrop` and `@modalContent` triggers instead
+- The exit animation will play automatically when `isOpen()` becomes false
+
+#### Modals Using Angular Animations
+- `HistorialModalComponent`
+- `EditarPilaComponent` 
+- `AddFieldModalComponent`
+
 ### Configuration Location
 - `tailwind.config.js` - Animation keyframes and classes for Tailwind
+- `src/app/shared/animations/` - Angular animation triggers for modals
 - `src/styles.scss` - CSS fallback for animations (if needed)
 
 ## File Locations
@@ -660,6 +699,7 @@ Custom animations defined in `tailwind.config.js`:
 
 ### Barrel Exports
 - `core/directives/index.ts`
+- `shared/animations/index.ts` - Modal animations (backdropAnimation, modalContentAnimation)
 - `shared/components/index.ts` - Includes ModalHeaderComponent, ModalFooterComponent, EditarPilaComponent, AddFieldModalComponent
 - `shared/services/index.ts`
 - `features/home/components/index.ts`
@@ -1031,69 +1071,81 @@ Reusable tooltip directive with slide-in animation and arrow indicator. Same vis
 ## Modal Microcomponents
 
 ### ModalHeaderComponent (`shared/components/modal-header/`)
-Reusable header for all modal dialogs. Simple design with title and close button.
+Reusable header for all modal dialogs. Supports optional icon display.
 
 ```html
-<app-modal-header title="Editar en Pila" (closeClicked)="onClose()" />
+<!-- Without icon -->
+<app-modal-header title="Editar Usuario" (close)="onClose()" />
+
+<!-- With icon -->
+<app-modal-header title="Historial de Cambios" icon="lucideHistory" (close)="onClose()" />
+<app-modal-header title="Agregar campo" icon="lucidePlus" (close)="onClose()" />
+<app-modal-header title="Editar en Pila" icon="lucideLayers" (close)="onClose()" />
 ```
 
 **Inputs:**
 - `title` (required) - Modal title text
+- `icon` (optional) - Lucide icon name (e.g., `lucideHistory`, `lucidePlus`)
 
 **Outputs:**
-- `closeClicked` - Emits when X button is clicked
+- `close` - Emits when X button is clicked
 
 ### ModalFooterComponent (`shared/components/modal-footer/`)
-Reusable footer for modal dialogs. Context-aware buttons that change based on step. Includes built-in saving state with spinner.
+Reusable footer for modal dialogs. Supports two modes: wizard (multi-step) and single button.
 
 ```html
-<!-- Single step modal -->
-<app-modal-footer
-  [currentStep]="1"
-  [totalSteps]="1"
-  (cancelClicked)="onClose()"
-  (nextClicked)="onSave()"
+<!-- Single button mode (for info/view modals like Historial) -->
+<app-modal-footer 
+  [singleButton]="true" 
+  singleButtonLabel="Cerrar"
+  (cancel)="onClose()" 
 />
 
 <!-- Multi-step wizard -->
 <app-modal-footer
   [currentStep]="currentStep()"
-  [totalSteps]="3"
-  (cancelClicked)="onCancelOrBack()"
-  (nextClicked)="onNextOrSave()"
+  [isLastStep]="isLastStep()"
+  (cancel)="onClose()"
+  (back)="previousStep()"
+  (next)="nextStep()"
 />
 
 <!-- With saving state -->
 <app-modal-footer
   [currentStep]="1"
-  [totalSteps]="1"
+  [isLastStep]="true"
   [isSaving]="isSaving()"
   savingLabel="Guardando..."
-  (cancelClicked)="onClose()"
-  (nextClicked)="onSave()"
+  (cancel)="onClose()"
+  (next)="onSave()"
 />
 ```
 
 **Inputs:**
 - `currentStep` - Current step number (1-indexed)
-- `totalSteps` - Total number of steps
-- `cancelLabel` - Custom label for cancel button (default: context-aware)
-- `nextLabel` - Custom label for next button (default: context-aware)
-- `isSaving` - When true, shows spinner and disables buttons (default: false)
-- `savingLabel` - Text to show next to spinner (default: "Guardando...")
+- `isLastStep` - Whether this is the last step (shows "Guardar" instead of "Siguiente")
 - `canContinue` - Enable/disable the next/save button (default: true)
+- `isSaving` - When true, shows spinner and disables buttons (default: false)
+- `singleButton` - Single button mode, shows only one button aligned right (default: false)
+- `cancelLabel` - Custom label for cancel button (default: "Cancelar")
+- `backLabel` - Custom label for back button (default: "Atrás")
+- `nextLabel` - Custom label for next button (default: "Siguiente")
+- `saveLabel` - Custom label for save button (default: "Guardar")
+- `savingLabel` - Text to show next to spinner (default: "Guardando...")
+- `singleButtonLabel` - Label for single button mode (default: "Cerrar")
 
 **Outputs:**
-- `cancelClicked` - Emits when Cancelar/Atrás is clicked
-- `nextClicked` - Emits when Siguiente/Guardar is clicked
+- `cancel` - Emits when Cancelar is clicked (or single button in singleButton mode)
+- `back` - Emits when Atrás is clicked
+- `next` - Emits when Siguiente/Guardar is clicked
 
 **Button Behavior:**
-| Step | Cancel Button | Next Button |
-|------|---------------|-------------|
-| First | "Cancelar" | "Siguiente" |
+| Step | Left Button | Right Button |
+|------|-------------|--------------|
+| First (step 1) | "Cancelar" | "Siguiente" |
 | Middle | "Atrás" | "Siguiente" |
 | Last | "Atrás" | "Guardar" |
-| Single (1/1) | "Cancelar" | "Guardar" |
+| Single button mode | - | Custom label |
 
 **Saving State Behavior:**
 - Shows inline SVG spinner + savingLabel text
@@ -1271,3 +1323,195 @@ The frontend is deployed on Vercel and connects to the backend on Render.
 - **Build Command:** `ng build --configuration=production`
 - **Output Directory:** `dist/habitat-v2`
 - **Root Directory:** `frontend`
+
+---
+
+## Asistente Habitat (`features/asistente-habitat/`)
+
+AI-powered chat assistant that opens as a sidebar drawer from the header. Uses local AI provider with LangChain (tools, RAG) for database access.
+
+### Architecture
+
+The assistant is built as modular components (like puzzle pieces) assembled in a layout:
+
+```
+features/asistente-habitat/
+├── components/
+│   ├── chat-layout/           # Main container (450px sidebar drawer)
+│   ├── chat-header/           # Toolbar (new chat, settings, more, close)
+│   ├── chat-welcome/          # Welcome screen with Lottie + idea suggestions
+│   ├── chat-input/            # Message input with file attachment
+│   ├── chat-message-user/     # User message bubble with avatar/initials
+│   ├── chat-message-ai/       # AI response bubble (Markdown support)
+│   ├── chat-messages/         # Messages container (placeholder)
+│   └── index.ts               # Barrel export
+├── services/
+│   └── asistente.service.ts   # AI communication service (placeholder)
+└── utils/
+    ├── asistente.interfaces.ts # Types/interfaces (placeholder)
+    └── index.ts
+```
+
+### Opening the Assistant
+
+The assistant is triggered from the header via a bot icon (`lucideBot`):
+
+```typescript
+// layout/components/header/header.component.ts
+showAsistente = signal(false);
+
+onAsistenteClick(): void {
+  this.showAsistente.set(true);
+}
+```
+
+```html
+<!-- Header template -->
+<button (click)="onAsistenteClick()" aria-label="Asistente Habitat">
+  <ng-icon name="lucideBot" size="20"></ng-icon>
+</button>
+
+<!-- Chat Layout (always in DOM, controlled by isOpen) -->
+<app-chat-layout [isOpen]="showAsistente()" (closed)="onCloseAsistente()" />
+```
+
+### Sidebar Animations (`shared/animations/sidebar.animations.ts`)
+
+Custom Angular animations for the drawer:
+
+```typescript
+// Backdrop fade
+@sidebarBackdrop - fade in (200ms) / fade out (150ms)
+
+// Panel slide
+@sidebarPanel - slide in from right (300ms) / slide out (200ms)
+```
+
+**Usage:**
+```typescript
+@Component({
+  animations: [sidebarBackdropAnimation, sidebarPanelAnimation],
+})
+export class ChatLayoutComponent {
+  isOpen = input<boolean>(false);
+}
+```
+
+```html
+@if (isOpen()) {
+  <div @sidebarBackdrop class="chat-backdrop fixed inset-0 bg-slate-900/30 z-40">
+    <aside @sidebarPanel class="absolute right-0 top-0 h-full w-[450px] ...">
+      <!-- Content -->
+    </aside>
+  </div>
+}
+```
+
+**IMPORTANT:** The `@if` must be INSIDE the component (not in the parent) for exit animations to work.
+
+### ChatLayoutComponent
+
+Main container that assembles all pieces:
+
+**Inputs:**
+- `isOpen` - Controls visibility with animations
+
+**Outputs:**
+- `closed` - Emits when backdrop or close button clicked
+
+**Internal State:**
+- `messages` - Array of `ChatMessage` objects
+- `hasMessages` - Shows welcome screen when false, messages when true
+
+### ChatWelcomeComponent
+
+Welcome screen shown when no messages exist:
+
+- Lottie animation (`assets/animations/animation-ia.json`)
+- Title: "Hola, soy el asistente de Habitat."
+- Subtitle: "¿En qué puedo ayudarte hoy?"
+- Clickable idea suggestions that emit to parent
+
+**Output:**
+- `ideaClicked` - Emits the idea text when clicked
+
+### ChatInputComponent
+
+Message input with file attachment support:
+
+**Features:**
+- Text input with Enter to send (Shift+Enter for newline)
+- File attachment button (accepts: `.pdf`, `.xlsx`, `.xls`, `.csv`)
+- Send button
+- Footer: "Markdown supported" | "Press ↵ to send"
+
+**Outputs:**
+- `messageSent` - Emits message text
+- `fileAttached` - Emits File object
+
+### ChatMessageUserComponent
+
+User message bubble:
+
+- Avatar with user photo or initials fallback
+- Uses `UserService` to get user data
+- Orange background (`bg-orange-50`)
+
+**Input:**
+- `message` - Message text
+
+### ChatMessageAiComponent
+
+AI response bubble:
+
+- White background
+- Supports Markdown rendering (placeholder)
+- No avatar
+
+**Input:**
+- `message` - Message text
+
+### Message Interface
+
+```typescript
+interface ChatMessage {
+  role: 'user' | 'assistant';
+  content: string;
+}
+```
+
+### Header Toolbar Buttons
+
+All buttons use `TooltipDirective` with `position="bottom"`:
+
+| Button | Icon | Action |
+|--------|------|--------|
+| New Chat | `lucidePlus` | Reset conversation |
+| Settings | `lucideSettings` | Open settings (placeholder) |
+| More | `lucideEllipsis` | More options (placeholder) |
+| Close | `lucideX` | Close assistant |
+
+### Icons Used
+
+Added to `app.config.ts`:
+- `lucideMessageSquarePlus` (not used, kept for reference)
+- `lucidePaperclip` - Attach file
+- `lucideArrowUp` - Send message
+- `lucideType` - Markdown indicator
+- `lucideBot` - Header trigger button
+
+### Styling Notes
+
+- Sidebar width: `w-[450px]`
+- Backdrop: `bg-slate-900/30` (NO blur)
+- User message: `bg-orange-50`
+- AI message: `bg-white`
+- Buttons: NO `hover:bg-slate-100` (per project convention)
+
+### Future Integration
+
+The assistant will integrate with:
+- Local AI provider (LangChain)
+- Database access via tools/RAG
+- No conversation history persistence (ephemeral)
+- No streaming (complete responses only)

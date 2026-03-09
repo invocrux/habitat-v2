@@ -1,0 +1,110 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, output, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { catchError, finalize, EMPTY } from 'rxjs';
+import { TooltipDirective } from '@core/directives';
+import { NgIcon } from '@ng-icons/core';
+import {
+  sidebarBackdropAnimation,
+  sidebarPanelAnimation,
+} from '@shared/animations';
+import { ChatWelcomeComponent } from '../chat-welcome/chat-welcome.component';
+import { ChatInputComponent } from '../chat-input/chat-input.component';
+import { ChatMessageUserComponent } from '../chat-message-user/chat-message-user.component';
+import { ChatMessageAiComponent } from '../chat-message-ai/chat-message-ai.component';
+import { AsistenteService } from '../../services/asistente.service';
+import { UserService } from '@core/services';
+
+interface ChatMessage {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+@Component({
+  selector: 'app-chat-layout',
+  imports: [NgIcon, TooltipDirective, ChatWelcomeComponent, ChatInputComponent, ChatMessageUserComponent, ChatMessageAiComponent],
+  templateUrl: './chat-layout.component.html',
+  styleUrl: './chat-layout.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  animations: [sidebarBackdropAnimation, sidebarPanelAnimation],
+})
+export class ChatLayoutComponent {
+  private readonly asistenteService = inject(AsistenteService);
+  private readonly userService = inject(UserService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  isOpen = input<boolean>(false);
+  closed = output<void>();
+
+  // Messages array
+  messages = signal<ChatMessage[]>([]);
+
+  // Track if there are messages (for showing welcome vs messages)
+  hasMessages = signal(false);
+
+  // Loading state
+  isLoading = signal(false);
+
+  onBackdropClick(event: MouseEvent): void {
+    if ((event.target as HTMLElement).classList.contains('chat-backdrop')) {
+      this.closed.emit();
+    }
+  }
+
+  onClose(): void {
+    this.closed.emit();
+  }
+
+  onIdeaClicked(idea: string): void {
+    this.sendMessage(idea);
+  }
+
+  onMessageSent(message: string): void {
+    this.sendMessage(message);
+  }
+
+  private sendMessage(message: string): void {
+    // Add user message
+    this.messages.update(msgs => [...msgs, { role: 'user', content: message }]);
+    this.hasMessages.set(true);
+    this.isLoading.set(true);
+
+    // Get user ID from user service
+    const userId = this.userService.idUser() ?? 'anonymous';
+
+    this.asistenteService.sendMessage(userId, message)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        catchError(() => {
+          this.messages.update(msgs => [
+            ...msgs,
+            { role: 'assistant', content: 'Lo siento, no pude conectar con el servidor. Intenta de nuevo.' },
+          ]);
+          return EMPTY;
+        }),
+        finalize(() => this.isLoading.set(false)),
+      )
+      .subscribe((response) => {
+        if (response.success && response.data) {
+          this.messages.update(msgs => [
+            ...msgs,
+            { role: 'assistant', content: response.data!.respuesta },
+          ]);
+        } else {
+          this.messages.update(msgs => [
+            ...msgs,
+            { role: 'assistant', content: 'Lo siento, ocurrió un error al procesar tu mensaje.' },
+          ]);
+        }
+      });
+  }
+
+  onNewChat(): void {
+    this.messages.set([]);
+    this.hasMessages.set(false);
+  }
+
+  onFileAttached(file: File): void {
+    // TODO: Handle file attachment
+    console.log('File attached:', file.name);
+  }
+}

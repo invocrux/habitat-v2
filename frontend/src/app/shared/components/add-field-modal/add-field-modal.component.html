@@ -1,16 +1,18 @@
 @if (isOpen()) {
   <!-- Backdrop -->
   <div
-    class="modal-backdrop fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-fade-in"
+    @backdrop
+    class="modal-backdrop fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 z-50"
     (click)="onBackdropClick($event)"
   >
     <!-- Modal -->
     <div
-      class="bg-white w-full max-w-[520px] rounded-xl shadow-2xl overflow-hidden flex flex-col animate-fade-in-scale"
+      @modalContent
+      class="bg-white w-full max-w-[520px] rounded-xl shadow-2xl overflow-hidden flex flex-col"
       (click)="$event.stopPropagation()"
     >
       <!-- Header -->
-      <app-modal-header title="Agregar campo" (close)="onClose()" />
+      <app-modal-header title="Agregar campo" icon="lucidePlus" (close)="onClose()" />
 
       <!-- Step Indicator (only show if defines process is enabled) -->
       @if (definesProcess()) {

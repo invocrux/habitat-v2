@@ -14,8 +14,17 @@
     </div>
   }
 
-  <!-- Right Section: Notifications & User -->
+  <!-- Right Section: AI Assistant, Notifications & User -->
   <div class="flex items-center gap-4">
+    <!-- AI Assistant Button -->
+    <button
+      (click)="onAsistenteClick()"
+      class="relative p-2 text-gray-500 hover:bg-gray-100 hover:text-primary-500 rounded-lg transition-colors"
+      aria-label="Asistente Habitat"
+    >
+      <ng-icon name="lucideBot" size="20"></ng-icon>
+    </button>
+
     <!-- Notifications Button -->
     <button
       (click)="onNotificationsClick()"
@@ -58,3 +67,6 @@
 @if (showUserMenu()) {
   <app-user-profile-menu (close)="onCloseUserMenu()" />
 }
+
+<!-- Asistente Habitat -->
+<app-chat-layout [isOpen]="showAsistente()" (closed)="onCloseAsistente()" />

@@ -1,0 +1,119 @@
+:host {
+  display: contents;
+}
+
+.ai-message {
+  // Prose overrides for better chat styling
+  .prose {
+    // Headings
+    h1,
+    h2,
+    h3,
+    h4 {
+      @apply text-slate-800 font-semibold mt-4 mb-2 first:mt-0;
+    }
+
+    h1 {
+      @apply text-lg;
+    }
+    h2 {
+      @apply text-base;
+    }
+    h3,
+    h4 {
+      @apply text-sm;
+    }
+
+    // Paragraphs
+    p {
+      @apply text-sm text-slate-700 leading-relaxed my-2 first:mt-0 last:mb-0;
+    }
+
+    // Lists
+    ul,
+    ol {
+      @apply my-2 pl-4 text-sm text-slate-700;
+    }
+
+    li {
+      @apply my-1;
+
+      &::marker {
+        @apply text-slate-400;
+      }
+    }
+
+    // Bold text
+    strong {
+      @apply font-semibold text-slate-800;
+    }
+
+    // Inline code (references like `Rack-04`)
+    code {
+      @apply bg-orange-100 text-orange-700 px-1.5 py-0.5 rounded text-xs font-medium;
+
+      // Remove backticks styling from prose
+      &::before,
+      &::after {
+        content: none;
+      }
+    }
+
+    // Code blocks
+    pre {
+      @apply bg-slate-800 text-slate-100 rounded-lg p-4 my-3 overflow-x-auto;
+
+      code {
+        @apply bg-transparent text-slate-100 p-0 text-xs;
+      }
+    }
+
+    // Tables
+    table {
+      @apply w-full my-4 text-sm border-collapse rounded-lg overflow-hidden;
+      @apply border border-slate-200;
+    }
+
+    thead {
+      @apply bg-slate-50;
+
+      th {
+        @apply px-4 py-2.5 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider;
+        @apply border-b border-slate-200;
+      }
+    }
+
+    tbody {
+      tr {
+        @apply border-b border-slate-100 last:border-b-0;
+
+        &:hover {
+          @apply bg-slate-50/50;
+        }
+      }
+
+      td {
+        @apply px-4 py-3 text-slate-700;
+      }
+    }
+
+    // Links
+    a {
+      @apply text-primary-600 hover:text-primary-700 underline;
+    }
+
+    // Blockquotes
+    blockquote {
+      @apply border-l-4 border-primary-300 bg-primary-50/50 pl-4 py-2 my-3 text-slate-600 italic;
+
+      p {
+        @apply my-0;
+      }
+    }
+
+    // Horizontal rule
+    hr {
+      @apply my-4 border-slate-200;
+    }
+  }
+}
