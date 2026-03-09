@@ -3,9 +3,16 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '@env/environment';
 
+export interface ChatContext {
+  proyectoId?: string;
+  proyectoNombre?: string;
+  fase?: string;
+}
+
 export interface ChatRequest {
   userId: string;
   mensaje: string;
+  contexto?: ChatContext;
 }
 
 export interface ChatResponseData {
@@ -33,10 +40,17 @@ export class AsistenteService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = environment.CONNECTIOS[0].AI_API;
 
-  sendMessage(userId: string, mensaje: string): Observable<ChatResponse> {
-    return this.http.post<ChatResponse>(`${this.apiUrl}/chat`, {
-      userId,
-      mensaje,
-    });
+  sendMessage(
+    userId: string,
+    mensaje: string,
+    contexto?: ChatContext
+  ): Observable<ChatResponse> {
+    const body: ChatRequest = { userId, mensaje };
+
+    if (contexto) {
+      body.contexto = contexto;
+    }
+
+    return this.http.post<ChatResponse>(`${this.apiUrl}/chat`, body);
   }
 }

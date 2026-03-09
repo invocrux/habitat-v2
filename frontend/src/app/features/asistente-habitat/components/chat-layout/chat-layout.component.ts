@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, finalize, EMPTY } from 'rxjs';
 import { TooltipDirective } from '@core/directives';
@@ -11,8 +20,11 @@ import { ChatWelcomeComponent } from '../chat-welcome/chat-welcome.component';
 import { ChatInputComponent } from '../chat-input/chat-input.component';
 import { ChatMessageUserComponent } from '../chat-message-user/chat-message-user.component';
 import { ChatMessageAiComponent } from '../chat-message-ai/chat-message-ai.component';
-import { AsistenteService } from '../../services/asistente.service';
-import { UserService } from '@core/services';
+import {
+  AsistenteService,
+  ChatContext,
+} from '../../services/asistente.service';
+import { UserService, SelectedProjectService } from '@core/services';
 
 interface ChatMessage {
   role: 'user' | 'assistant';
@@ -21,7 +33,14 @@ interface ChatMessage {
 
 @Component({
   selector: 'app-chat-layout',
-  imports: [NgIcon, TooltipDirective, ChatWelcomeComponent, ChatInputComponent, ChatMessageUserComponent, ChatMessageAiComponent],
+  imports: [
+    NgIcon,
+    TooltipDirective,
+    ChatWelcomeComponent,
+    ChatInputComponent,
+    ChatMessageUserComponent,
+    ChatMessageAiComponent,
+  ],
   templateUrl: './chat-layout.component.html',
   styleUrl: './chat-layout.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -30,6 +49,7 @@ interface ChatMessage {
 export class ChatLayoutComponent {
   private readonly asistenteService = inject(AsistenteService);
   private readonly userService = inject(UserService);
+  private readonly selectedProjectService = inject(SelectedProjectService);
   private readonly destroyRef = inject(DestroyRef);
 
   isOpen = input<boolean>(false);
@@ -43,6 +63,17 @@ export class ChatLayoutComponent {
 
   // Loading state
   isLoading = signal(false);
+
+  // Contexto automático desde el servicio de proyecto seleccionado
+  private contexto = computed<ChatContext | undefined>(() => {
+    const proyecto = this.selectedProjectService.selectedProject();
+    if (!proyecto) return undefined;
+
+    return {
+      proyectoId: proyecto.id,
+      proyectoNombre: proyecto.nombre,
+    };
+  });
 
   onBackdropClick(event: MouseEvent): void {
     if ((event.target as HTMLElement).classList.contains('chat-backdrop')) {
@@ -64,35 +95,43 @@ export class ChatLayoutComponent {
 
   private sendMessage(message: string): void {
     // Add user message
-    this.messages.update(msgs => [...msgs, { role: 'user', content: message }]);
+    this.messages.update((msgs) => [...msgs, { role: 'user', content: message }]);
     this.hasMessages.set(true);
     this.isLoading.set(true);
 
     // Get user ID from user service
     const userId = this.userService.idUser() ?? 'anonymous';
 
-    this.asistenteService.sendMessage(userId, message)
+    // Enviar mensaje con contexto del proyecto seleccionado
+    this.asistenteService
+      .sendMessage(userId, message, this.contexto())
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         catchError(() => {
-          this.messages.update(msgs => [
+          this.messages.update((msgs) => [
             ...msgs,
-            { role: 'assistant', content: 'Lo siento, no pude conectar con el servidor. Intenta de nuevo.' },
+            {
+              role: 'assistant',
+              content: 'Lo siento, no pude conectar con el servidor. Intenta de nuevo.',
+            },
           ]);
           return EMPTY;
         }),
-        finalize(() => this.isLoading.set(false)),
+        finalize(() => this.isLoading.set(false))
       )
       .subscribe((response) => {
         if (response.success && response.data) {
-          this.messages.update(msgs => [
+          this.messages.update((msgs) => [
             ...msgs,
             { role: 'assistant', content: response.data!.respuesta },
           ]);
         } else {
-          this.messages.update(msgs => [
+          this.messages.update((msgs) => [
             ...msgs,
-            { role: 'assistant', content: 'Lo siento, ocurrió un error al procesar tu mensaje.' },
+            {
+              role: 'assistant',
+              content: 'Lo siento, ocurrió un error al procesar tu mensaje.',
+            },
           ]);
         }
       });
