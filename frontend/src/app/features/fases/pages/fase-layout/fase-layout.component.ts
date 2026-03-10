@@ -2,7 +2,9 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
   inject,
+  OnDestroy,
   OnInit,
   signal,
   viewChild,
@@ -25,6 +27,7 @@ import { ErrorHandlerService } from '@shared/services/error-handler.service';
 import { ToastService } from '@shared/services/toast.service';
 import { ExportService } from '@shared/services/export.service';
 import { SelectedProjectService } from '@core/services/selected-project.service';
+import { SupabaseRealtimeService } from '@core/services/supabase-realtime.service';
 
 import { FasesService, HistorialItemResponse, CambiarFaseResponse } from '../../services/fases.service';
 import { FaseType, FASE_CONFIG } from '../../utils/fase.config';
@@ -54,7 +57,7 @@ import { Process, ProcessTypeOption } from '@features/proyectos/utils/proyecto.i
   templateUrl: './fase-layout.component.html',
   styleUrl: './fase-layout.component.scss',
 })
-export class FaseLayoutComponent implements OnInit {
+export class FaseLayoutComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
   private readonly headerService = inject(HeaderService);
@@ -63,6 +66,7 @@ export class FaseLayoutComponent implements OnInit {
   private readonly errorHandler = inject(ErrorHandlerService);
   private readonly toast = inject(ToastService);
   private readonly exportService = inject(ExportService);
+  private readonly realtimeService = inject(SupabaseRealtimeService);
 
   // Estado
   readonly isLoading = signal(true);
@@ -187,6 +191,17 @@ export class FaseLayoutComponent implements OnInit {
   private readonly addFieldModal = viewChild(AddFieldModalComponent);
   private readonly editarPilaModal = viewChild(EditarPilaComponent);
 
+  constructor() {
+    // Escuchar cambios en tiempo real de Supabase
+    effect(() => {
+      const cambio = this.realtimeService.beneficiariosChanged();
+      if (cambio) {
+        console.log('🔄 Cambio detectado via Realtime, recargando tabla...');
+        this.loadBeneficiarios();
+      }
+    });
+  }
+
   ngOnInit(): void {
     // Obtener fase desde route data
     this.route.data
@@ -208,6 +223,14 @@ export class FaseLayoutComponent implements OnInit {
           this.loadBeneficiarios();
         }
       });
+
+    // Suscribirse a cambios en tiempo real
+    this.realtimeService.suscribirACambiosBeneficiarios();
+  }
+
+  ngOnDestroy(): void {
+    // Limpiar suscripción de Realtime
+    this.realtimeService.desuscribir();
   }
 
   private updateHeader(): void {

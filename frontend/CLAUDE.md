@@ -1508,10 +1508,114 @@ Added to `app.config.ts`:
 - AI message: `bg-white`
 - Buttons: NO `hover:bg-slate-100` (per project convention)
 
-### Future Integration
+### AI Backend Integration
 
-The assistant will integrate with:
-- Local AI provider (LangChain)
-- Database access via tools/RAG
-- No conversation history persistence (ephemeral)
-- No streaming (complete responses only)
+The assistant communicates with a separate AI backend (`invocrux-labs-ia-tools` on Render):
+
+- **Endpoint:** `POST /api/chat`
+- **Request:** `{ message: string, context?: ChatContext }`
+- **Response:** `{ response: string }`
+
+The `ChatContext` includes:
+- `proyectoId` - Current project UUID
+- `proyectoNombre` - Project name for display
+- `fase` - Current phase (FORMULACION, EJECUCION, etc.)
+- `userId` - Current user ID
+
+---
+
+## Supabase Realtime (`core/services/supabase-realtime.service.ts`)
+
+Real-time database change detection using Supabase Realtime. Used to automatically refresh the beneficiaries table when the AI assistant makes changes.
+
+### Setup
+
+Supabase credentials are stored in environment files:
+
+```typescript
+// environments/environment.ts
+export const environment = {
+  SUPABASE_URL: 'https://xxx.supabase.co',
+  SUPABASE_ANON_KEY: 'eyJ...',
+  // ...
+};
+```
+
+### Service Configuration
+
+The service disables Supabase Auth (we only use Realtime):
+
+```typescript
+this.supabase = createClient(
+  environment.SUPABASE_URL,
+  environment.SUPABASE_ANON_KEY,
+  {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false
+    }
+  }
+);
+```
+
+### Usage in Components
+
+```typescript
+export class FaseLayoutComponent implements OnInit, OnDestroy {
+  private readonly realtimeService = inject(SupabaseRealtimeService);
+
+  constructor() {
+    // React to changes
+    effect(() => {
+      const cambio = this.realtimeService.beneficiariosChanged();
+      if (cambio) {
+        console.log('🔄 Cambio detectado via Realtime, recargando tabla...');
+        this.loadBeneficiarios();
+      }
+    });
+  }
+
+  ngOnInit(): void {
+    // Subscribe to changes
+    this.realtimeService.suscribirACambiosBeneficiarios();
+  }
+
+  ngOnDestroy(): void {
+    // Cleanup subscription
+    this.realtimeService.desuscribir();
+  }
+}
+```
+
+### Enabling Realtime in Supabase
+
+In Supabase Dashboard:
+1. Go to **Database → Tables**
+2. Select `valor_campo_beneficiario`
+3. Enable **Realtime** for the table
+
+### Signal-Based Change Detection
+
+The service exposes a signal that emits when changes are detected:
+
+```typescript
+readonly beneficiariosChanged = signal<RealtimePayload | null>(null);
+
+interface RealtimePayload {
+  table: string;
+  eventType: 'INSERT' | 'UPDATE' | 'DELETE';
+  new: Record<string, unknown>;
+  old: Record<string, unknown>;
+}
+```
+
+### Console Logs
+
+When working correctly, you'll see:
+```
+📡 Suscribiendo a cambios en valor_campo_beneficiario...
+📡 Estado de suscripción: SUBSCRIBED
+📥 Cambio detectado: {...}
+🔄 Cambio detectado via Realtime, recargando tabla...
+```

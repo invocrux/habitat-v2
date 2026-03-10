@@ -20,6 +20,7 @@
     "@angular/router": "^19.2.0",
     "@ng-icons/core": "^29.10.0",
     "@ng-icons/lucide": "^29.10.0",
+    "@supabase/supabase-js": "^2.78.0",
     "lottie-web": "^5.13.0",
     "marked": "^15.0.12",
     "ngx-lottie": "^13.0.1",
