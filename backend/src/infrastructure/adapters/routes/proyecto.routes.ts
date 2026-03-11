@@ -401,8 +401,75 @@ this.router.post(
     );
 
     /**
-     * @swagger
-     * /api/proyectos/beneficiarios/bulk-edit:
+      * @swagger
+      * /api/proyectos/beneficiarios/celdas:
+      *   patch:
+      *     summary: Actualizar celdas editadas (autoguardado)
+      *     description: Actualiza múltiples celdas de beneficiarios. Usado por el autoguardado de la tabla.
+      *     tags:
+      *       - Proyectos
+      *     security:
+      *       - bearerAuth: []
+      *     requestBody:
+      *       required: true
+      *       content:
+      *         application/json:
+      *           schema:
+      *             type: object
+      *             properties:
+      *               proyectoId:
+      *                 type: string
+      *                 format: uuid
+      *                 example: "123e4567-e89b-12d3-a456-426614174000"
+      *               celdas:
+      *                 type: array
+      *                 items:
+      *                   type: object
+      *                   properties:
+      *                     beneficiarioId:
+      *                       type: string
+      *                       format: uuid
+      *                     cambios:
+      *                       type: object
+      *                       additionalProperties:
+      *                         type: string
+      *                       example:
+      *                         nombre: "Juan Pérez"
+      *                         telefono: "555-1234"
+      *             required:
+      *               - proyectoId
+      *               - celdas
+      *     responses:
+      *       200:
+      *         description: Celdas actualizadas
+      *         content:
+      *           application/json:
+      *             schema:
+      *               type: object
+      *               properties:
+      *                 updated:
+      *                   type: integer
+      *                   description: Cantidad de celdas actualizadas
+      *                   example: 5
+      *                 errors:
+      *                   type: array
+      *                   description: Errores ocurridos
+      *                   items:
+      *                     type: string
+      *       400:
+      *         description: Error de validación
+      *       401:
+      *         description: No autenticado
+      */
+    this.router.patch(
+      "/beneficiarios/celdas",
+      this.autenticacionMiddleware.ejecutar,
+      this.proyectoController.actualizarCeldas.bind(this.proyectoController),
+    );
+
+    /**
+      * @swagger
+      * /api/proyectos/beneficiarios/bulk-edit:
      *   put:
      *     summary: Editar en pila (bulk edit)
      *     description: Actualiza el valor de un campo para múltiples beneficiarios identificados por cédula

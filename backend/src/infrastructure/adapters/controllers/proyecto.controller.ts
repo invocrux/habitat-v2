@@ -17,6 +17,8 @@ import { CambiarFaseBeneficiariosUseCase } from "../../../domain/use-cases/cambi
 import { CambiarFaseBeneficiariosDTO } from "../../../application/dtos/cambiar-fase-beneficiarios.dto.js";
 import { FaseBeneficiario } from "../../../domain/entities/beneficiario.entity.js";
 import { IHistorialBeneficiarioRepository } from "../../../domain/ports/repositories/historial-beneficiario.repository.port.js";
+import { ActualizarCeldasUseCase } from "../../../domain/use-cases/actualizar-celdas.use-case.js";
+import { ActualizarCeldasDTO } from "../../../application/dtos/actualizar-celdas.dto.js";
 
 export class ProyectoController {
   constructor(
@@ -30,6 +32,7 @@ export class ProyectoController {
     private agregarCampoUseCase: AgregarCampoUseCase,
     private cambiarFaseBeneficiariosUseCase: CambiarFaseBeneficiariosUseCase,
     private historialRepository: IHistorialBeneficiarioRepository,
+    private actualizarCeldasUseCase: ActualizarCeldasUseCase,
   ) {}
 
   async importar(req: Request, res: Response): Promise<void> {
@@ -194,6 +197,17 @@ export class ProyectoController {
       }));
 
       res.status(200).json(response);
+    } catch (error) {
+      res.status(400).json({ error: (error as Error).message });
+    }
+  }
+
+  async actualizarCeldas(req: Request, res: Response): Promise<void> {
+    try {
+      const usuarioId = (req as any).usuario?.userId;
+      const dto = ActualizarCeldasDTO.validar(req.body);
+      const resultado = await this.actualizarCeldasUseCase.ejecutar(dto, usuarioId);
+      res.status(200).json(resultado);
     } catch (error) {
       res.status(400).json({ error: (error as Error).message });
     }

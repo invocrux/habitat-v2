@@ -74,9 +74,9 @@
                 [class.editing-cell]="isEditingCell(rowIdx, header.key)"
                 (click)="onCellDoubleClick(rowIdx, header.key)"
                 class="px-4 py-3 text-gray-600 whitespace-nowrap overflow-hidden text-overflow-ellipsis text-center"
-                [class.cursor-text]="editable()"
+                [class.cursor-text]="canEdit()"
               >
-                @if (isEditingCell(rowIdx, header.key) && editable() && formGroup) {
+                @if (isEditingCell(rowIdx, header.key) && canEdit() && formGroup) {
                   <input
                     type="text"
                     [formControl]="getCellControl(rowIdx, header.key)"
@@ -86,7 +86,7 @@
                     class="w-full bg-transparent border border-primary-500 outline-none"
                   />
                 } @else {
-                  {{ row[header.key] }}
+                  {{ getCellValue(rowIdx, header.key) }}
                 }
               </td>
             }

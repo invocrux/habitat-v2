@@ -17,9 +17,8 @@ export class ChatWelcomeComponent {
   };
 
   readonly ideas = [
-    { icon: 'lucideFileText', text: 'Resumir el estado del proyecto X' },
-    { icon: 'lucideListChecks', text: 'Ver tareas pendientes de la semana' },
-    { icon: 'lucideReceipt', text: 'Analizar avance de facturación' },
+    { icon: 'lucideFileText', text: 'Listar todos los Proyectos Activos' },
+    { icon: 'lucideListChecks', text: 'Trabajar sobre el ultimo proyecto agregado' },
   ];
 
   onIdeaClick(idea: string): void {

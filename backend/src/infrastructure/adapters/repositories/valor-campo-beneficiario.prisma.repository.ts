@@ -64,6 +64,144 @@ export class ValorCampoBeneficiarioPrismaRepository implements IValorCampoBenefi
     return this.mapearDB(valorDB);
   }
 
+  async actualizarCelda(
+    beneficiarioId: string,
+    campoId: string,
+    valor: string,
+    modificadoBy: string,
+  ): Promise<boolean> {
+    const ahora = new Date();
+
+    // Buscar si ya existe
+    const existente = await this.prisma.valorCampoBeneficiario.findFirst({
+      where: {
+        beneficiario_id: beneficiarioId,
+        campo_id: campoId,
+      },
+    });
+
+    if (existente) {
+      // Actualizar
+      await this.prisma.valorCampoBeneficiario.update({
+        where: { id: existente.id },
+        data: {
+          valor,
+          modificado_by: modificadoBy,
+          fecha_actualizacion: ahora,
+        },
+      });
+    } else {
+      // Crear nuevo
+      await this.prisma.valorCampoBeneficiario.create({
+        data: {
+          campo_id: campoId,
+          beneficiario_id: beneficiarioId,
+          valor,
+          modificado_by: modificadoBy,
+          fecha_creacion: ahora,
+        },
+      });
+    }
+
+    return true;
+  }
+
+  async actualizarCeldasBatch(
+    celdas: Array<{
+      beneficiarioId: string;
+      campoId: string;
+      valor: string;
+    }>,
+    modificadoBy: string,
+  ): Promise<number> {
+    if (celdas.length === 0) return 0;
+
+    const ahora = new Date();
+
+    // Crear pares únicos de beneficiarioId + campoId para buscar existentes
+    const paresUnicos = celdas.map(c => ({
+      beneficiario_id: c.beneficiarioId,
+      campo_id: c.campoId,
+    }));
+
+    // Buscar todos los registros existentes en una sola query
+    const existentes = await this.prisma.valorCampoBeneficiario.findMany({
+      where: {
+        OR: paresUnicos,
+      },
+      select: {
+        id: true,
+        beneficiario_id: true,
+        campo_id: true,
+      },
+    });
+
+    // Crear mapa de "beneficiarioId|campoId" -> id para lookup rápido
+    const existentesMap = new Map<string, string>();
+    for (const e of existentes) {
+      existentesMap.set(`${e.beneficiario_id}|${e.campo_id}`, e.id);
+    }
+
+    // Separar en updates y creates
+    const updates: Array<{ id: string; valor: string }> = [];
+    const creates: Array<{
+      campo_id: string;
+      beneficiario_id: string;
+      valor: string;
+      modificado_by: string;
+      fecha_creacion: Date;
+    }> = [];
+
+    for (const celda of celdas) {
+      const key = `${celda.beneficiarioId}|${celda.campoId}`;
+      const existingId = existentesMap.get(key);
+
+      if (existingId) {
+        updates.push({ id: existingId, valor: celda.valor });
+      } else {
+        creates.push({
+          campo_id: celda.campoId,
+          beneficiario_id: celda.beneficiarioId,
+          valor: celda.valor,
+          modificado_by: modificadoBy,
+          fecha_creacion: ahora,
+        });
+      }
+    }
+
+    // Ejecutar todo en una transacción
+    let totalModificados = 0;
+
+    await this.prisma.$transaction(async (tx) => {
+      // Bulk updates usando raw SQL para eficiencia
+      if (updates.length > 0) {
+        // Prisma no tiene updateMany con diferentes valores, usamos updates individuales en transacción
+        // que es más eficiente que sin transacción
+        for (const u of updates) {
+          await tx.valorCampoBeneficiario.update({
+            where: { id: u.id },
+            data: {
+              valor: u.valor,
+              modificado_by: modificadoBy,
+              fecha_actualizacion: ahora,
+            },
+          });
+        }
+        totalModificados += updates.length;
+      }
+
+      // Bulk creates
+      if (creates.length > 0) {
+        await tx.valorCampoBeneficiario.createMany({
+          data: creates,
+        });
+        totalModificados += creates.length;
+      }
+    });
+
+    return totalModificados;
+  }
+
   async eliminarValor(id: string): Promise<void> {
     await this.prisma.valorCampoBeneficiario.delete({
       where: { id },

@@ -1,7 +1,8 @@
-import { ApplicationConfig, provideZoneChangeDetection } from '@angular/core';
+import { ApplicationConfig, provideZoneChangeDetection, SecurityContext } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideAnimations } from '@angular/platform-browser/animations';
+import { provideMarkdown } from 'ngx-markdown';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { provideIcons } from '@ng-icons/core';
 import { provideLottieOptions } from 'ngx-lottie';
@@ -152,6 +153,9 @@ export const appConfig: ApplicationConfig = {
     }),
     provideLottieOptions({
       player: () => import('lottie-web'),
+    }),
+    provideMarkdown({
+      sanitize: SecurityContext.HTML,
     }),
   ]
 };

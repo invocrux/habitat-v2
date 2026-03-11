@@ -1,15 +1,10 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  input,
-} from '@angular/core';
-import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
-import { marked } from 'marked';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { AsyncPipe } from '@angular/common';
+import { MarkdownPipe } from 'ngx-markdown';
 
 @Component({
   selector: 'app-chat-message-ai',
-  imports: [],
+  imports: [AsyncPipe, MarkdownPipe],
   templateUrl: './chat-message-ai.component.html',
   styleUrl: './chat-message-ai.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -17,23 +12,7 @@ import { marked } from 'marked';
 export class ChatMessageAiComponent {
   message = input.required<string>();
 
-  constructor(private sanitizer: DomSanitizer) {
-    // Configure marked for better output
-    marked.setOptions({
-      breaks: true, // Convert \n to <br>
-      gfm: true, // GitHub Flavored Markdown (tables, strikethrough, etc.)
-    });
+  normalizedMessage(): string {
+    return this.message() || '';
   }
-
-  renderedHtml = computed<SafeHtml>(() => {
-    const raw = this.message();
-    if (!raw) return '';
-
-    // Parse markdown to HTML
-    const html = marked.parse(raw) as string;
-
-    // Trust the HTML from marked (it only generates safe structural tags)
-    // marked doesn't execute scripts or add event handlers
-    return this.sanitizer.bypassSecurityTrustHtml(html);
-  });
 }

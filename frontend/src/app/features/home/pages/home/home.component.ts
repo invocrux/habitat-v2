@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal, ViewChild } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import {
   MetricCardComponent,
   TableComponent,
@@ -34,8 +34,6 @@ interface Metric {
 })
 export class HomeComponent implements OnInit {
   private readonly headerService = inject(HeaderService);
-
-  @ViewChild(TableComponent) table!: TableComponent;
 
   // Datos filtrados que recibe la tabla
   filteredRows = signal<TableRow[]>([]);
@@ -186,34 +184,6 @@ export class HomeComponent implements OnInit {
       estado: 'Aprobado',
     },
   ];
-
-  onAutoSave(modifiedRows: TableRow[]): void {
-    // Aquí simulas el guardado automático
-    console.log('Auto-guardando:', modifiedRows);
-    // TODO: Llamar a un servicio para guardar en el backend
-    // Por ahora, solo marcamos como éxito después de 1 segundo
-    setTimeout(() => {
-      this.table.setSaveStatus('success');
-    }, 1000);
-  }
-
-  onManualSave(modifiedRows: TableRow[]): void {
-    // Aquí manejas el guardado manual
-    console.log('Guardando manualmente:', modifiedRows);
-    // TODO: Llamar a un servicio para guardar en el backend
-    this.table.isSaving.set(true);
-    this.table.saveStatus.set('saving');
-
-    setTimeout(() => {
-      // Simular respuesta del backend
-      const success = Math.random() > 0.3; // 70% de éxito
-      if (success) {
-        this.table.setSaveStatus('success');
-      } else {
-        this.table.setSaveStatus('error', 'El servidor rechazó los cambios');
-      }
-    }, 1500);
-  }
 
   // Toolbar handlers
   onFilteredData(rows: TableRow[]): void {

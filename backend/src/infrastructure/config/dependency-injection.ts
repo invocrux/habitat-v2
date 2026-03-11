@@ -29,6 +29,7 @@ import { ObtenerBeneficiariosUseCase } from "../../domain/use-cases/obtener-bene
 import { EditarPilaUseCase } from "../../domain/use-cases/editar-pila.use-case.js";
 import { AgregarCampoUseCase } from "../../domain/use-cases/agregar-campo.use-case.js";
 import { CambiarFaseBeneficiariosUseCase } from "../../domain/use-cases/cambiar-fase-beneficiarios.use-case.js";
+import { ActualizarCeldasUseCase } from "../../domain/use-cases/actualizar-celdas.use-case.js";
 import { SocketEventEmitterService } from "../adapters/services/socket-event-emitter.service.js";
 import { HistorialBeneficiarioPrismaRepository } from "../adapters/repositories/historial-beneficiario.prisma.repository.js";
 import { HistorialService } from "../adapters/services/historial.service.js";
@@ -258,6 +259,14 @@ export class DependencyInjectionContainer {
     );
   }
 
+  static obtenerActualizarCeldasUseCase() {
+    return new ActualizarCeldasUseCase(
+      this.obtenerCampoPersonalizadoRepository(),
+      this.obtenerValorCampoBeneficiarioRepository(),
+      this.obtenerHistorialBeneficiarioRepository(),
+    );
+  }
+
   // Controllers
   static obtenerUsuarioController() {
     return new UsuarioController(
@@ -282,6 +291,7 @@ export class DependencyInjectionContainer {
       this.obtenerAgregarCampoUseCase(),
       this.obtenerCambiarFaseBeneficiariosUseCase(),
       this.obtenerHistorialBeneficiarioRepository(),
+      this.obtenerActualizarCeldasUseCase(),
     );
   }
 

@@ -4,7 +4,8 @@
 
 .ai-message {
   // Prose overrides for better chat styling
-  .prose {
+  // ::ng-deep needed because innerHTML content bypasses view encapsulation
+  ::ng-deep .prose {
     // Headings
     h1,
     h2,
@@ -30,16 +31,19 @@
     }
 
     // Lists
-    ul,
+    ul {
+      @apply my-2 pl-6 text-sm text-slate-700 list-disc;
+    }
+
     ol {
-      @apply my-2 pl-4 text-sm text-slate-700;
+      @apply my-2 pl-6 text-sm text-slate-700 list-decimal;
     }
 
     li {
       @apply my-1;
 
       &::marker {
-        @apply text-slate-400;
+        @apply text-slate-600;
       }
     }
 

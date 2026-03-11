@@ -28,6 +28,28 @@ export interface IValorCampoBeneficiarioRepository {
     modificadoBy: string,
   ): Promise<number>;
   actualizarValor(id: string, valor: string): Promise<ValorCampoBeneficiario>;
+  /**
+   * Actualiza el valor de una celda específica por beneficiarioId y campoId.
+   * Si no existe, lo crea. Retorna true si se actualizó/creó.
+   */
+  actualizarCelda(
+    beneficiarioId: string,
+    campoId: string,
+    valor: string,
+    modificadoBy: string,
+  ): Promise<boolean>;
+  /**
+   * Actualiza múltiples celdas en batch usando una transacción.
+   * Mucho más eficiente que llamar actualizarCelda en un loop.
+   */
+  actualizarCeldasBatch(
+    celdas: Array<{
+      beneficiarioId: string;
+      campoId: string;
+      valor: string;
+    }>,
+    modificadoBy: string,
+  ): Promise<number>;
   eliminarValor(id: string): Promise<void>;
   eliminarValoresPorBeneficiario(beneficiarioId: string): Promise<void>;
 }

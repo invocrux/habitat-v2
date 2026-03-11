@@ -2,9 +2,7 @@ import {
   Component,
   computed,
   DestroyRef,
-  effect,
   inject,
-  OnDestroy,
   OnInit,
   signal,
   viewChild,
@@ -27,16 +25,15 @@ import { ErrorHandlerService } from '@shared/services/error-handler.service';
 import { ToastService } from '@shared/services/toast.service';
 import { ExportService } from '@shared/services/export.service';
 import { SelectedProjectService } from '@core/services/selected-project.service';
-import { SupabaseRealtimeService } from '@core/services/supabase-realtime.service';
 
-import { FasesService, HistorialItemResponse, CambiarFaseResponse } from '../../services/fases.service';
+import { FasesService, HistorialItemResponse } from '../../services/fases.service';
 import { FaseType, FASE_CONFIG } from '../../utils/fase.config';
-import { BeneficiariosResponse, Header } from '@features/fases/utils';
 import { ImportProjectsModalComponent, ExistingHeader } from '@features/proyectos/components';
 import { AddFieldModalComponent, AddFieldData } from '@shared/components/add-field-modal/add-field-modal.component';
 import { EditarPilaComponent, EditarPilaData } from '@shared/components/editar-pila/editar-pila.component';
 import { SelectOption } from '@shared/components/form-select/form-select.component';
 import { Process, ProcessTypeOption } from '@features/proyectos/utils/proyecto.interface';
+import { Header } from '@features/fases/utils';
 
 @Component({
   selector: 'app-fase-layout',
@@ -57,7 +54,7 @@ import { Process, ProcessTypeOption } from '@features/proyectos/utils/proyecto.i
   templateUrl: './fase-layout.component.html',
   styleUrl: './fase-layout.component.scss',
 })
-export class FaseLayoutComponent implements OnInit, OnDestroy {
+export class FaseLayoutComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
   private readonly headerService = inject(HeaderService);
@@ -66,7 +63,6 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
   private readonly errorHandler = inject(ErrorHandlerService);
   private readonly toast = inject(ToastService);
   private readonly exportService = inject(ExportService);
-  private readonly realtimeService = inject(SupabaseRealtimeService);
 
   // Estado
   readonly isLoading = signal(true);
@@ -77,29 +73,29 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
   readonly headers = signal<TableHeader[]>([]);
   readonly rows = signal<TableRow[]>([]);
   readonly filteredRows = signal<TableRow[]>([]);
-  
+
   // Headers originales del backend (para validación de importación)
   private readonly rawHeaders = signal<Header[]>([]);
-  
+
   // Modal de importación
   readonly showImportModal = signal(false);
-  
+
   // Modal de agregar campo
   readonly showAddFieldModal = signal(false);
-  
+
   // Modal de editar en pila
   readonly showEditarPilaModal = signal(false);
-  
+
   // Context menu
   readonly showContextMenu = signal(false);
   readonly contextMenuPosition = signal<ContextMenuPosition>({ x: 0, y: 0 });
   readonly selectedBeneficiarioId = signal<string>('');
-  
+
   // Modal de historial
   readonly showHistorialModal = signal(false);
   readonly historialData = signal<HistorialItem[]>([]);
   readonly isLoadingHistorial = signal(false);
-  
+
   // Menu de cambio de fase
   readonly showFaseMenu = signal(false);
   readonly faseMenuPosition = signal<FaseMenuPosition>({ x: 0, y: 0 });
@@ -125,46 +121,46 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
     { label: 'Proyectos', route: '/proyectos' },
     { label: this.faseConfig().title },
   ]);
-  
+
   // Headers existentes para el modal de importación
-  readonly existingHeaders = computed<ExistingHeader[]>(() => 
+  readonly existingHeaders = computed<ExistingHeader[]>(() =>
     this.rawHeaders().map(h => ({
       fieldName: h.fieldName,
       dataType: h.dataType,
     }))
   );
-  
+
   // Opciones de tipo de proceso (calculado basado en campos existentes)
   readonly processTypeOptions = computed<ProcessTypeOption[]>(() => {
     const headers = this.rawHeaders();
-    
+
     // Buscar si ya existe un campo con INICIO
     const hasInicio = headers.some(h => h.processType === 'INICIO');
-    
+
     // Buscar si ya existe un campo con FIN
     const hasFin = headers.some(h => h.processType === 'FIN');
-    
+
     return [
       { value: Process.INICIO, label: 'Inicio del proceso', disabled: hasInicio },
       { value: Process.ETAPA, label: 'Definir etapa del proceso', disabled: false },
       { value: Process.FIN, label: 'Fin del proceso', disabled: hasFin },
     ];
   });
-  
+
   // Siguiente número de etapa disponible (debe ser secuencial)
   readonly nextAvailableStage = computed<number>(() => {
     const headers = this.rawHeaders();
     const existingStages = headers
       .filter(h => h.processType === 'ETAPA' && h.stageNumber !== null)
       .map(h => h.stageNumber!);
-    
+
     // Si no hay etapas, la primera disponible es 1
     if (existingStages.length === 0) return 1;
-    
+
     // La siguiente es el máximo + 1
     return Math.max(...existingStages) + 1;
   });
-  
+
   // Opciones de columnas para el modal de editar en pila
   readonly columnOptions = computed<SelectOption[]>(() => {
     return this.rawHeaders().map(h => ({
@@ -172,7 +168,7 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
       label: h.fieldName,
     }));
   });
-  
+
   // Configuracion de la columna de accion "MOVER"
   readonly actionColumnConfig: ActionColumnConfig = {
     headerLabel: 'MOVER',
@@ -180,27 +176,19 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
     tooltip: 'Cambiar de fase',
     width: '80px',
   };
-  
+
   // Campo identificador (para obtener la cedula de cada row)
   readonly campoIdentificador = computed(() => {
     const headers = this.rawHeaders();
     return headers.find(h => h.esIdentificador)?.fieldName || null;
   });
-  
+
   // Referencias a modales para controlar estado de saving
   private readonly addFieldModal = viewChild(AddFieldModalComponent);
   private readonly editarPilaModal = viewChild(EditarPilaComponent);
 
-  constructor() {
-    // Escuchar cambios en tiempo real de Supabase
-    effect(() => {
-      const cambio = this.realtimeService.beneficiariosChanged();
-      if (cambio) {
-        console.log('🔄 Cambio detectado via Realtime, recargando tabla...');
-        this.loadBeneficiarios();
-      }
-    });
-  }
+  // Referencia a la tabla para controlar estado de guardado
+  private readonly beneficiariosTable = viewChild<TableComponent>('beneficiariosTable');
 
   ngOnInit(): void {
     // Obtener fase desde route data
@@ -223,14 +211,6 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
           this.loadBeneficiarios();
         }
       });
-
-    // Suscribirse a cambios en tiempo real
-    this.realtimeService.suscribirACambiosBeneficiarios();
-  }
-
-  ngOnDestroy(): void {
-    // Limpiar suscripción de Realtime
-    this.realtimeService.desuscribir();
   }
 
   private updateHeader(): void {
@@ -270,7 +250,7 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
 
         // Guardar headers originales para validación de importación
         this.rawHeaders.set(response.headers || []);
-        
+
         const mappedRows = this.mapRows(response.rows || []);
         const mappedHeaders = this.mapHeaders(response.headers || [], response.rows || []);
         this.headers.set(mappedHeaders);
@@ -339,6 +319,10 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
     this.filteredRows.set(filtered);
   }
 
+  onRefresh(): void {
+    this.loadBeneficiarios();
+  }
+
   onPageChange(page: number): void {
     this.currentPage.set(page);
     this.loadBeneficiarios();
@@ -347,7 +331,7 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
   onExport(format: 'csv' | 'excel'): void {
     const rows = this.filteredRows();
     const headers = this.headers();
-    
+
     if (rows.length === 0) {
       this.toast.warning({
         title: 'Sin datos',
@@ -355,21 +339,21 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
       });
       return;
     }
-    
+
     // Preparar datos para exportación
     const exportData = {
       columns: headers.map(h => ({ key: h.key, label: h.label })),
       rows: rows,
       filename: `${this.faseConfig().title.toLowerCase().replace(/\s+/g, '-')}_${this.formatDate(new Date())}`,
     };
-    
+
     if (format === 'csv') {
       this.exportService.exportToCsv(exportData);
     } else {
       this.exportService.exportToExcel(exportData);
     }
   }
-  
+
   /**
    * Formatea fecha para nombre de archivo: YYYY-MM-DD
    */
@@ -383,11 +367,11 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
   onImport(): void {
     this.showImportModal.set(true);
   }
-  
+
   onImportModalClosed(): void {
     this.showImportModal.set(false);
   }
-  
+
   onImportCompleted(): void {
     this.showImportModal.set(false);
     this.toast.success({
@@ -397,15 +381,15 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
     // Refrescar la tabla
     this.loadBeneficiarios();
   }
-  
+
   onAddField(): void {
     this.showAddFieldModal.set(true);
   }
-  
+
   onAddFieldModalClosed(): void {
     this.showAddFieldModal.set(false);
   }
-  
+
   onFieldAdded(data: AddFieldData): void {
     this.fasesService
       .agregarCampo(data.proyectoId, {
@@ -436,15 +420,15 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
         this.loadBeneficiarios();
       });
   }
-  
+
   onBulkEdit(): void {
     this.showEditarPilaModal.set(true);
   }
-  
+
   onEditarPilaModalClosed(): void {
     this.showEditarPilaModal.set(false);
   }
-  
+
   onBulkEditCompleted(data: EditarPilaData): void {
     this.fasesService
       .editarPila({
@@ -463,7 +447,7 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
       .subscribe((response) => {
         this.editarPilaModal()?.finishSaving();
         this.showEditarPilaModal.set(false);
-        
+
         if (response.notFound.length > 0) {
           this.toast.warning({
             title: 'Edición parcial',
@@ -475,7 +459,7 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
             message: `Se actualizaron ${response.modified} beneficiarios correctamente.`,
           });
         }
-        
+
         // Refrescar la tabla para mostrar los cambios
         this.loadBeneficiarios();
       });
@@ -484,32 +468,32 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
   // ========================================
   // Context Menu & Historial
   // ========================================
-  
+
   onRowContextMenu(event: { row: TableRow; position: { x: number; y: number } }): void {
     this.selectedBeneficiarioId.set(event.row['id']);
     this.contextMenuPosition.set(event.position);
     this.showContextMenu.set(true);
   }
-  
+
   onContextMenuClosed(): void {
     this.showContextMenu.set(false);
   }
-  
+
   onContextMenuAction(event: { action: RowContextAction; beneficiarioId: string }): void {
     this.showContextMenu.set(false);
-    
+
     if (event.action === 'viewHistory') {
       this.openHistorialModal(event.beneficiarioId);
     }
     // Future: handle 'changePhase' action
   }
-  
+
   private openHistorialModal(beneficiarioId: string): void {
     this.showHistorialModal.set(true);
     this.selectedBeneficiarioId.set(beneficiarioId);
     this.isLoadingHistorial.set(true);
     this.historialData.set([]);
-    
+
     this.fasesService
       .getHistorial(beneficiarioId)
       .pipe(
@@ -525,33 +509,79 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
         this.historialData.set(response as HistorialItem[]);
       });
   }
-  
+
   onHistorialModalClosed(): void {
     this.showHistorialModal.set(false);
     this.historialData.set([]);
   }
 
   // ========================================
+  // Guardado manual de celdas editadas
+  // ========================================
+
+  onSaveChanges(modifiedRows: TableRow[]): void {
+    const proyectoId = this.proyectoId();
+    if (!proyectoId) {
+      this.beneficiariosTable()?.setSaveStatus('error', 'No hay proyecto seleccionado');
+      return;
+    }
+
+    // Convertir modifiedRows a formato del API
+    const celdas = modifiedRows.map(row => {
+      const { id, ...campos } = row;
+      const cambios: Record<string, string> = {};
+      for (const [key, value] of Object.entries(campos)) {
+        cambios[key] = value !== null && value !== undefined ? String(value) : '';
+      }
+      return {
+        beneficiarioId: id as string,
+        cambios,
+      };
+    });
+
+    this.fasesService
+      .actualizarCeldas({ proyectoId, celdas })
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        catchError((error) => {
+          this.beneficiariosTable()?.setSaveStatus('error', 'Error al guardar');
+          return this.errorHandler.handle(error);
+        }),
+      )
+      .subscribe((response) => {
+        if (response.errors.length > 0) {
+          this.beneficiariosTable()?.setSaveStatus('error', response.errors[0]);
+        } else {
+          this.beneficiariosTable()?.setSaveStatus('success');
+          this.toast.success({
+            title: 'Cambios guardados',
+            message: 'Los datos se actualizaron correctamente.',
+          });
+        }
+      });
+  }
+
+  // ========================================
   // Fase Menu (Cambio de fase individual)
   // ========================================
-  
+
   onActionClicked(event: { row: TableRow; position: { x: number; y: number } }): void {
     this.selectedBeneficiarioForFase.set(event.row['id']);
     this.faseMenuPosition.set(event.position);
     this.showFaseMenu.set(true);
   }
-  
+
   onFaseMenuClosed(): void {
     this.showFaseMenu.set(false);
   }
-  
+
   onFaseSelected(event: FaseChangeEvent): void {
     this.showFaseMenu.set(false);
-    
+
     // Obtener el valor del campo identificador para este beneficiario
     const rows = this.rows();
     const row = rows.find(r => r['id'] === event.beneficiarioId);
-    
+
     if (!row) {
       this.toast.error({
         title: 'Error',
@@ -559,7 +589,7 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
       });
       return;
     }
-    
+
     const campoId = this.campoIdentificador();
     if (!campoId) {
       this.toast.error({
@@ -568,7 +598,7 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
       });
       return;
     }
-    
+
     const cedula = row[campoId];
     if (!cedula) {
       this.toast.error({
@@ -577,7 +607,7 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
       });
       return;
     }
-    
+
     const proyectoId = this.proyectoId();
     if (!proyectoId) {
       this.toast.error({
@@ -586,10 +616,10 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
       });
       return;
     }
-    
+
     // Llamar al backend
     this.isChangingFase.set(true);
-    
+
     this.fasesService
       .cambiarFase({
         proyectoId,
@@ -605,7 +635,7 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
       )
       .subscribe((response) => {
         this.isChangingFase.set(false);
-        
+
         if (response.moved > 0) {
           this.toast.success({
             title: 'Fase actualizada',

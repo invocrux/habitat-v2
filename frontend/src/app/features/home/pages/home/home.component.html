@@ -34,8 +34,6 @@
       [rows]="filteredRows().length > 0 ? filteredRows() : tableRows"
       [itemsPerPage]="5"
       [editable]="false"
-      (dataAutoSaved)="onAutoSave($event)"
-      (dataSaveRequested)="onManualSave($event)"
     />
   </div>
 

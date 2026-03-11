@@ -60,6 +60,21 @@ export interface CambiarFaseResponse {
   faseDestino: string;
 }
 
+export interface CambioCelda {
+  beneficiarioId: string;
+  cambios: Record<string, string>;
+}
+
+export interface ActualizarCeldasRequest {
+  proyectoId: string;
+  celdas: CambioCelda[];
+}
+
+export interface ActualizarCeldasResponse {
+  updated: number;
+  errors: string[];
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -89,5 +104,10 @@ export class FasesService {
   cambiarFase(body: CambiarFaseRequest): Observable<CambiarFaseResponse> {
     const url = `${API}/proyectos/beneficiarios/cambiar-fase`;
     return this.http.post<CambiarFaseResponse>(url, body);
+  }
+
+  actualizarCeldas(body: ActualizarCeldasRequest): Observable<ActualizarCeldasResponse> {
+    const url = `${API}/proyectos/beneficiarios/celdas`;
+    return this.http.patch<ActualizarCeldasResponse>(url, body);
   }
 }

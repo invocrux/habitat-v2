@@ -15,6 +15,7 @@ import {
   lucideFilter,
   lucideFilterX,
   lucideEllipsisVertical,
+  lucideRefreshCw,
 } from '@ng-icons/lucide';
 import { TableHeader, TableRow } from '../table/table.component';
 import {
@@ -42,6 +43,7 @@ import {
       lucideFilter,
       lucideFilterX,
       lucideEllipsisVertical,
+      lucideRefreshCw,
     }),
   ],
   templateUrl: './table-toolbar.component.html',
@@ -58,6 +60,7 @@ export class TableToolbarComponent {
   importRequested = output<void>();
   addFieldRequested = output<void>();
   bulkEditRequested = output<void>();
+  refreshRequested = output<void>();
 
   // State
   searchTerm = signal('');
@@ -174,6 +177,11 @@ export class TableToolbarComponent {
   hasActiveFilters(): boolean {
     const hasSearch = this.searchTerm().trim().length > 0;
     return hasSearch || this.activeFiltersCount() > 0;
+  }
+
+  // Emite evento para refrescar datos
+  onRefresh(): void {
+    this.refreshRequested.emit();
   }
 
   // Actions menu

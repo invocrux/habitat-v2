@@ -1524,98 +1524,93 @@ The `ChatContext` includes:
 
 ---
 
-## Supabase Realtime (`core/services/supabase-realtime.service.ts`)
+## Table Manual Save System
 
-Real-time database change detection using Supabase Realtime. Used to automatically refresh the beneficiaries table when the AI assistant makes changes.
+The table component supports **optimized manual saving** that only sends modified cells to the backend.
 
-### Setup
+### Architecture
 
-Supabase credentials are stored in environment files:
+**Why not auto-save or Realtime?**
+- Auto-save caused infinite loops when combined with Supabase Realtime
+- Realtime couldn't distinguish between user changes and AI changes
+- Solution: Manual save with granular change tracking + manual refresh button
 
-```typescript
-// environments/environment.ts
-export const environment = {
-  SUPABASE_URL: 'https://xxx.supabase.co',
-  SUPABASE_ANON_KEY: 'eyJ...',
-  // ...
-};
-```
+### Change Tracking
 
-### Service Configuration
-
-The service disables Supabase Auth (we only use Realtime):
+The table tracks exactly which cells were modified using a `Map`:
 
 ```typescript
-this.supabase = createClient(
-  environment.SUPABASE_URL,
-  environment.SUPABASE_ANON_KEY,
-  {
-    auth: {
-      persistSession: false,
-      autoRefreshToken: false,
-      detectSessionInUrl: false
-    }
-  }
-);
+// Track modified cells: Map<"rowIndex_colKey", { rowId, colKey, newValue, originalValue }>
+private modifiedCells = new Map<string, { rowId: string; colKey: string; newValue: any; originalValue: any }>();
 ```
 
-### Usage in Components
+### How It Works
 
-```typescript
-export class FaseLayoutComponent implements OnInit, OnDestroy {
-  private readonly realtimeService = inject(SupabaseRealtimeService);
+1. **User edits a cell** → `valueChanges` fires on the FormControl
+2. **Compare with original value**:
+   - If different → add to `modifiedCells`
+   - If same as original → remove from `modifiedCells` (user reverted)
+3. **isDirty signal** = `modifiedCells.size > 0`
+4. **Save button appears** when `isDirty() && editable()`
+5. **On save** → `buildModifiedRows()` creates array with ONLY changed fields:
+   ```typescript
+   // If user edited "Nombre" in row 5 and "Estado" in row 7:
+   [
+     { id: "uuid-row-5", "Nombre": "new value" },
+     { id: "uuid-row-7", "Estado": "APROBADO" }
+   ]
+   ```
+6. **Backend receives minimal payload** → batch update only affected cells
 
-  constructor() {
-    // React to changes
-    effect(() => {
-      const cambio = this.realtimeService.beneficiariosChanged();
-      if (cambio) {
-        console.log('🔄 Cambio detectado via Realtime, recargando tabla...');
-        this.loadBeneficiarios();
-      }
-    });
-  }
+### Refresh Button
 
-  ngOnInit(): void {
-    // Subscribe to changes
-    this.realtimeService.suscribirACambiosBeneficiarios();
-  }
+Located in `TableToolbarComponent`, the refresh button allows users to manually reload data (e.g., after AI assistant makes changes).
 
-  ngOnDestroy(): void {
-    // Cleanup subscription
-    this.realtimeService.desuscribir();
-  }
-}
+```html
+<app-table-toolbar
+  (refreshRequested)="onRefresh()"
+/>
 ```
 
-### Enabling Realtime in Supabase
+### Key Methods
 
-In Supabase Dashboard:
-1. Go to **Database → Tables**
-2. Select `valor_campo_beneficiario`
-3. Enable **Realtime** for the table
+| Method | Purpose |
+|--------|---------|
+| `setupDirtyTracking()` | Subscribe to each FormControl, track changes vs original |
+| `buildModifiedRows()` | Build array of only modified rows with only changed fields |
+| `reinitializeForm()` | Reset tracking when data reloads |
+| `setSaveStatus('success')` | Clear tracking after successful save |
 
-### Signal-Based Change Detection
+### Performance
 
-The service exposes a signal that emits when changes are detected:
+| Scenario | Before (all rows) | After (optimized) |
+|----------|-------------------|-------------------|
+| Edit 2 cells in 100 rows | 100 rows × 24 fields = 2400 cells | 2 cells |
+| Backend queries | ~4800 | ~3 (batch) |
 
-```typescript
-readonly beneficiariosChanged = signal<RealtimePayload | null>(null);
+---
 
-interface RealtimePayload {
-  table: string;
-  eventType: 'INSERT' | 'UPDATE' | 'DELETE';
-  new: Record<string, unknown>;
-  old: Record<string, unknown>;
-}
-```
+## Supabase Realtime (DEPRECATED for fase-layout)
 
-### Console Logs
+**Note:** Supabase Realtime is no longer used in `fase-layout.component.ts` due to infinite loop issues when combined with manual save. The service remains available for other use cases.
 
-When working correctly, you'll see:
-```
-📡 Suscribiendo a cambios en valor_campo_beneficiario...
-📡 Estado de suscripción: SUBSCRIBED
-📥 Cambio detectado: {...}
-🔄 Cambio detectado via Realtime, recargando tabla...
-```
+### Why Removed
+
+1. User saves changes → Backend updates Supabase
+2. Supabase Realtime detects change → Emits event
+3. Frontend reloads table → Resets form → Triggers save again
+4. **Infinite loop**
+
+Realtime couldn't distinguish between:
+- Changes made by the current user (should ignore)
+- Changes made by the AI assistant (should reload)
+
+### Current Approach
+
+- **Manual save**: User clicks "Guardar" button
+- **Manual refresh**: User clicks refresh button in toolbar to see AI changes
+- **No WebSockets**: Simpler, no race conditions
+
+### Service Still Available
+
+The `SupabaseRealtimeService` remains in `core/services/` for potential future use cases where Realtime makes sense (e.g., notifications, collaborative features).

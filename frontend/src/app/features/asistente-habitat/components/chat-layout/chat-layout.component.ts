@@ -10,12 +10,12 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, finalize, EMPTY } from 'rxjs';
-import { TooltipDirective } from '@core/directives';
-import { NgIcon } from '@ng-icons/core';
+
 import {
   sidebarBackdropAnimation,
   sidebarPanelAnimation,
 } from '@shared/animations';
+import { ChatHeaderComponent } from '../chat-header/chat-header.component';
 import { ChatWelcomeComponent } from '../chat-welcome/chat-welcome.component';
 import { ChatInputComponent } from '../chat-input/chat-input.component';
 import { ChatMessageUserComponent } from '../chat-message-user/chat-message-user.component';
@@ -34,8 +34,7 @@ interface ChatMessage {
 @Component({
   selector: 'app-chat-layout',
   imports: [
-    NgIcon,
-    TooltipDirective,
+    ChatHeaderComponent,
     ChatWelcomeComponent,
     ChatInputComponent,
     ChatMessageUserComponent,
@@ -140,6 +139,16 @@ export class ChatLayoutComponent {
   onNewChat(): void {
     this.messages.set([]);
     this.hasMessages.set(false);
+  }
+
+  onHistoryRequested(): void {
+    // TODO: Implement history panel/modal
+    console.log('History requested');
+  }
+
+  onSettingsRequested(): void {
+    // TODO: Implement settings panel/modal
+    console.log('Settings requested');
   }
 
   onFileAttached(file: File): void {

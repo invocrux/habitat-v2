@@ -39,6 +39,7 @@
         (importRequested)="onImport()"
         (addFieldRequested)="onAddField()"
         (bulkEditRequested)="onBulkEdit()"
+        (refreshRequested)="onRefresh()"
       />
     </div>
 
@@ -54,7 +55,7 @@
           [overlay]="true"
         />
       }
-      
+
       @if (filteredRows().length === 0) {
         <div class="empty-state">
           <div class="empty-state__icon">
@@ -67,18 +68,20 @@
         </div>
       } @else {
         <app-table
+          #beneficiariosTable
           [headers]="headers()"
-          [rows]="filteredRows()"
-          [autoFitRows]="true"
+          [itemsPerPage]="14"
           [showFooter]="true"
+          [rows]="filteredRows()"
           [showPagination]="true"
           [enableSorting]="true"
           [enableColumnReorder]="true"
-          [editable]="false"
+          [editable]="true"
           [actionColumn]="actionColumnConfig"
           emptyMessage="No hay beneficiarios para mostrar"
           (rowContextMenu)="onRowContextMenu($event)"
           (actionClicked)="onActionClicked($event)"
+          (dataSaveRequested)="onSaveChanges($event)"
         />
       }
     </div>
