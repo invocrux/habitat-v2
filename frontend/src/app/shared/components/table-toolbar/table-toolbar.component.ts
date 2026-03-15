@@ -53,6 +53,7 @@ export class TableToolbarComponent {
   // Inputs
   headers = input.required<TableHeader[]>();
   rows = input.required<TableRow[]>();
+  hasPendingChanges = input<boolean>(false);
 
   // Outputs
   filteredData = output<TableRow[]>();

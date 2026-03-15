@@ -2,7 +2,9 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
   inject,
+  OnDestroy,
   OnInit,
   signal,
   viewChild,
@@ -25,6 +27,7 @@ import { ErrorHandlerService } from '@shared/services/error-handler.service';
 import { ToastService } from '@shared/services/toast.service';
 import { ExportService } from '@shared/services/export.service';
 import { SelectedProjectService } from '@core/services/selected-project.service';
+import { SupabaseRealtimeService } from '@core/services/supabase-realtime.service';
 
 import { FasesService, HistorialItemResponse } from '../../services/fases.service';
 import { FaseType, FASE_CONFIG } from '../../utils/fase.config';
@@ -54,7 +57,7 @@ import { Header } from '@features/fases/utils';
   templateUrl: './fase-layout.component.html',
   styleUrl: './fase-layout.component.scss',
 })
-export class FaseLayoutComponent implements OnInit {
+export class FaseLayoutComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
   private readonly headerService = inject(HeaderService);
@@ -63,6 +66,7 @@ export class FaseLayoutComponent implements OnInit {
   private readonly errorHandler = inject(ErrorHandlerService);
   private readonly toast = inject(ToastService);
   private readonly exportService = inject(ExportService);
+  private readonly realtimeService = inject(SupabaseRealtimeService);
 
   // Estado
   readonly isLoading = signal(true);
@@ -183,12 +187,31 @@ export class FaseLayoutComponent implements OnInit {
     return headers.find(h => h.esIdentificador)?.fieldName || null;
   });
 
+  // Indicador de cambios pendientes (detectados via Supabase Realtime)
+  readonly hasPendingChanges = signal(false);
+
   // Referencias a modales para controlar estado de saving
   private readonly addFieldModal = viewChild(AddFieldModalComponent);
   private readonly editarPilaModal = viewChild(EditarPilaComponent);
 
   // Referencia a la tabla para controlar estado de guardado
   private readonly beneficiariosTable = viewChild<TableComponent>('beneficiariosTable');
+
+  constructor() {
+    // Escuchar cambios de Supabase Realtime y activar indicador
+    effect(() => {
+      const change = this.realtimeService.beneficiariosChanged();
+      if (change) {
+        console.log('📡 Cambio detectado en beneficiarios, activando indicador');
+        this.hasPendingChanges.set(true);
+      }
+    });
+  }
+
+  ngOnDestroy(): void {
+    // Desuscribir de Realtime al salir del componente
+    this.realtimeService.desuscribir();
+  }
 
   ngOnInit(): void {
     // Obtener fase desde route data
@@ -257,6 +280,9 @@ export class FaseLayoutComponent implements OnInit {
         this.rows.set(mappedRows);
         this.filteredRows.set(mappedRows);
         this.totalItems.set(response.total || 0);
+
+        // Suscribir a cambios de Realtime para este proyecto
+        this.realtimeService.suscribirACambiosBeneficiarios(this.proyectoId()!);
       });
   }
 
@@ -320,6 +346,8 @@ export class FaseLayoutComponent implements OnInit {
   }
 
   onRefresh(): void {
+    // Limpiar indicador de cambios pendientes
+    this.hasPendingChanges.set(false);
     this.loadBeneficiarios();
   }
 

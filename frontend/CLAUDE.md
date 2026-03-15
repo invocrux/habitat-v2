@@ -1590,27 +1590,60 @@ Located in `TableToolbarComponent`, the refresh button allows users to manually 
 
 ---
 
-## Supabase Realtime (DEPRECATED for fase-layout)
+## Supabase Realtime (Notification Mode)
 
-**Note:** Supabase Realtime is no longer used in `fase-layout.component.ts` due to infinite loop issues when combined with manual save. The service remains available for other use cases.
+Supabase Realtime is used in `fase-layout.component.ts` to **detect** changes made by the AI assistant, but NOT to auto-reload (which caused infinite loops).
 
-### Why Removed
+### Previous Problem
 
 1. User saves changes → Backend updates Supabase
 2. Supabase Realtime detects change → Emits event
 3. Frontend reloads table → Resets form → Triggers save again
 4. **Infinite loop**
 
-Realtime couldn't distinguish between:
-- Changes made by the current user (should ignore)
-- Changes made by the AI assistant (should reload)
+### Current Solution: Notification Mode
 
-### Current Approach
+Instead of auto-reloading, Realtime now activates a **visual indicator** on the refresh button:
 
-- **Manual save**: User clicks "Guardar" button
-- **Manual refresh**: User clicks refresh button in toolbar to see AI changes
-- **No WebSockets**: Simpler, no race conditions
+```typescript
+// fase-layout.component.ts
+readonly hasPendingChanges = signal(false);
 
-### Service Still Available
+constructor() {
+  effect(() => {
+    const change = this.realtimeService.beneficiariosChanged();
+    if (change) {
+      this.hasPendingChanges.set(true);
+    }
+  });
+}
 
-The `SupabaseRealtimeService` remains in `core/services/` for potential future use cases where Realtime makes sense (e.g., notifications, collaborative features).
+onRefresh(): void {
+  this.hasPendingChanges.set(false);  // Clear indicator
+  this.loadBeneficiarios();
+}
+```
+
+### Visual Indicator
+
+When `hasPendingChanges` is true, the refresh button in `TableToolbarComponent`:
+- Changes to primary color (orange)
+- Shows a pulsing badge (ping animation)
+- Updates tooltip to "Hay cambios nuevos - Click para actualizar"
+
+### Flow
+
+```
+AI modifies data → Supabase Realtime detects → hasPendingChanges = true
+                                                       ↓
+                                              Refresh button pulses orange
+                                                       ↓
+                                              User clicks refresh → indicator clears
+```
+
+### Service: `SupabaseRealtimeService`
+
+Located in `core/services/supabase-realtime.service.ts`:
+- `suscribirACambiosBeneficiarios(proyectoId?)` - Subscribe to changes
+- `desuscribir()` - Unsubscribe (call in ngOnDestroy)
+- `beneficiariosChanged` - Signal that emits when changes detected

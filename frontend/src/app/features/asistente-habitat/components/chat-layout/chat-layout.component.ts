@@ -3,6 +3,7 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
   inject,
   input,
   output,
@@ -23,13 +24,9 @@ import { ChatMessageAiComponent } from '../chat-message-ai/chat-message-ai.compo
 import {
   AsistenteService,
   ChatContext,
+  ChatMessage,
 } from '../../services/asistente.service';
 import { UserService, SelectedProjectService } from '@core/services';
-
-interface ChatMessage {
-  role: 'user' | 'assistant';
-  content: string;
-}
 
 @Component({
   selector: 'app-chat-layout',
@@ -63,6 +60,9 @@ export class ChatLayoutComponent {
   // Loading state
   isLoading = signal(false);
 
+  // Track if session was already loaded
+  private sessionLoaded = false;
+
   // Contexto automático desde el servicio de proyecto seleccionado
   private contexto = computed<ChatContext | undefined>(() => {
     const proyecto = this.selectedProjectService.selectedProject();
@@ -73,6 +73,33 @@ export class ChatLayoutComponent {
       proyectoNombre: proyecto.nombre,
     };
   });
+
+  constructor() {
+    // Cargar historial cuando se abre el chat
+    effect(() => {
+      if (this.isOpen() && !this.sessionLoaded) {
+        this.loadSession();
+      }
+    });
+  }
+
+  private loadSession(): void {
+    const userId = this.userService.idUser() ?? 'anonymous';
+
+    this.asistenteService
+      .getSession(userId)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        catchError(() => EMPTY)
+      )
+      .subscribe((response) => {
+        if (response.success && response.data.chatHistory.length > 0) {
+          this.messages.set(response.data.chatHistory);
+          this.hasMessages.set(true);
+        }
+        this.sessionLoaded = true;
+      });
+  }
 
   onBackdropClick(event: MouseEvent): void {
     if ((event.target as HTMLElement).classList.contains('chat-backdrop')) {
@@ -137,8 +164,19 @@ export class ChatLayoutComponent {
   }
 
   onNewChat(): void {
+    // Limpiar UI local
     this.messages.set([]);
     this.hasMessages.set(false);
+
+    // Limpiar sesión en el backend
+    const userId = this.userService.idUser() ?? 'anonymous';
+    this.asistenteService
+      .clearSession(userId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe();
+
+    // Permitir recargar sesión si se cierra y abre el chat
+    this.sessionLoaded = true; // Mantener true para no recargar una sesión vacía
   }
 
   onHistoryRequested(): void {

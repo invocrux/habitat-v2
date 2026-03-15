@@ -33,6 +33,19 @@ export interface ChatResponse {
   timeStamp: string;
 }
 
+export interface ChatMessage {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+export interface SessionResponse {
+  success: boolean;
+  data: {
+    chatHistory: ChatMessage[];
+  };
+  timeStamp: string;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -52,5 +65,17 @@ export class AsistenteService {
     }
 
     return this.http.post<ChatResponse>(`${this.apiUrl}/chat`, body);
+  }
+
+  clearSession(userId: string): Observable<{ success: boolean }> {
+    return this.http.delete<{ success: boolean }>(`${this.apiUrl}/chat/session`, {
+      body: { userId },
+    });
+  }
+
+  getSession(userId: string): Observable<SessionResponse> {
+    return this.http.get<SessionResponse>(`${this.apiUrl}/chat/session`, {
+      params: { userId },
+    });
   }
 }
