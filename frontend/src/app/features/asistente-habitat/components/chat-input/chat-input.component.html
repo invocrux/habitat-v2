@@ -1,43 +1,43 @@
 <footer class="p-4 pt-2 bg-white border-t border-slate-100">
   <div
-    class="flex flex-col gap-2 bg-white border border-slate-200 rounded-lg p-3 shadow-sm focus-within:ring-1 focus-within:ring-primary-400/40 focus-within:border-primary-400/60 transition-all"
+    class="flex flex-col gap-2 bg-slate-50 border border-slate-200 rounded-2xl p-3 focus-within:ring-2 focus-within:ring-primary-400/30 focus-within:border-primary-400 focus-within:bg-white transition-all"
   >
-    <input
-      type="text"
+    <textarea
+      #textarea
       [ngModel]="message()"
       (ngModelChange)="message.set($event)"
       (keydown)="onKeydown($event)"
-      class="flex-1 bg-transparent border-none focus:ring-0 text-sm text-slate-900 placeholder:text-slate-400 py-1 px-0 outline-none"
+      (input)="onInput()"
+      rows="1"
+      class="flex-1 bg-transparent border-none focus:ring-0 text-sm text-slate-900 placeholder:text-slate-400 py-1 px-0 outline-none resize-none overflow-y-auto"
       placeholder="Escribe un mensaje..."
-    />
+      style="max-height: 120px;"
+    ></textarea>
 
-    <div class="flex items-center justify-between mt-1">
+    <div class="flex items-center justify-between">
       <button
         (click)="onAttachClick()"
         appTooltip="Adjuntar archivo (PDF, Excel, CSV)"
-        class="text-slate-400 hover:text-primary-500 transition-colors"
+        class="p-1.5 text-slate-400 hover:text-primary-500 hover:bg-slate-100 rounded-lg transition-colors"
       >
-        <ng-icon name="lucidePaperclip" size="20" />
+        <ng-icon name="lucidePaperclip" size="18" />
       </button>
       <button
         (click)="onSend()"
+        [disabled]="!hasText()"
         appTooltip="Enviar mensaje"
-        class="size-8 bg-primary-500 text-white rounded-full flex items-center justify-center hover:bg-primary-600 transition-all active:scale-95 shadow-md"
+        [class]="hasText() 
+          ? 'size-9 bg-primary-500 text-white rounded-full flex items-center justify-center hover:bg-primary-600 transition-all active:scale-95 shadow-md cursor-pointer'
+          : 'size-9 bg-slate-200 text-slate-400 rounded-full flex items-center justify-center cursor-not-allowed'"
       >
         <ng-icon name="lucideArrowUp" size="18" />
       </button>
     </div>
   </div>
 
-  <div class="mt-2 flex justify-between items-center px-1">
-    <span
-      class="text-[10px] text-slate-400 font-medium flex items-center gap-1"
-    >
-      <ng-icon name="lucideType" size="12" />
-      Markdown supported
-    </span>
+  <div class="mt-2 flex justify-center items-center">
     <span class="text-[10px] text-slate-400 font-medium">
-      Press ↵ to send
+      Shift + ↵ nueva línea · ↵ enviar
     </span>
   </div>
 </footer>

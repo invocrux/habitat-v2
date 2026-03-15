@@ -1,44 +1,49 @@
-<header class="px-4 py-3 border-b border-slate-100 flex items-center justify-end gap-1">
-  <!-- New Chat -->
-  <button
-    (click)="onNewChat()"
-    appTooltip="Nuevo chat"
-    position="bottom"
-    class="p-1.5 text-slate-400 hover:text-primary-500 rounded-lg transition-colors"
-  >
-    <ng-icon name="lucidePlus" size="20" />
-  </button>
+<header class="px-4 py-3 border-b border-slate-100 flex items-center justify-end">
+  <!-- Title -->
 
-  <!-- History -->
-  <button
-    (click)="onHistory()"
-    appTooltip="Historial de conversaciones"
-    position="bottom"
-    class="p-1.5 text-slate-400 hover:text-primary-500 rounded-lg transition-colors"
-  >
-    <ng-icon name="lucideHistory" size="20" />
-  </button>
+  <!-- Actions -->
+  <div class="flex items-center gap-0.5">
+    <!-- New Chat -->
+    <button
+      (click)="onNewChat()"
+      appTooltip="Nuevo chat"
+      position="bottom"
+      class="p-2 text-slate-400 hover:text-primary-500  rounded-lg transition-colors"
+    >
+      <ng-icon name="lucidePlus" size="18" />
+    </button>
 
-  <!-- Settings -->
-  <button
-    (click)="onSettings()"
-    appTooltip="Configuracion"
-    position="bottom"
-    class="p-1.5 text-slate-400 hover:text-primary-500 rounded-lg transition-colors"
-  >
-    <ng-icon name="lucideSettings" size="20" />
-  </button>
+    <!-- History -->
+    <button
+      (click)="onHistory()"
+      appTooltip="Historial"
+      position="bottom"
+      class="p-2 text-slate-400 hover:text-primary-500  rounded-lg transition-colors"
+    >
+      <ng-icon name="lucideHistory" size="18" />
+    </button>
 
-  <!-- Divider -->
-  <div class="w-px h-4 bg-slate-200 mx-1"></div>
+    <!-- Settings -->
+    <button
+      (click)="onSettings()"
+      appTooltip="Configuración"
+      position="bottom"
+      class="p-2 text-slate-400 hover:text-primary-500  rounded-lg transition-colors"
+    >
+      <ng-icon name="lucideSettings" size="18" />
+    </button>
 
-  <!-- Close -->
-  <button
-    (click)="onClose()"
-    appTooltip="Cerrar asistente"
-    position="bottom"
-    class="p-1.5 text-slate-400 hover:text-red-500 rounded-lg transition-colors"
-  >
-    <ng-icon name="lucideX" size="20" />
-  </button>
+    <!-- Divider -->
+    <div class="w-px h-5 bg-slate-200 mx-1"></div>
+
+    <!-- Close -->
+    <button
+      (click)="onClose()"
+      appTooltip="Cerrar"
+      position="bottom"
+      class="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+    >
+      <ng-icon name="lucideX" size="18" />
+    </button>
+  </div>
 </header>

@@ -73,6 +73,7 @@ import {
   lucideArrowUp,
   lucideType,
   lucideBot,
+  lucideLayoutList,
 } from '@ng-icons/lucide';
 
 import { routes } from './app.routes';
@@ -150,6 +151,7 @@ export const appConfig: ApplicationConfig = {
       lucideArrowUp,
       lucideType,
       lucideBot,
+      lucideLayoutList,
     }),
     provideLottieOptions({
       player: () => import('lottie-web'),

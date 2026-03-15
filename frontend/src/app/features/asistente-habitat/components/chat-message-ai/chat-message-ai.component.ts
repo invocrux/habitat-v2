@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
 import { MarkdownPipe } from 'ngx-markdown';
 
@@ -12,7 +12,5 @@ import { MarkdownPipe } from 'ngx-markdown';
 export class ChatMessageAiComponent {
   message = input.required<string>();
 
-  normalizedMessage(): string {
-    return this.message() || '';
-  }
+  normalizedMessage = computed(() => this.message() || '');
 }

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, ElementRef, output, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NgIcon } from '@ng-icons/core';
 import { TooltipDirective } from '@core/directives';
@@ -15,6 +15,10 @@ export class ChatInputComponent {
   fileAttached = output<File>();
 
   message = signal('');
+  
+  private readonly textareaRef = viewChild<ElementRef<HTMLTextAreaElement>>('textarea');
+
+  readonly hasText = computed(() => this.message().trim().length > 0);
 
   onSend(): void {
     const text = this.message().trim();
@@ -22,12 +26,35 @@ export class ChatInputComponent {
 
     this.messageSent.emit(text);
     this.message.set('');
+    this.resetTextareaHeight();
   }
 
   onKeydown(event: KeyboardEvent): void {
     if (event.key === 'Enter' && !event.shiftKey) {
       event.preventDefault();
       this.onSend();
+    }
+  }
+
+  onInput(): void {
+    this.autoResize();
+  }
+
+  private autoResize(): void {
+    const textarea = this.textareaRef()?.nativeElement;
+    if (!textarea) return;
+    
+    // Reset height to auto to get the correct scrollHeight
+    textarea.style.height = 'auto';
+    // Set to scrollHeight but cap at max
+    const maxHeight = 120; // ~5 lines
+    textarea.style.height = Math.min(textarea.scrollHeight, maxHeight) + 'px';
+  }
+
+  private resetTextareaHeight(): void {
+    const textarea = this.textareaRef()?.nativeElement;
+    if (textarea) {
+      textarea.style.height = 'auto';
     }
   }
 

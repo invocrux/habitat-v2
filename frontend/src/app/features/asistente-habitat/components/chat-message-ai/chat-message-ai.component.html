@@ -1,3 +1,6 @@
-<div class="ai-message bg-white px-6 py-6 border-b border-slate-100">
-  <div class="prose prose-sm prose-slate max-w-none" [innerHTML]="normalizedMessage() | markdown | async"></div>
+<div class="ai-message px-4 py-3 animate-fade-in">
+  <div class="flex items-center gap-2 mb-2">
+    <span class="text-xs font-bold text-primary-600 uppercase tracking-wide">Habitat IA</span>
+  </div>
+  <div class="pl-5 prose prose-sm prose-slate max-w-none" [innerHTML]="normalizedMessage() | markdown | async"></div>
 </div>

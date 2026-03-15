@@ -1,13 +1,16 @@
 import {
+  AfterViewChecked,
   ChangeDetectionStrategy,
   Component,
   computed,
   DestroyRef,
   effect,
+  ElementRef,
   inject,
   input,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, finalize, EMPTY } from 'rxjs';
@@ -42,7 +45,7 @@ import { UserService, SelectedProjectService } from '@core/services';
   changeDetection: ChangeDetectionStrategy.OnPush,
   animations: [sidebarBackdropAnimation, sidebarPanelAnimation],
 })
-export class ChatLayoutComponent {
+export class ChatLayoutComponent implements AfterViewChecked {
   private readonly asistenteService = inject(AsistenteService);
   private readonly userService = inject(UserService);
   private readonly selectedProjectService = inject(SelectedProjectService);
@@ -50,6 +53,9 @@ export class ChatLayoutComponent {
 
   isOpen = input<boolean>(false);
   closed = output<void>();
+
+  // Reference to messages container for auto-scroll
+  private readonly messagesContainer = viewChild<ElementRef<HTMLDivElement>>('messagesContainer');
 
   // Messages array
   messages = signal<ChatMessage[]>([]);
@@ -62,6 +68,9 @@ export class ChatLayoutComponent {
 
   // Track if session was already loaded
   private sessionLoaded = false;
+
+  // Track if we need to scroll
+  private shouldScrollToBottom = false;
 
   // Contexto automático desde el servicio de proyecto seleccionado
   private contexto = computed<ChatContext | undefined>(() => {
@@ -83,6 +92,20 @@ export class ChatLayoutComponent {
     });
   }
 
+  ngAfterViewChecked(): void {
+    if (this.shouldScrollToBottom) {
+      this.scrollToBottom();
+      this.shouldScrollToBottom = false;
+    }
+  }
+
+  private scrollToBottom(): void {
+    const container = this.messagesContainer()?.nativeElement;
+    if (container) {
+      container.scrollTop = container.scrollHeight;
+    }
+  }
+
   private loadSession(): void {
     const userId = this.userService.idUser() ?? 'anonymous';
 
@@ -96,6 +119,7 @@ export class ChatLayoutComponent {
         if (response.success && response.data.chatHistory.length > 0) {
           this.messages.set(response.data.chatHistory);
           this.hasMessages.set(true);
+          this.shouldScrollToBottom = true;
         }
         this.sessionLoaded = true;
       });
@@ -124,6 +148,7 @@ export class ChatLayoutComponent {
     this.messages.update((msgs) => [...msgs, { role: 'user', content: message }]);
     this.hasMessages.set(true);
     this.isLoading.set(true);
+    this.shouldScrollToBottom = true;
 
     // Get user ID from user service
     const userId = this.userService.idUser() ?? 'anonymous';
@@ -160,6 +185,7 @@ export class ChatLayoutComponent {
             },
           ]);
         }
+        this.shouldScrollToBottom = true;
       });
   }
 
