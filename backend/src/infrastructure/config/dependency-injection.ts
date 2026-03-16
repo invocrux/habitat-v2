@@ -51,7 +51,7 @@ function createPrismaClient(): PrismaClient {
   return client;
 }
 
-// Global variable for singleton pattern (survives module reloads in dev)
+// Global variable for singleton pattern (survives module reloads in dev AND prod)
 declare global {
   // eslint-disable-next-line no-var
   var __prisma: PrismaClient | undefined;
@@ -59,17 +59,16 @@ declare global {
 
 /**
  * Gets or creates a PrismaClient singleton.
- * In production, uses a module-level singleton.
- * In development, uses a global to survive hot reloads.
+ * Uses global to ensure single instance across all environments.
  */
 function getPrismaClientSingleton(): PrismaClient {
-  if (process.env.NODE_ENV === "production") {
-    return createPrismaClient();
-  }
-  
-  // In development, use global to prevent multiple instances during hot reload
   if (!global.__prisma) {
     global.__prisma = createPrismaClient();
+    // Eager connect to avoid "Engine is not yet connected" errors
+    global.__prisma.$connect().catch((err) => {
+      console.error("[Prisma] Failed to connect:", err);
+    });
+    console.log("[Prisma] Singleton created and connecting...");
   }
   return global.__prisma;
 }
@@ -80,12 +79,11 @@ export class DependencyInjectionContainer {
 
   /**
    * Get the PrismaClient instance using lazy initialization.
-   * This ensures a fresh connection when the service wakes up from sleep.
+   * Uses the singleton to ensure connection survives serverless cold starts.
    */
   private static getPrismaClient(): PrismaClient {
     if (!this.prisma) {
       this.prisma = getPrismaClientSingleton();
-      console.log("[Prisma] New client instance created");
     }
     return this.prisma;
   }
