@@ -61,7 +61,8 @@ export interface IColumnMappings {
     definesProcess: boolean,
     processType: Process | null,
     stageNumber: number | null,
-    esBasico?: boolean
+    esBasico?: boolean,
+    fase?: EstadoProyecto | null
 }
 
 export interface Step {
@@ -80,6 +81,8 @@ export interface ColumnConfig {
   processType: Process | null;
   stageNumber: number | null;
   enabled: boolean;
+  esBasico: boolean;              // true = básico (visible en todas las fases), false = personalizado
+  fase: EstadoProyecto | null;    // La fase específica cuando esBasico = false
 }
 
 export interface ProcessTypeOption {

@@ -24,6 +24,8 @@ export class ImportarProyectoMapper {
       definesProcess: data.definesProcess,
       processType: data.processType,
       stageNumber: data.stageNumber,
+      esBasico: data.esBasico ?? true,
+      fase: data.fase ?? null,
     };
   }
 }

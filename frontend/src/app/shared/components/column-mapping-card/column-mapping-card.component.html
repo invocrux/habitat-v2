@@ -48,127 +48,183 @@
       label="Tipo de dato"
     />
 
-    <!-- Es Identificador Checkbox -->
-    <label
-      class="flex items-center gap-3 pt-2 cursor-pointer group"
-      [class]="enabled() && !hasOtherIdentifier() ? '' : 'pointer-events-none'"
-    >
-      <!-- Hidden native checkbox -->
-      <input
-        type="checkbox"
-        [formControl]="esIdentificadorControl()"
-        class="sr-only peer"
-      />
-
-      <!-- Custom checkbox -->
-      <div
-        class="relative w-5 h-5 rounded-md border-2 transition-all duration-200 flex items-center justify-center
-               peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-500/30 peer-focus-visible:ring-offset-1
-               peer-checked:bg-emerald-500 peer-checked:border-emerald-500
-               peer-disabled:opacity-50 peer-disabled:cursor-not-allowed
-               group-hover:border-emerald-400"
-        [class]="esIdentificadorControl().value ? 'bg-emerald-500 border-emerald-500' : 'bg-white border-gray-300'"
+    <!-- Es Identificador Checkbox (solo visible si showIdentifierOption está activo) -->
+    @if (showIdentifierOption()) {
+      <label
+        class="flex items-center gap-3 pt-2 cursor-pointer group animate-slide-up"
+        [class]="enabled() && !hasOtherIdentifier() ? '' : 'pointer-events-none'"
       >
-        <!-- Checkmark icon -->
-        @if (esIdentificadorControl().value) {
-          <ng-icon
-            name="lucideCheck"
-            size="14"
-            class="text-white animate-scale-in"
-          />
-        }
-      </div>
-
-      <!-- Label text with icon -->
-      <span
-        class="text-xs font-medium transition-colors duration-200 select-none flex items-center gap-1.5"
-        [class]="enabled() ? 'text-gray-600 group-hover:text-gray-800' : 'text-gray-400'"
-      >
-        Es identificador único
-      </span>
-    </label>
-
-
-
-    <!-- Defines Process Checkbox -->
-    <label
-      class="flex items-center gap-3 pt-2 cursor-pointer group"
-      [class]="enabled() ? '' : 'pointer-events-none'"
-    >
-      <!-- Hidden native checkbox -->
-      <input
-        type="checkbox"
-        [formControl]="definesProcessControl()"
-        class="sr-only peer"
-      />
-
-      <!-- Custom checkbox -->
-      <div
-        class="relative w-5 h-5 rounded-md border-2 transition-all duration-200 flex items-center justify-center
-               peer-focus-visible:ring-2 peer-focus-visible:ring-primary-500/30 peer-focus-visible:ring-offset-1
-               peer-checked:bg-primary-500 peer-checked:border-primary-500
-               peer-disabled:opacity-50 peer-disabled:cursor-not-allowed
-               group-hover:border-primary-400"
-        [class]="definesProcessControl().value ? 'bg-primary-500 border-primary-500' : 'bg-white border-gray-300'"
-      >
-        <!-- Checkmark icon -->
-        @if (definesProcessControl().value) {
-          <ng-icon
-            name="lucideCheck"
-            size="14"
-            class="text-white animate-scale-in"
-          />
-        }
-      </div>
-
-      <!-- Label text -->
-      <span
-        class="text-xs font-medium transition-colors duration-200 select-none"
-        [class]="enabled() ? 'text-gray-600 group-hover:text-gray-800' : 'text-gray-400'"
-      >
-        ¿Define proceso?
-      </span>
-    </label>
-
-    <!-- Process Type Select (shows when definesProcess is checked) -->
-    @if (showProcessType()) {
-      <div class="animate-slide-up">
-        <app-form-select
-          [control]="processTypeControl()"
-          [options]="enabledProcessTypeOptions()"
-          label="Tipo de proceso"
-          placeholder="Seleccionar..."
+        <!-- Hidden native checkbox -->
+        <input
+          type="checkbox"
+          [formControl]="esIdentificadorControl()"
+          class="sr-only peer"
         />
 
-        <!-- Helper text for disabled options -->
-        @if (disabledOptionMessage(); as message) {
-          <p class="text-[10px] text-gray-400 mt-1.5 flex items-center gap-1">
-            <ng-icon name="lucideInfo" size="12" />
-            <span>{{ message }}</span>
-          </p>
-        }
-      </div>
+        <!-- Custom checkbox -->
+        <div
+          class="relative w-5 h-5 rounded-md border-2 transition-all duration-200 flex items-center justify-center
+                 peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-500/30 peer-focus-visible:ring-offset-1
+                 peer-checked:bg-emerald-500 peer-checked:border-emerald-500
+                 peer-disabled:opacity-50 peer-disabled:cursor-not-allowed
+                 group-hover:border-emerald-400"
+          [class]="esIdentificadorControl().value ? 'bg-emerald-500 border-emerald-500' : 'bg-white border-gray-300'"
+        >
+          <!-- Checkmark icon -->
+          @if (esIdentificadorControl().value) {
+            <ng-icon
+              name="lucideCheck"
+              size="14"
+              class="text-white animate-scale-in"
+            />
+          }
+        </div>
+
+        <!-- Label text with icon -->
+        <span
+          class="text-xs font-medium transition-colors duration-200 select-none flex items-center gap-1.5"
+          [class]="enabled() ? 'text-gray-600 group-hover:text-gray-800' : 'text-gray-400'"
+        >
+          Es identificador único
+        </span>
+      </label>
     }
 
-    <!-- Stage Number Select (shows when processType is 'ETAPA') -->
-    @if (showStageNumber()) {
-      <div class="animate-slide-up">
-        @if (stageNumberOptions().length > 0) {
+    <!-- Defines Process Checkbox (solo visible si showProcessOption está activo) -->
+    @if (showProcessOption()) {
+      <label
+        class="flex items-center gap-3 pt-2 cursor-pointer group animate-slide-up"
+        [class]="enabled() ? '' : 'pointer-events-none'"
+      >
+        <!-- Hidden native checkbox -->
+        <input
+          type="checkbox"
+          [formControl]="definesProcessControl()"
+          class="sr-only peer"
+        />
+
+        <!-- Custom checkbox -->
+        <div
+          class="relative w-5 h-5 rounded-md border-2 transition-all duration-200 flex items-center justify-center
+                 peer-focus-visible:ring-2 peer-focus-visible:ring-primary-500/30 peer-focus-visible:ring-offset-1
+                 peer-checked:bg-primary-500 peer-checked:border-primary-500
+                 peer-disabled:opacity-50 peer-disabled:cursor-not-allowed
+                 group-hover:border-primary-400"
+          [class]="definesProcessControl().value ? 'bg-primary-500 border-primary-500' : 'bg-white border-gray-300'"
+        >
+          <!-- Checkmark icon -->
+          @if (definesProcessControl().value) {
+            <ng-icon
+              name="lucideCheck"
+              size="14"
+              class="text-white animate-scale-in"
+            />
+          }
+        </div>
+
+        <!-- Label text -->
+        <span
+          class="text-xs font-medium transition-colors duration-200 select-none"
+          [class]="enabled() ? 'text-gray-600 group-hover:text-gray-800' : 'text-gray-400'"
+        >
+          ¿Define proceso?
+        </span>
+      </label>
+
+      <!-- Process Type Select (shows when definesProcess is checked) -->
+      @if (showProcessType()) {
+        <div class="animate-slide-up">
           <app-form-select
-            [control]="stageNumberControl()"
-            [options]="stageNumberOptions()"
-            label="Numero de etapa"
-            placeholder="Seleccionar etapa..."
+            [control]="processTypeControl()"
+            [options]="enabledProcessTypeOptions()"
+            label="Tipo de proceso"
+            placeholder="Seleccionar..."
           />
-        } @else {
-          <div class="p-3 bg-amber-50 border border-amber-200 rounded-lg">
-            <p class="text-xs text-amber-700 flex items-center gap-2">
-              <ng-icon name="lucideTriangleAlert" size="14" />
-              <span>Primero debe definir un "Inicio" para agregar etapas.</span>
+
+          <!-- Helper text for disabled options -->
+          @if (disabledOptionMessage(); as message) {
+            <p class="text-[10px] text-gray-400 mt-1.5 flex items-center gap-1">
+              <ng-icon name="lucideInfo" size="12" />
+              <span>{{ message }}</span>
             </p>
-          </div>
-        }
-      </div>
+          }
+        </div>
+      }
+
+      <!-- Stage Number Select (shows when processType is 'ETAPA') -->
+      @if (showStageNumber()) {
+        <div class="animate-slide-up">
+          @if (stageNumberOptions().length > 0) {
+            <app-form-select
+              [control]="stageNumberControl()"
+              [options]="stageNumberOptions()"
+              label="Numero de etapa"
+              placeholder="Seleccionar etapa..."
+            />
+          } @else {
+            <div class="p-3 bg-amber-50 border border-amber-200 rounded-lg">
+              <p class="text-xs text-amber-700 flex items-center gap-2">
+                <ng-icon name="lucideTriangleAlert" size="14" />
+                <span>Primero debe definir un "Inicio" para agregar etapas.</span>
+              </p>
+            </div>
+          }
+        </div>
+      }
+    }
+
+    <!-- Campo por Fase Checkbox (solo visible si showFaseOption está activo) -->
+    @if (showFaseOption()) {
+      <label
+        class="flex items-center gap-3 pt-2 cursor-pointer group animate-slide-up"
+        [class]="enabled() ? '' : 'pointer-events-none'"
+      >
+        <!-- Hidden native checkbox -->
+        <input
+          type="checkbox"
+          [formControl]="esBasicoControl()"
+          class="sr-only peer"
+        />
+
+        <!-- Custom checkbox -->
+        <div
+          class="relative w-5 h-5 rounded-md border-2 transition-all duration-200 flex items-center justify-center
+                 peer-focus-visible:ring-2 peer-focus-visible:ring-blue-500/30 peer-focus-visible:ring-offset-1
+                 peer-checked:bg-blue-500 peer-checked:border-blue-500
+                 peer-disabled:opacity-50 peer-disabled:cursor-not-allowed
+                 group-hover:border-blue-400"
+          [class]="esBasicoControl().value ? 'bg-blue-500 border-blue-500' : 'bg-white border-gray-300'"
+        >
+          <!-- Checkmark icon -->
+          @if (esBasicoControl().value) {
+            <ng-icon
+              name="lucideCheck"
+              size="14"
+              class="text-white animate-scale-in"
+            />
+          }
+        </div>
+
+        <!-- Label text -->
+        <span
+          class="text-xs font-medium transition-colors duration-200 select-none"
+          [class]="enabled() ? 'text-gray-600 group-hover:text-gray-800' : 'text-gray-400'"
+        >
+          Campo por fase
+        </span>
+      </label>
+
+      <!-- Fase Select (shows when esBasico is false / checkbox is checked) -->
+      @if (showFaseDropdown()) {
+        <div class="animate-slide-up">
+          <app-form-select
+            [control]="faseControl()"
+            [options]="faseOptions"
+            label="Fase del campo"
+            placeholder="Seleccionar fase..."
+          />
+        </div>
+      }
     }
   </div>
 </div>

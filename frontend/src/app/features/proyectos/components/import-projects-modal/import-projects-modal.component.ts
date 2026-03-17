@@ -115,6 +115,11 @@ export class ImportProjectsModalComponent {
   missingColumns = signal<string[]>([]);
   extraColumns = signal<string[]>([]);
 
+  // Switches globales para paso 2 (inician apagados)
+  showIdentifierOption = signal<boolean>(false);
+  showProcessOption = signal<boolean>(false);
+  showFaseOption = signal<boolean>(false);
+
   // Preview data for step 3
   previewData = signal<Record<string, unknown>[]>([]);
   totalRecords = signal<number>(0);
@@ -185,6 +190,13 @@ export class ImportProjectsModalComponent {
       .every((c) => c.fieldName?.trim() !== ''),
   );
 
+  // Verificar que todas las columnas con esBasico=false tengan fase seleccionada
+  allCustomFieldsHaveFase = computed(() =>
+    this.columnConfigs()
+      .filter((c) => c.enabled && !c.esBasico)
+      .every((c) => c.fase !== null),
+  );
+
   canContinue = computed(() => {
     const step = this.currentStep();
     
@@ -202,8 +214,12 @@ export class ImportProjectsModalComponent {
       return this.selectedFile() !== null && this.selectedSheet() !== '';
     }
     if (step === 2) {
-      // Debe haber al menos una columna habilitada, un identificador seleccionado Y todos los campos con nombre
-      return this.enabledColumnsCount() > 0 && this.hasIdentifier() && this.allEnabledColumnsHaveName();
+      // Debe haber al menos una columna habilitada, un identificador seleccionado,
+      // todos los campos con nombre, y todos los campos personalizados con fase seleccionada
+      return this.enabledColumnsCount() > 0 && 
+             this.hasIdentifier() && 
+             this.allEnabledColumnsHaveName() &&
+             this.allCustomFieldsHaveFase();
     }
     if (step === 3) return this.isProjectNameValid();
     return true;
@@ -632,6 +648,8 @@ export class ImportProjectsModalComponent {
         processType: null,
         stageNumber: null,
         enabled: true,
+        esBasico: true,
+        fase: null,
       });
     }
 

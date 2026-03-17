@@ -13,7 +13,7 @@ import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { NgIcon } from '@ng-icons/core';
 import { FormFieldComponent } from '../form-field/form-field.component';
 import { FormSelectComponent, SelectOption } from '../form-select/form-select.component';
-import { ColumnConfig, DataType, Process, ProcessType, ProcessTypeOption } from '../../../features/proyectos/utils/proyecto.interface';
+import { ColumnConfig, DataType, EstadoProyecto, Process, ProcessType, ProcessTypeOption } from '../../../features/proyectos/utils/proyecto.interface';
 import { ProcessConfigService } from '../../services/process-config.service';
 
 export interface ColumnMappingChange {
@@ -48,6 +48,15 @@ export class ColumnMappingCardComponent {
   // Indica si ya hay otro campo marcado como identificador
   hasOtherIdentifier = input<boolean>(false);
 
+  // Inputs para campo personalizado por fase
+  esBasico = input<boolean>(true);
+  fase = input<EstadoProyecto | null>(null);
+
+  // Inputs de visibilidad (controlados por switches globales del padre)
+  showIdentifierOption = input<boolean>(false);
+  showProcessOption = input<boolean>(false);
+  showFaseOption = input<boolean>(false);
+
   // Outputs
   changed = output<ColumnMappingChange>();
 
@@ -59,6 +68,14 @@ export class ColumnMappingCardComponent {
     { value: DataType.BOOLEAN, label: 'Booleano' },
   ];
 
+  // Opciones de fases para el dropdown
+  readonly faseOptions: SelectOption[] = [
+    { value: 'FORMULACION', label: 'Formulación' },
+    { value: 'EJECUCION', label: 'Ejecución' },
+    { value: 'FACTURACION', label: 'Facturación' },
+    { value: 'TERMINADO', label: 'Terminado' },
+  ];
+
   // Form Controls as signals
   fieldNameControl = signal(new FormControl('', { nonNullable: true, validators: [Validators.required] }));
   dataTypeControl = signal(new FormControl(this.dataTypes[0].value, { nonNullable: true }));
@@ -66,6 +83,13 @@ export class ColumnMappingCardComponent {
   definesProcessControl = signal(new FormControl(false, { nonNullable: true }));
   processTypeControl = signal(new FormControl<string>('', { nonNullable: true }));
   stageNumberControl = signal(new FormControl<string>('', { nonNullable: true }));
+  
+  // Controles para campo personalizado por fase
+  esBasicoControl = signal(new FormControl(true, { nonNullable: true }));
+  faseControl = signal(new FormControl<string>('', { nonNullable: true }));
+
+  // Computed: mostrar dropdown de fase cuando esBasico es false
+  showFaseDropdown = computed(() => !this.esBasicoControl().value);
 
   // Computed using service
   showProcessType = computed(() => 
@@ -107,6 +131,8 @@ export class ColumnMappingCardComponent {
     this.setupDefinesProcessControl();
     this.setupProcessTypeControl();
     this.setupStageNumberControl();
+    this.setupEsBasicoControl();
+    this.setupFaseControl();
   }
 
   private setupFieldNameControl(): void {
@@ -225,17 +251,61 @@ export class ColumnMappingCardComponent {
       });
   }
 
+  private setupEsBasicoControl(): void {
+    effect(() => {
+      const ctrl = this.esBasicoControl();
+      const value = this.esBasico();
+      const isEnabled = this.enabled();
+
+      // El checkbox muestra "Campo por fase", así que invertimos: esBasico=true -> checkbox OFF
+      ctrl.setValue(!value, { emitEvent: false });
+      isEnabled ? ctrl.enable({ emitEvent: false }) : ctrl.disable({ emitEvent: false });
+    });
+
+    this.esBasicoControl()
+      .valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((isCustomField) => {
+        // isCustomField = true significa checkbox ON = campo personalizado = esBasico: false
+        if (!isCustomField) {
+          // Si desmarca el checkbox, limpiar la fase también
+          this.emitChange({ esBasico: true, fase: null });
+        } else {
+          this.emitChange({ esBasico: false });
+        }
+      });
+  }
+
+  private setupFaseControl(): void {
+    effect(() => {
+      const ctrl = this.faseControl();
+      const value = this.fase();
+      const isEnabled = this.enabled();
+
+      ctrl.setValue(value ?? '', { emitEvent: false });
+      isEnabled ? ctrl.enable({ emitEvent: false }) : ctrl.disable({ emitEvent: false });
+    });
+
+    this.faseControl()
+      .valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((value) => {
+        const fase = value ? (value as EstadoProyecto) : null;
+        this.emitChange({ fase });
+      });
+  }
+
   // Toggle enabled state
   onToggleEnabled(): void {
     const newState = !this.enabled();
-    // When disabling, also clear process settings and identifier
+    // When disabling, also clear process settings, identifier, and custom field settings
     if (!newState) {
       this.emitChange({
         enabled: newState,
         esIdentificador: false,
         definesProcess: false,
         processType: null,
-        stageNumber: null
+        stageNumber: null,
+        esBasico: true,
+        fase: null,
       });
     } else {
       this.emitChange({ enabled: newState });
