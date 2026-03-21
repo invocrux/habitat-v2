@@ -31,7 +31,7 @@ import { SupabaseRealtimeService } from '@core/services/supabase-realtime.servic
 
 import { FasesService, HistorialItemResponse } from '../../services/fases.service';
 import { FaseType, FASE_CONFIG } from '../../utils/fase.config';
-import { ImportProjectsModalComponent, ExistingHeader } from '@features/proyectos/components';
+import { ImportProjectsModalComponent } from '@features/proyectos/components';
 import { AddFieldModalComponent, AddFieldData } from '@shared/components/add-field-modal/add-field-modal.component';
 import { EditarPilaComponent, EditarPilaData } from '@shared/components/editar-pila/editar-pila.component';
 import { SelectOption } from '@shared/components/form-select/form-select.component';
@@ -125,14 +125,6 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
     { label: 'Proyectos', route: '/proyectos' },
     { label: this.faseConfig().title },
   ]);
-
-  // Headers existentes para el modal de importación
-  readonly existingHeaders = computed<ExistingHeader[]>(() =>
-    this.rawHeaders().map(h => ({
-      fieldName: h.fieldName,
-      dataType: h.dataType,
-    }))
-  );
 
   // Opciones de tipo de proceso (calculado basado en campos existentes)
   readonly processTypeOptions = computed<ProcessTypeOption[]>(() => {

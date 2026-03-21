@@ -8,6 +8,7 @@ import {
   inject,
   DestroyRef,
   input,
+  effect,
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { NgIcon } from '@ng-icons/core';
@@ -40,14 +41,6 @@ import { SockectService } from '../../../../core/services/socket.service';
 // Store the workbook to avoid re-reading the file
 type WorkbookCache = XLSX.WorkBook | null;
 
-/**
- * Interfaz para headers existentes cuando se importa a un proyecto existente
- */
-export interface ExistingHeader {
-  fieldName: string;
-  dataType: string;
-}
-
 @Component({
   selector: 'app-import-projects-modal',
   imports: [
@@ -77,11 +70,6 @@ export class ImportProjectsModalComponent {
   proyectoId = input<string | null>(null);
   
   /**
-   * Headers existentes del proyecto. Requerido cuando proyectoId tiene valor.
-   */
-  existingHeaders = input<ExistingHeader[]>([]);
-  
-  /**
    * Nombre del proyecto existente (para mostrar en UI)
    */
   projectName = input<string>('');
@@ -109,11 +97,6 @@ export class ImportProjectsModalComponent {
 
   // Column configurations for step 2
   columnConfigs = signal<ColumnConfig[]>([]);
-  
-  // Validación de columnas (solo cuando hay proyecto existente)
-  columnValidationError = signal<string | null>(null);
-  missingColumns = signal<string[]>([]);
-  extraColumns = signal<string[]>([]);
 
   // Switches globales para paso 2 (inician apagados)
   showIdentifierOption = signal<boolean>(false);
@@ -137,37 +120,33 @@ export class ImportProjectsModalComponent {
   // Modo de importación
   readonly isAddToExistingMode = computed(() => !!this.proyectoId());
   
-  // Pasos visibles según el modo
-  readonly steps = computed<Step[]>(() => {
-    if (this.isAddToExistingMode()) {
-      // Solo paso 1 (seleccionar archivo)
-      return [{ number: 1, label: 'Importar' }];
-    }
-    return this.allSteps;
-  });
+  // Pasos visibles: siempre 3 pasos en ambos modos
+  readonly steps = computed<Step[]>(() => this.allSteps);
   
-  // Validación de columnas exitosa
-  readonly columnsMatch = computed(() => {
-    if (!this.isAddToExistingMode()) return true;
-    return this.columnValidationError() === null && 
-           this.missingColumns().length === 0 && 
-           this.extraColumns().length === 0;
-  });
+  // Visibilidad de switches según el modo
+  // Modo crear nuevo: solo switch identificador (siempre activo)
+  // Modo agregar: switches de procesos y fases
+  readonly canShowIdentifierSwitch = computed(() => !this.isAddToExistingMode());
+  readonly canShowProcessSwitch = computed(() => this.isAddToExistingMode());
+  readonly canShowFaseSwitch = computed(() => this.isAddToExistingMode());
 
   constructor() {
     // Sync sheet selection
     this.sheetControl.valueChanges.subscribe((value) => {
       this.selectedSheet.set(value);
-      
-      // Si estamos en modo "agregar", validar columnas al cambiar de hoja
-      if (this.isAddToExistingMode() && value) {
-        this.validateColumnsForExistingProject();
-      }
     });
 
     // Sync project name validity
     this.projectNameControl.statusChanges.subscribe(() => {
       this.isProjectNameValid.set(this.projectNameControl.valid);
+    });
+    
+    // En modo crear nuevo, forzar showIdentifierOption = true
+    // Se ejecuta después de que los inputs estén disponibles
+    effect(() => {
+      if (!this.isAddToExistingMode()) {
+        this.showIdentifierOption.set(true);
+      }
     });
   }
 
@@ -200,28 +179,32 @@ export class ImportProjectsModalComponent {
   canContinue = computed(() => {
     const step = this.currentStep();
     
-    // Modo agregar a proyecto existente
-    if (this.isAddToExistingMode()) {
-      // Debe tener archivo, hoja seleccionada Y columnas validadas correctamente
-      return this.selectedFile() !== null && 
-             this.selectedSheet() !== '' && 
-             this.columnsMatch();
-    }
-    
-    // Modo crear proyecto nuevo
+    // Paso 1: archivo y hoja seleccionados (ambos modos)
     if (step === 1) {
-      // Must have file AND a sheet selected
       return this.selectedFile() !== null && this.selectedSheet() !== '';
     }
+    
+    // Paso 2: validación de columnas
     if (step === 2) {
-      // Debe haber al menos una columna habilitada, un identificador seleccionado,
-      // todos los campos con nombre, y todos los campos personalizados con fase seleccionada
-      return this.enabledColumnsCount() > 0 && 
-             this.hasIdentifier() && 
-             this.allEnabledColumnsHaveName() &&
-             this.allCustomFieldsHaveFase();
+      const basicValidation = this.enabledColumnsCount() > 0 && 
+                              this.allEnabledColumnsHaveName() &&
+                              this.allCustomFieldsHaveFase();
+      
+      // Solo requiere identificador en modo crear nuevo
+      if (!this.isAddToExistingMode()) {
+        return basicValidation && this.hasIdentifier();
+      }
+      return basicValidation;
     }
-    if (step === 3) return this.isProjectNameValid();
+    
+    // Paso 3: nombre del proyecto (solo en modo crear nuevo)
+    if (step === 3) {
+      if (this.isAddToExistingMode()) {
+        return true; // No requiere nombre, el proyecto ya existe
+      }
+      return this.isProjectNameValid();
+    }
+    
     return true;
   });
 
@@ -416,13 +399,7 @@ export class ImportProjectsModalComponent {
   nextStep(): void {
     this.socket.resetProgress();
     
-    // Modo agregar a proyecto existente: importar directamente
-    if (this.isAddToExistingMode()) {
-      this.importToExistingProject();
-      return;
-    }
-    
-    // Modo crear proyecto nuevo
+    // Ambos modos siguen el flujo de 3 pasos
     if (this.currentStep() < this.steps().length) {
       if (this.currentStep() === 1) {
         this.extractColumnsFromSheet();
@@ -432,7 +409,12 @@ export class ImportProjectsModalComponent {
       }
       this.currentStep.update((step) => step + 1);
     } else {
-      this.confirmImport();
+      // Último paso: importar según el modo
+      if (this.isAddToExistingMode()) {
+        this.importToExistingProject();
+      } else {
+        this.confirmImport();
+      }
     }
   }
 
@@ -499,70 +481,8 @@ export class ImportProjectsModalComponent {
     this.sheetControl.setValue('');
     this.columnConfigs.set([]);
     this.workbook = null;
-    // Limpiar validación de columnas
-    this.columnValidationError.set(null);
-    this.missingColumns.set([]);
-    this.extraColumns.set([]);
     if (this.fileInput()) {
       this.fileInput()!.nativeElement.value = '';
-    }
-  }
-  
-  /**
-   * Valida que las columnas del Excel coincidan con las del proyecto existente
-   */
-  private validateColumnsForExistingProject(): void {
-    if (!this.workbook || !this.isAddToExistingMode()) return;
-    
-    const sheetName = this.selectedSheet();
-    const worksheet = this.workbook.Sheets[sheetName];
-    if (!worksheet) return;
-    
-    // Obtener headers del Excel
-    const range = XLSX.utils.decode_range(worksheet['!ref'] || 'A1');
-    const excelHeaders: string[] = [];
-    
-    for (let col = range.s.c; col <= range.e.c; col++) {
-      const cellAddress = XLSX.utils.encode_cell({ r: range.s.r, c: col });
-      const cell = worksheet[cellAddress];
-      const columnName = cell?.v?.toString() || '';
-      if (columnName) {
-        excelHeaders.push(columnName.toLowerCase().trim());
-      }
-    }
-    
-    // Obtener headers del proyecto existente
-    const existingFieldNames = this.existingHeaders().map(h => 
-      h.fieldName.toLowerCase().trim()
-    );
-    
-    // Encontrar columnas faltantes (están en proyecto pero no en Excel)
-    const missing = existingFieldNames.filter(
-      field => !excelHeaders.includes(field)
-    );
-    
-    // Encontrar columnas extra (están en Excel pero no en proyecto)
-    const extra = excelHeaders.filter(
-      header => !existingFieldNames.includes(header)
-    );
-    
-    this.missingColumns.set(missing);
-    this.extraColumns.set(extra);
-    
-    // Generar mensaje de error si hay problemas
-    if (missing.length > 0 || extra.length > 0) {
-      let errorMsg = 'Las columnas del archivo no coinciden con el proyecto:\n';
-      
-      if (missing.length > 0) {
-        errorMsg += `\n• Columnas faltantes en el archivo: ${missing.join(', ')}`;
-      }
-      if (extra.length > 0) {
-        errorMsg += `\n• Columnas no reconocidas: ${extra.join(', ')}`;
-      }
-      
-      this.columnValidationError.set(errorMsg);
-    } else {
-      this.columnValidationError.set(null);
     }
   }
 
@@ -768,52 +688,25 @@ export class ImportProjectsModalComponent {
   
   /**
    * Importar beneficiarios a un proyecto existente.
-   * No requiere mapeo de columnas, usa directamente los headers del proyecto.
+   * Ahora usa el mapeo de columnas del paso 2 (igual que crear nuevo).
    */
   private importToExistingProject(): void {
     if (!this.workbook || !this.proyectoId()) return;
     
     this.isProcessing.set(true);
     
-    const sheetName = this.selectedSheet();
-    const worksheet = this.workbook.Sheets[sheetName];
-    if (!worksheet) {
-      this.isProcessing.set(false);
-      return;
-    }
-    
-    // Obtener todos los datos del Excel
-    const allData = XLSX.utils.sheet_to_json<Record<string, unknown>>(
-      worksheet,
-      {
-        defval: '',
-        raw: false,
-        dateNF: 'dd/mm/yyyy',
-      },
-    );
-    
-    // El payload usa los fieldNames existentes del proyecto
-    // El backend hará el match por nombre de campo
-    const payload = {
-      proyectoId: this.proyectoId(),
-      nombre: this.projectName() || 'Proyecto', // No se usa en update, pero requerido por DTO
-      columnMappings: this.existingHeaders().map((h) => ({
-        excelColumn: h.fieldName, // En modo agregar, excelColumn = fieldName
-        fieldName: h.fieldName,
-        dataType: (h.dataType as string) === 'TEXTO' ? DataType.TEXTO :
-                  (h.dataType as string) === 'NUMERO' ? DataType.NUMERO :
-                  (h.dataType as string) === 'FECHA' ? DataType.FECHA :
-                  (h.dataType as string) === 'BOOLEAN' ? DataType.BOOLEAN : DataType.TEXTO,
-        definesProcess: false,
-        processType: null as Process | null,
-        stageNumber: null as number | null,
-        esBasico: true,
-      })),
-      data: allData,
-    };
+    // Usar el mismo payload builder que confirmImport
+    const importPayload = this.buildImportPayload();
     
     this.service
-      .importarExcel(payload)
+      .importarExcel(
+        ImportarProyectoMapper.handle({
+          proyectoId: this.proyectoId(),
+          nombre: this.projectName() || 'Proyecto',
+          headers: this.enabledColumns(),
+          data: importPayload,
+        }),
+      )
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         catchError(this.handleError.handle),

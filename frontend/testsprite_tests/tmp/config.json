@@ -1,0 +1,27 @@
+{
+  "status": "init",
+  "scope": "codebase",
+  "type": "frontend",
+  "localEndpoint": "http://localhost:4200/",
+  "serverPort": 54843,
+  "executionArgs": {
+    "projectName": "frontend",
+    "projectPath": "C:\\Users\\invoc\\OneDrive\\Documentos\\habitat-v2\\frontend",
+    "testIds": [
+      "TC002",
+      "TC003",
+      "TC006",
+      "TC008",
+      "TC017",
+      "TC020",
+      "TC024",
+      "TC026"
+    ],
+    "additionalInstruction": "Use the updated code_summary.yaml which contains correct information about the app behavior: 1) Only the \"Ver detalles\" button navigates to project details, not the entire card. 2) \"Nuevo Proyecto\" opens a wizard that starts with file import, not a form. 3) Tables are only editable in /fases/* routes, not in /home. 4) Password reset shows a toast confirmation, doesn't change UI elements. Test credentials: email=robertocruz8torrez@gmail.com, password=Conquista2.0",
+    "serverMode": "development",
+    "envs": {
+      "API_KEY": "sk-user-51haaG55SPSwD_3IZbpnKBxAyevKtrHXpe0V0om7uhSs9NBQQOJszjVkUWzLFzkiqfwrTAmNEB_AVb7_70cv-4n9ZqEeaOcwKpUzDzszD-87kEWWghWaHT1aE8uYDvk1kgQ"
+    }
+  },
+  "proxy": "http://6586fc0a-3eaf-45c6-bb1c-4a5a28b10bd7:H7cNp6t1Imm5Ks9zAnvHA4GndthwdDOu@tun.testsprite.com:8080"
+}

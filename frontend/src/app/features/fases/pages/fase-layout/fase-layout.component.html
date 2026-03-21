@@ -93,7 +93,6 @@
 @if (showImportModal()) {
   <app-import-projects-modal
     [proyectoId]="proyectoId()"
-    [existingHeaders]="existingHeaders()"
     [projectName]="nombreProyecto()"
     (closed)="onImportModalClosed()"
     (imported)="onImportCompleted()"

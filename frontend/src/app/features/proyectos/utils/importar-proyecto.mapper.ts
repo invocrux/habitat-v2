@@ -7,8 +7,9 @@ import {
 
 export class ImportarProyectoMapper {
   static handle(input: FormBeforeSaveProyect): ImportarExcel {
-    const { nombre, headers, data } = input;
+    const { proyectoId, nombre, headers, data } = input;
     return {
+      proyectoId: proyectoId ?? null,
       nombre: nombre || 'sin nombre',
       columnMappings: headers.map(b => this.mappingColumns(b)),
       data: [...data],

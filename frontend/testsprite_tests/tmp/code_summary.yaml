@@ -1,0 +1,201 @@
+version: "2"
+type: frontend
+tech_stack:
+  - TypeScript
+  - Angular 19
+  - Tailwind CSS
+  - RxJS
+routes:
+  - path: /auth/login
+    file: src/app/features/login/pages/login/login.component.ts
+    auth_required: false
+    description: User login page with email/password and Google OAuth
+  - path: /auth/register
+    file: src/app/features/login/components/register-form/register-form.component.ts
+    auth_required: false
+    description: User registration form
+  - path: /auth/forgot-password
+    file: src/app/features/login/components/forgot-password/forgot-password.component.ts
+    auth_required: false
+    description: Password reset request form - shows success toast notification after submitting
+  - path: /home
+    file: src/app/features/home/pages/home/home.component.ts
+    auth_required: true
+    description: Dashboard home page with metrics, activity and projects table (read-only, not editable)
+  - path: /proyectos
+    file: src/app/features/proyectos/pages/proyectos.component.ts
+    auth_required: true
+    description: Projects list with card grid view
+  - path: /fases/formulacion
+    file: src/app/features/fases/pages/fase-layout/fase-layout.component.ts
+    auth_required: true
+    description: Beneficiaries EDITABLE table in Formulacion phase - cells can be edited inline
+  - path: /fases/ejecucion
+    file: src/app/features/fases/pages/fase-layout/fase-layout.component.ts
+    auth_required: true
+    description: Beneficiaries EDITABLE table in Ejecucion phase - cells can be edited inline
+  - path: /fases/facturacion
+    file: src/app/features/fases/pages/fase-layout/fase-layout.component.ts
+    auth_required: true
+    description: Beneficiaries EDITABLE table in Facturacion phase - cells can be edited inline
+  - path: /fases/rechazados
+    file: src/app/features/fases/pages/fase-layout/fase-layout.component.ts
+    auth_required: true
+    description: Beneficiaries EDITABLE table in Rechazado phase - cells can be edited inline
+  - path: /config
+    file: src/app/features/config/pages/config/config.component.ts
+    auth_required: true
+    description: Application configuration settings
+  - path: /users
+    file: src/app/features/users/pages/users/users.component.ts
+    auth_required: true
+    description: User management page
+features:
+  - name: User Login
+    description: Login with email/password credentials or Google OAuth
+    files:
+      - src/app/features/login/pages/login/login.component.ts
+      - src/app/features/login/services/auth.service.ts
+      - src/app/features/login/services/google-auth.service.ts
+    entry_route: /auth/login
+    user_interactions:
+      - Fill email input field
+      - Fill password input field
+      - Click Iniciar Sesion button to submit
+      - Click Google login button for OAuth
+      - See error toast notification on invalid credentials
+    api_calls:
+      - method: POST
+        endpoint: /api/auth/login
+      - method: POST
+        endpoint: /api/auth/google
+    auth_required: false
+  - name: User Registration
+    description: Register new user with email, password, and personal info
+    files:
+      - src/app/features/login/components/register-form/register-form.component.ts
+    entry_route: /auth/register
+    user_interactions:
+      - Fill nombre input field
+      - Fill apellido input field
+      - Fill email input field
+      - Fill password input field
+      - Fill confirmar password field
+      - Click Registrarse button
+      - See inline validation errors below each field if form invalid
+    api_calls:
+      - method: POST
+        endpoint: /api/usuarios
+    auth_required: false
+  - name: Password Reset
+    description: Request password reset via email - shows toast notification on success
+    files:
+      - src/app/features/login/components/forgot-password/forgot-password.component.ts
+    entry_route: /auth/forgot-password
+    user_interactions:
+      - Fill email input field
+      - Click Enviar instrucciones button
+      - See success toast notification confirming email was sent
+      - See error toast if email not found
+    api_calls:
+      - method: POST
+        endpoint: /api/auth/forgot-password
+    auth_required: false
+  - name: Dashboard Home
+    description: View dashboard with project metrics and recent activity. Tables here are READ-ONLY.
+    files:
+      - src/app/features/home/pages/home/home.component.ts
+      - src/app/features/home/components/metric-card/metric-card.component.ts
+      - src/app/features/home/components/alerts-card/alerts-card.component.ts
+    entry_route: /home
+    user_interactions:
+      - View metric cards with project statistics
+      - View recent activity timeline
+      - View alerts and pending items
+    api_calls: []
+    auth_required: true
+  - name: Projects List
+    description: View and manage housing improvement projects in card grid
+    files:
+      - src/app/features/proyectos/pages/proyectos.component.ts
+      - src/app/features/proyectos/components/project-card/project-card.component.ts
+    entry_route: /proyectos
+    user_interactions:
+      - View project cards in grid layout
+      - Click Ver detalles button on a project card to see project details
+      - Click Nuevo Proyecto button to start project creation wizard
+    api_calls:
+      - method: GET
+        endpoint: /api/proyectos
+    auth_required: true
+  - name: Create Project Wizard
+    description: Multi-step wizard to create a new project. Step 1 is importing an Excel/CSV file with beneficiaries data.
+    files:
+      - src/app/features/proyectos/pages/proyectos.component.ts
+    entry_route: /proyectos
+    user_interactions:
+      - Click Nuevo Proyecto button
+      - Step 1 - Upload Excel or CSV file with beneficiaries
+      - Step 2 - Map columns to field definitions
+      - Step 3 - Review and confirm
+      - Click Crear Proyecto to finish
+      - See success toast and new project appears in grid
+    api_calls:
+      - method: POST
+        endpoint: /api/proyectos/importar
+    auth_required: true
+  - name: Beneficiaries Table (Fases)
+    description: EDITABLE table for managing beneficiaries. Only available in /fases/* routes, NOT in /home.
+    files:
+      - src/app/features/fases/pages/fase-layout/fase-layout.component.ts
+      - src/app/shared/components/table/table.component.ts
+      - src/app/shared/components/table-toolbar/table-toolbar.component.ts
+    entry_route: /fases/formulacion
+    user_interactions:
+      - Navigate to Formulacion, Ejecucion, Facturacion or Rechazados from sidebar
+      - View beneficiaries in editable table
+      - Click on a cell to edit its value inline
+      - See Guardar button appear when changes are made
+      - Click Guardar button to persist changes
+      - See success toast Guardado after save
+      - Use Editar en pila button for bulk editing multiple records
+      - Use Agregar campo button to add new custom fields
+      - Use phase menu to change beneficiary phase
+      - Use search and filter in toolbar
+      - Click refresh button to reload data
+    api_calls:
+      - method: POST
+        endpoint: /api/proyectos/beneficiarios
+      - method: PATCH
+        endpoint: /api/proyectos/beneficiarios/celdas
+      - method: PUT
+        endpoint: /api/proyectos/editar-pila
+      - method: POST
+        endpoint: /api/proyectos/:id/campos
+      - method: POST
+        endpoint: /api/proyectos/beneficiarios/cambiar-fase
+    auth_required: true
+  - name: AI Assistant
+    description: Chat with AI assistant for help with Habitat tasks
+    files:
+      - src/app/features/asistente-habitat/components/chat-layout/chat-layout.component.ts
+      - src/app/features/asistente-habitat/components/chat-input/chat-input.component.ts
+    entry_route: /home
+    user_interactions:
+      - Click bot icon in header to open assistant sidebar
+      - Type message in chat input
+      - Press Enter to send message
+      - View AI responses in chat
+      - Attach files (PDF, Excel, CSV)
+      - Click X to close assistant sidebar
+    api_calls:
+      - method: POST
+        endpoint: /api/chat
+    auth_required: true
+known_limitations:
+  - issue: Tables in /home dashboard are read-only, editing only works in /fases/* routes
+    location: src/app/features/home/
+    impact: Users cannot edit beneficiary data from the home dashboard
+  - issue: Project details require clicking the Ver detalles button, not the entire card
+    location: src/app/features/proyectos/components/project-card/
+    impact: Card body is not clickable, only the button

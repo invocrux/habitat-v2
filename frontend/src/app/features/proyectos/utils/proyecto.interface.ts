@@ -48,6 +48,7 @@ export interface ImportarExcel {
 }
 
 export interface FormBeforeSaveProyect {
+  proyectoId?: string | null; // Si viene, agrega beneficiarios a proyecto existente
   nombre: string | null;
   headers: ColumnConfig[];
   data: Record<string, unknown>[]

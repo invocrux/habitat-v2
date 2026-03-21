@@ -88,8 +88,9 @@ export class ColumnMappingCardComponent {
   esBasicoControl = signal(new FormControl(true, { nonNullable: true }));
   faseControl = signal(new FormControl<string>('', { nonNullable: true }));
 
-  // Computed: mostrar dropdown de fase cuando esBasico es false
-  showFaseDropdown = computed(() => !this.esBasicoControl().value);
+  // Computed: mostrar dropdown de fase cuando esBasico es false (campo personalizado)
+  // Usa el input esBasico() que se actualiza desde el padre después del emit
+  showFaseDropdown = computed(() => !this.esBasico());
 
   // Computed using service
   showProcessType = computed(() => 

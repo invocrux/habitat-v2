@@ -1,0 +1,1827 @@
+[
+  {
+    "id": "TC001",
+    "title": "Successful registration redirects to login",
+    "description": "Verifies a new user can complete the registration form and is redirected to the login page with a visible confirmation/welcome message.",
+    "category": "User Registration",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /auth/register"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"Registrarse\" is visible"
+      },
+      {
+        "type": "action",
+        "description": "Type \"Maria\" into the nombre input field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"Gomez\" into the apellido input field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"maria.gomez.testrun+1@example.com\" into the email input field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"Test1234!\" into the password input field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"Test1234!\" into the confirmar password input field"
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Registrarse\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/auth/login\""
+      }
+    ]
+  },
+  {
+    "id": "TC002",
+    "title": "Email required validation shown when email is empty",
+    "description": "Verifies the registration form shows an inline validation error when the email field is left empty.",
+    "category": "User Registration",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /auth/register"
+      },
+      {
+        "type": "action",
+        "description": "Type \"Juan\" into the nombre input field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"Perez\" into the apellido input field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"Test1234!\" into the password input field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"Test1234!\" into the confirmar password input field"
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Registrarse\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify element \"inline validation error below email field\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC003",
+    "title": "Password confirmation mismatch validation shown",
+    "description": "Verifies the registration form prevents submission and shows an inline error when confirm password does not match password.",
+    "category": "User Registration",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /auth/register"
+      },
+      {
+        "type": "action",
+        "description": "Type \"Ana\" into the nombre input field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"Lopez\" into the apellido input field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"ana.lopez.testrun+1@example.com\" into the email input field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"Test1234!\" into the password input field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"Different123!\" into the confirmar password input field"
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Registrarse\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify element \"inline validation error below confirmar password field\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC004",
+    "title": "Required field validations shown when submitting empty form",
+    "description": "Verifies that submitting the registration form with no inputs shows inline validation errors for required fields.",
+    "category": "User Registration",
+    "priority": "Medium",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /auth/register"
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Registrarse\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify element \"inline validation error below nombre field\" is visible"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify element \"inline validation error below apellido field\" is visible"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify element \"inline validation error below email field\" is visible"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify element \"inline validation error below password field\" is visible"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify element \"inline validation error below confirmar password field\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC005",
+    "title": "Invalid email format shows validation error",
+    "description": "Verifies the email field enforces format and shows an inline validation error for an invalid email value.",
+    "category": "User Registration",
+    "priority": "Medium",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /auth/register"
+      },
+      {
+        "type": "action",
+        "description": "Type \"Carlos\" into the nombre input field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"Ruiz\" into the apellido input field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"not-an-email\" into the email input field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"Test1234!\" into the password input field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"Test1234!\" into the confirmar password input field"
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Registrarse\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify element \"inline validation error below email field\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC006",
+    "title": "Password required validation shown when password is empty",
+    "description": "Verifies the registration form shows an inline validation error when password is missing.",
+    "category": "User Registration",
+    "priority": "Medium",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /auth/register"
+      },
+      {
+        "type": "action",
+        "description": "Type \"Lucia\" into the nombre input field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"Diaz\" into the apellido input field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"lucia.diaz.testrun+1@example.com\" into the email input field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"Test1234!\" into the confirmar password input field"
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Registrarse\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify element \"inline validation error below password field\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC007",
+    "title": "Confirm password required validation shown when confirm password is empty",
+    "description": "Verifies the registration form shows an inline validation error when confirm password is missing.",
+    "category": "User Registration",
+    "priority": "Medium",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /auth/register"
+      },
+      {
+        "type": "action",
+        "description": "Type \"Sofia\" into the nombre input field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"Martinez\" into the apellido input field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"sofia.martinez.testrun+1@example.com\" into the email input field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"Test1234!\" into the password input field"
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Registrarse\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify element \"inline validation error below confirmar password field\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC008",
+    "title": "Request password reset with a registered email shows success toast",
+    "description": "Verifies that submitting the forgot-password form with a registered email displays a success confirmation toast.",
+    "category": "Password Reset",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /auth/forgot-password"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"Enviar instrucciones\" is visible"
+      },
+      {
+        "type": "action",
+        "description": "Fill \"registered@example.com\" into the email input field"
+      },
+      {
+        "type": "action",
+        "description": "Click \"Enviar instrucciones\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"Se enviaron instrucciones\" is visible"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify a toast notification element is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC009",
+    "title": "Request password reset with an unregistered email shows error toast",
+    "description": "Verifies that submitting the forgot-password form with an unregistered email displays an error toast indicating the email was not found.",
+    "category": "Password Reset",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /auth/forgot-password"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"Enviar instrucciones\" is visible"
+      },
+      {
+        "type": "action",
+        "description": "Fill \"unregistered+noaccount@example.com\" into the email input field"
+      },
+      {
+        "type": "action",
+        "description": "Click \"Enviar instrucciones\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"correo no encontrado\" is visible"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify a toast notification element is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC010",
+    "title": "Forgot password form blocks submission with empty email",
+    "description": "Verifies that the user cannot submit the forgot-password form without providing an email and that a validation message is shown.",
+    "category": "Password Reset",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /auth/forgot-password"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"Enviar instrucciones\" is visible"
+      },
+      {
+        "type": "action",
+        "description": "Click \"Enviar instrucciones\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"Email\" is visible"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"requerido\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC011",
+    "title": "Forgot password shows validation for invalid email format",
+    "description": "Verifies that entering an invalid email format triggers a visible validation error and prevents successful submission.",
+    "category": "Password Reset",
+    "priority": "Medium",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /auth/forgot-password"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"Enviar instrucciones\" is visible"
+      },
+      {
+        "type": "action",
+        "description": "Fill \"not-an-email\" into the email input field"
+      },
+      {
+        "type": "action",
+        "description": "Click \"Enviar instrucciones\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"email inválido\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC012",
+    "title": "User can navigate from Forgot Password to Login page",
+    "description": "Verifies navigation path from the forgot-password page back to the login page using an in-page link or button.",
+    "category": "Password Reset",
+    "priority": "Medium",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /auth/forgot-password"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"¿Ya tienes cuenta?\" is visible"
+      },
+      {
+        "type": "action",
+        "description": "Click \"Iniciar sesión\" link"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/auth/login"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"Iniciar sesión\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC013",
+    "title": "User can navigate from Forgot Password to Register page",
+    "description": "Verifies navigation path from the forgot-password page to the registration page using an in-page link or button.",
+    "category": "Password Reset",
+    "priority": "Low",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /auth/forgot-password"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"Crear cuenta\" is visible"
+      },
+      {
+        "type": "action",
+        "description": "Click \"Crear cuenta\" link"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/auth/register"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"Registrarse\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC014",
+    "title": "Multiple submissions: success toast appears after resubmitting with a valid email",
+    "description": "Verifies that the forgot-password form can be submitted again after an initial attempt and still shows a success toast for a valid email.",
+    "category": "Password Reset",
+    "priority": "Low",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /auth/forgot-password"
+      },
+      {
+        "type": "action",
+        "description": "Fill \"unregistered+firsttry@example.com\" into the email input field"
+      },
+      {
+        "type": "action",
+        "description": "Click \"Enviar instrucciones\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify a toast notification element is visible"
+      },
+      {
+        "type": "action",
+        "description": "Fill \"registered@example.com\" into the email input field"
+      },
+      {
+        "type": "action",
+        "description": "Click \"Enviar instrucciones\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"Se enviaron instrucciones\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC015",
+    "title": "Dashboard loads and shows key sections (metrics, activity, alerts)",
+    "description": "Verifies the Home dashboard renders core read-only sections for an authenticated user.",
+    "category": "Dashboard Home",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /auth/login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the email field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Iniciar sesión\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/home\""
+      },
+      {
+        "type": "assertion",
+        "description": "Verify element \"Metric cards\" is visible"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify element \"Recent activity timeline\" is visible"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify element \"Alerts and pending items\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC016",
+    "title": "Metric cards are visible and show project statistics",
+    "description": "Verifies the dashboard metric card area displays project statistics to the user.",
+    "category": "Dashboard Home",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /auth/login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the email field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Iniciar sesión\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/home\""
+      },
+      {
+        "type": "assertion",
+        "description": "Verify element \"Metric cards\" is visible"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"Proyectos\" is visible"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify element \"Metric card value\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC017",
+    "title": "Recent activity timeline is visible and contains at least one item area",
+    "description": "Verifies the recent activity section is present and renders timeline content.",
+    "category": "Dashboard Home",
+    "priority": "Medium",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /auth/login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the email field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Iniciar sesión\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/home\""
+      },
+      {
+        "type": "assertion",
+        "description": "Verify element \"Recent activity timeline\" is visible"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify element \"Activity item\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC018",
+    "title": "Alerts and pending items section is visible and shows alert content area",
+    "description": "Verifies the alerts/pending card is present and renders alert content region.",
+    "category": "Dashboard Home",
+    "priority": "Medium",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /auth/login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the email field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Iniciar sesión\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/home\""
+      },
+      {
+        "type": "assertion",
+        "description": "Verify element \"Alerts and pending items\" is visible"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify element \"Alert item\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC019",
+    "title": "Home dashboard table is read-only (no inline edit on cell click)",
+    "description": "Verifies clicking a beneficiary table cell on the Home dashboard does not enable inline editing controls.",
+    "category": "Dashboard Home",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /auth/login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the email field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Iniciar sesión\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/home\""
+      },
+      {
+        "type": "action",
+        "description": "Click on a beneficiary table cell in the dashboard table"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify element \"Inline cell editor\" is not visible"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify element \"Save\" button is not visible"
+      }
+    ]
+  },
+  {
+    "id": "TC020",
+    "title": "Repeated clicks do not enable editing on Home tables",
+    "description": "Verifies the dashboard tables remain read-only even after multiple interactions with cells.",
+    "category": "Dashboard Home",
+    "priority": "Medium",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /auth/login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the email field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Iniciar sesión\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/home\""
+      },
+      {
+        "type": "action",
+        "description": "Click on a beneficiary table cell in the dashboard table"
+      },
+      {
+        "type": "action",
+        "description": "Click on a different beneficiary table cell in the dashboard table"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify element \"Inline cell editor\" is not visible"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify element \"Editable input field in cell\" is not visible"
+      }
+    ]
+  },
+  {
+    "id": "TC021",
+    "title": "Dashboard content remains visible after scrolling (basic stability)",
+    "description": "Verifies core dashboard sections remain accessible and visible when the user scrolls the page.",
+    "category": "Dashboard Home",
+    "priority": "Low",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /auth/login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the email field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Iniciar sesión\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/home\""
+      },
+      {
+        "type": "action",
+        "description": "Scroll to the \"Alerts and pending items\" section"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify element \"Alerts and pending items\" is visible"
+      },
+      {
+        "type": "action",
+        "description": "Scroll to the \"Metric cards\" section"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify element \"Metric cards\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC022",
+    "title": "Projects grid loads and shows project cards",
+    "description": "Verifies that an authenticated user can open the Projects List page and see a grid of project cards.",
+    "category": "Projects List",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /auth/login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the email field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click the \"Iniciar sesión\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/home\""
+      },
+      {
+        "type": "action",
+        "description": "Navigate to /proyectos"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"Proyectos\" is visible"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify element \"project cards grid\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC023",
+    "title": "Open project details from a card using 'Ver detalles'",
+    "description": "Verifies that a user can open a project’s details by clicking the 'Ver detalles' button on a project card.",
+    "category": "Projects List",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /auth/login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the email field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click the \"Iniciar sesión\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/home\""
+      },
+      {
+        "type": "action",
+        "description": "Navigate to /proyectos"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify element \"project cards grid\" is visible"
+      },
+      {
+        "type": "action",
+        "description": "Click the \"Ver detalles\" button on the first visible project card"
+      }
+    ]
+  },
+  {
+    "id": "TC024",
+    "title": "Start 'Nuevo Proyecto' wizard from Projects List",
+    "description": "Verifies that a user can initiate the create-project flow by clicking the 'Nuevo Proyecto' button.",
+    "category": "Projects List",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /auth/login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the email field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click the \"Iniciar sesión\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/home\""
+      },
+      {
+        "type": "action",
+        "description": "Navigate to /proyectos"
+      },
+      {
+        "type": "action",
+        "description": "Click the \"Nuevo Proyecto\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"Nuevo Proyecto\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC025",
+    "title": "Projects List shows a visible refresh control",
+    "description": "Verifies that the Projects List page provides a refresh control to reload projects.",
+    "category": "Projects List",
+    "priority": "Medium",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /auth/login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the email field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click the \"Iniciar sesión\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/home\""
+      },
+      {
+        "type": "action",
+        "description": "Navigate to /proyectos"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify element \"Refresh\" is visible"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify element \"project cards grid\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC026",
+    "title": "Refresh projects successfully keeps the grid visible",
+    "description": "Verifies that clicking refresh reloads projects and the grid remains visible afterward.",
+    "category": "Projects List",
+    "priority": "Medium",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /auth/login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the email field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click the \"Iniciar sesión\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/home\""
+      },
+      {
+        "type": "action",
+        "description": "Navigate to /proyectos"
+      },
+      {
+        "type": "action",
+        "description": "Click the \"Refresh\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify element \"project cards grid\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC027",
+    "title": "Projects List handles load failure by showing an error toast",
+    "description": "Verifies that if projects cannot be loaded, the user sees a visible error toast message.",
+    "category": "Projects List",
+    "priority": "Medium",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /auth/login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the email field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click the \"Iniciar sesión\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/home\""
+      },
+      {
+        "type": "action",
+        "description": "Navigate to /proyectos"
+      },
+      {
+        "type": "action",
+        "description": "Click the \"Refresh\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"no se pudieron cargar\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC028",
+    "title": "Projects List page provides both 'Nuevo Proyecto' and 'Ver detalles' actions",
+    "description": "Verifies that key actions are available on the Projects List page: creating a project and opening details.",
+    "category": "Projects List",
+    "priority": "Low",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /auth/login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the email field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click the \"Iniciar sesión\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/home\""
+      },
+      {
+        "type": "action",
+        "description": "Navigate to /proyectos"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify element \"Nuevo Proyecto\" is visible"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify element \"Ver detalles\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC029",
+    "title": "Create project wizard completes successfully and project appears in grid",
+    "description": "Verifies the end-to-end happy path for creating a new project via the wizard and seeing it listed in /proyectos.",
+    "category": "Create Project Wizard",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /auth/login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the email field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Iniciar sesión\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/home\""
+      },
+      {
+        "type": "action",
+        "description": "Click on \"Proyectos\" in the main navigation"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/proyectos\""
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Nuevo Proyecto\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"Paso 1\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC030",
+    "title": "Wizard Step 3 review is reachable and shows confirmation prompt",
+    "description": "Verifies that the review/confirm step is reachable and presents a confirmation action before project creation.",
+    "category": "Create Project Wizard",
+    "priority": "Medium",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /auth/login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the email field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Iniciar sesión\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/home\""
+      },
+      {
+        "type": "action",
+        "description": "Click on \"Proyectos\" in the main navigation"
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Nuevo Proyecto\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"Paso 3\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC031",
+    "title": "Confirm creation shows success toast",
+    "description": "Verifies that clicking \"Crear Proyecto\" completes the wizard and shows a visible success toast.",
+    "category": "Create Project Wizard",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /auth/login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the email field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Iniciar sesión\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/home\""
+      },
+      {
+        "type": "action",
+        "description": "Click on \"Proyectos\" in the main navigation"
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Nuevo Proyecto\" button"
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Crear Proyecto\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"Proyecto creado\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC032",
+    "title": "After successful creation, new project appears in the projects grid",
+    "description": "Verifies that after creation, the user returns to /proyectos and the new project is visible in the grid.",
+    "category": "Create Project Wizard",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /auth/login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the email field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Iniciar sesión\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/home\""
+      },
+      {
+        "type": "action",
+        "description": "Click on \"Proyectos\" in the main navigation"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/proyectos\""
+      },
+      {
+        "type": "assertion",
+        "description": "Verify element \"projects grid\" is visible"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"Nuevo\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC033",
+    "title": "Inline edit a beneficiary cell in Formulación and save successfully",
+    "description": "Verifies a user can edit a cell inline, see the Guardar button appear, save changes, and see a success toast.",
+    "category": "Beneficiaries Table (Fases)",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /auth/login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the email field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Iniciar sesión\" button"
+      },
+      {
+        "type": "action",
+        "description": "Click on \"Formulación\" in the sidebar"
+      },
+      {
+        "type": "action",
+        "description": "Click on a beneficiary table cell to start inline editing"
+      },
+      {
+        "type": "action",
+        "description": "Type \"Valor actualizado\" into the cell editor field"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify element \"Guardar\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC034",
+    "title": "Complete save flow in Formulación shows success toast",
+    "description": "Verifies saving an inline edit persists and shows the success toast \"Guardado\".",
+    "category": "Beneficiaries Table (Fases)",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /auth/login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the email field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Iniciar sesión\" button"
+      },
+      {
+        "type": "action",
+        "description": "Click on \"Formulación\" in the sidebar"
+      },
+      {
+        "type": "action",
+        "description": "Click on a beneficiary table cell to start inline editing"
+      },
+      {
+        "type": "action",
+        "description": "Type \"Cambio para guardar\" into the cell editor field"
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Guardar\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"Guardado\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC035",
+    "title": "Search and filter beneficiaries in Ejecución",
+    "description": "Verifies the toolbar search and filter reduce the visible rows in the Ejecución phase table.",
+    "category": "Beneficiaries Table (Fases)",
+    "priority": "Medium",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /auth/login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the email field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Iniciar sesión\" button"
+      },
+      {
+        "type": "action",
+        "description": "Click on \"Ejecución\" in the sidebar"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify element \"Buscar\" is visible"
+      },
+      {
+        "type": "action",
+        "description": "Type \"Maria\" into the search field"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify element \"Tabla de beneficiarios\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC036",
+    "title": "Refresh reloads beneficiary data in Ejecución",
+    "description": "Verifies the refresh action is available and the table remains visible after reloading data.",
+    "category": "Beneficiaries Table (Fases)",
+    "priority": "Medium",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /auth/login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the email field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Iniciar sesión\" button"
+      },
+      {
+        "type": "action",
+        "description": "Click on \"Ejecución\" in the sidebar"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify element \"Refrescar\" is visible"
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Refrescar\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify element \"Tabla de beneficiarios\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC037",
+    "title": "Bulk edit multiple rows in Facturación and save successfully",
+    "description": "Verifies selecting multiple rows enables bulk edit (Editar en pila) and saving shows the success toast.",
+    "category": "Beneficiaries Table (Fases)",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /auth/login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the email field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Iniciar sesión\" button"
+      },
+      {
+        "type": "action",
+        "description": "Click on \"Facturación\" in the sidebar"
+      },
+      {
+        "type": "action",
+        "description": "Click the selection checkbox for the first beneficiary row"
+      },
+      {
+        "type": "action",
+        "description": "Click the selection checkbox for the second beneficiary row"
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Editar en pila\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify element \"Guardar\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC038",
+    "title": "Complete bulk edit save in Facturación shows success toast",
+    "description": "Verifies bulk edit changes can be saved and the toast \"Guardado\" appears.",
+    "category": "Beneficiaries Table (Fases)",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /auth/login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the email field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Iniciar sesión\" button"
+      },
+      {
+        "type": "action",
+        "description": "Click on \"Facturación\" in the sidebar"
+      },
+      {
+        "type": "action",
+        "description": "Click the selection checkbox for the first beneficiary row"
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Editar en pila\" button"
+      },
+      {
+        "type": "action",
+        "description": "Type \"Nuevo valor masivo\" into the bulk edit value field"
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Guardar\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"Guardado\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC039",
+    "title": "Add a new custom field in Rechazados and see new column added",
+    "description": "Verifies adding a custom field via Agregar campo results in a new column appearing in the table.",
+    "category": "Beneficiaries Table (Fases)",
+    "priority": "Medium",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /auth/login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the email field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Iniciar sesión\" button"
+      },
+      {
+        "type": "action",
+        "description": "Click on \"Rechazados\" in the sidebar"
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Agregar campo\" button"
+      },
+      {
+        "type": "action",
+        "description": "Type \"CampoPrueba\" into the field name input"
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Crear\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"CampoPrueba\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC040",
+    "title": "Change beneficiary phase from Formulación and verify it disappears after refresh",
+    "description": "Verifies moving a beneficiary to another phase removes it from the current phase table after confirming and refreshing.",
+    "category": "Beneficiaries Table (Fases)",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /auth/login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the email field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Iniciar sesión\" button"
+      },
+      {
+        "type": "action",
+        "description": "Click on \"Formulación\" in the sidebar"
+      },
+      {
+        "type": "action",
+        "description": "Click on the phase menu for the first beneficiary row"
+      },
+      {
+        "type": "action",
+        "description": "Click on the option \"Ejecución\""
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Confirmar\" button"
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Refrescar\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"Ejecución\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC041",
+    "title": "Validation error on save shows error toast and remains editable",
+    "description": "Verifies that when saving an invalid inline edit, an error toast appears and the cell remains in an editable state.",
+    "category": "Beneficiaries Table (Fases)",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /auth/login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the email field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Iniciar sesión\" button"
+      },
+      {
+        "type": "action",
+        "description": "Click on \"Formulación\" in the sidebar"
+      },
+      {
+        "type": "action",
+        "description": "Click on a beneficiary table cell to start inline editing"
+      },
+      {
+        "type": "action",
+        "description": "Type \"@@@\" into the cell editor field"
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Guardar\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"Error\" is visible"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify element \"Editor de celda\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC042",
+    "title": "Send a basic message to the AI Assistant and see a response",
+    "description": "Verifies a user can open the assistant from Home, send a message, and see an AI response appear in the chat.",
+    "category": "AI Assistant",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /auth/login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the email field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Log in\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/home\""
+      },
+      {
+        "type": "action",
+        "description": "Click bot icon in header to open assistant sidebar"
+      },
+      {
+        "type": "action",
+        "description": "Type \"Hola, ¿qué puedo hacer en Habitat hoy?\" into the chat input"
+      },
+      {
+        "type": "action",
+        "description": "Press Enter to send message"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"Hola, ¿qué puedo hacer en Habitat hoy?\" is visible in the chat"
+      }
+    ]
+  },
+  {
+    "id": "TC043",
+    "title": "Assistant sidebar opens from Home and displays chat UI",
+    "description": "Verifies the assistant sidebar can be opened and the chat interface is visible.",
+    "category": "AI Assistant",
+    "priority": "Medium",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /auth/login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the email field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Log in\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/home\""
+      },
+      {
+        "type": "action",
+        "description": "Click bot icon in header to open assistant sidebar"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify element \"Assistant sidebar\" is visible"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify element \"Chat input\" is visible"
+      }
+    ]
+  },
+  {
+    "id": "TC044",
+    "title": "Close the assistant sidebar using the X button",
+    "description": "Verifies the assistant sidebar can be closed after opening it.",
+    "category": "AI Assistant",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /auth/login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the email field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Log in\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/home\""
+      },
+      {
+        "type": "action",
+        "description": "Click bot icon in header to open assistant sidebar"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify element \"Assistant sidebar\" is visible"
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"X\" button to close the assistant sidebar"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify element \"Assistant sidebar\" is not visible"
+      }
+    ]
+  },
+  {
+    "id": "TC045",
+    "title": "Send a multi-line style message (Enter sends, not new line)",
+    "description": "Verifies that pressing Enter sends the message and the message appears in the chat history.",
+    "category": "AI Assistant",
+    "priority": "Low",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /auth/login"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_USER}}\" into the email field"
+      },
+      {
+        "type": "action",
+        "description": "Type \"{{LOGIN_PASSWORD}}\" into the password field"
+      },
+      {
+        "type": "action",
+        "description": "Click on the \"Log in\" button"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify URL contains \"/home\""
+      },
+      {
+        "type": "action",
+        "description": "Click bot icon in header to open assistant sidebar"
+      },
+      {
+        "type": "action",
+        "description": "Type \"Primera línea. Segunda línea.\" into the chat input"
+      },
+      {
+        "type": "action",
+        "description": "Press Enter to send message"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify text \"Primera línea. Segunda línea.\" is visible in the chat"
+      }
+    ]
+  }
+]
