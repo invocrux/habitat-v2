@@ -24,6 +24,11 @@ import {
 } from '../../../features/proyectos/utils/proyecto.interface';
 import { ProcessConfigService } from '../../services/process-config.service';
 
+export interface StageField {
+  fieldName: string;
+  stageNumber: number;
+}
+
 export interface AddFieldData {
   proyectoId: string;
   fase: string;
@@ -33,6 +38,7 @@ export interface AddFieldData {
   definesProcess: boolean;
   processType: ProcessType;
   stageNumber: number | null;
+  displacedField: { fieldName: string; newStageNumber: number } | null;
 }
 
 interface Step {
@@ -62,9 +68,12 @@ export class AddFieldModalComponent {
     { value: Process.ETAPA, label: 'Definir etapa del proceso', disabled: false },
     { value: Process.FIN, label: 'Fin del proceso', disabled: false },
   ]);
-  
-  // Next available stage number (must be sequential)
+
+  // Next available stage number (max allowed = this value)
   nextAvailableStage = input<number>(1);
+
+  // Existing ETAPA fields with their stage numbers (for conflict detection)
+  existingStages = input<StageField[]>([]);
 
   // Outputs
   closed = output<void>();
@@ -106,17 +115,31 @@ export class AddFieldModalComponent {
   private stageNumberValue = signal('');
 
   // Computed using service
-  showStageNumber = computed(() => 
+  showStageNumber = computed(() =>
     this.processConfigService.shouldShowStageNumber(this.processType())
   );
 
-  enabledProcessTypeOptions = computed(() => 
+  enabledProcessTypeOptions = computed(() =>
     this.processConfigService.getEnabledProcessTypeOptions(this.processTypeOptions())
   );
 
   disabledOptionMessage = computed(() =>
     this.processConfigService.getDisabledOptionMessage(this.enabledProcessTypeOptions())
   );
+
+  // Field currently occupying the entered stage number (null if no conflict)
+  conflictingField = computed<StageField | null>(() => {
+    const stageNum = parseInt(this.stageNumberValue(), 10);
+    if (!stageNum || !this.showStageNumber()) return null;
+    return this.existingStages().find(s => s.stageNumber === stageNum) ?? null;
+  });
+
+  // True when stage number is within valid range [1, nextAvailableStage]
+  isStageNumberValid = computed(() => {
+    const val = parseInt(this.stageNumberValue(), 10);
+    if (!val) return false;
+    return val >= 1 && val <= this.nextAvailableStage();
+  });
 
   // Form validity as a readonly signal
   isFormValid = this.formValiditySignal.asReadonly();
@@ -134,9 +157,9 @@ export class AddFieldModalComponent {
       // Step 2: process type required, stage number if ETAPA
       const hasProcessType = !!this.processTypeValue();
       if (!hasProcessType) return false;
-      
+
       if (this.processType() === Process.ETAPA) {
-        return !!this.stageNumberValue();
+        return this.isStageNumberValid();
       }
       return true;
     }
@@ -204,8 +227,6 @@ export class AddFieldModalComponent {
         // Add/remove required validator for stage number based on process type
         if (processType === Process.ETAPA) {
           this.stageNumberControl.setValidators([Validators.required]);
-          // Auto-fill with next available stage (must be sequential)
-          this.stageNumberControl.setValue(this.nextAvailableStage().toString());
         } else {
           this.stageNumberControl.clearValidators();
           this.processConfigService.clearStageNumberIfNeeded(processType, this.stageNumberControl);
@@ -337,6 +358,7 @@ export class AddFieldModalComponent {
 
     this.isSaving.set(true);
 
+    const conflicting = this.conflictingField();
     const data: AddFieldData = {
       proyectoId: this.proyectoId(),
       fase: this.fase(),
@@ -346,6 +368,9 @@ export class AddFieldModalComponent {
       definesProcess: this.definesProcess(),
       processType: this.processType(),
       stageNumber: this.processConfigService.parseStageNumber(this.stageNumberControl.value),
+      displacedField: conflicting
+        ? { fieldName: conflicting.fieldName, newStageNumber: this.nextAvailableStage() }
+        : null,
     };
 
     this.saved.emit(data);

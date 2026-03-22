@@ -135,18 +135,50 @@
 
               <!-- Stage Number (shown when ETAPA selected) -->
               @if (showStageNumber()) {
-                <div class="animate-fade-in space-y-2">
-                  <label class="block text-sm font-medium text-slate-700">
-                    Número de etapa
-                  </label>
-                  <div class="flex items-center gap-3">
-                    <div class="w-16 px-4 py-3 bg-slate-100 border border-slate-200 rounded-lg text-center font-bold text-slate-700">
-                      {{ nextAvailableStage() }}
+                <div class="animate-fade-in space-y-3">
+                  <!-- Input -->
+                  <div class="space-y-2">
+                    <label class="block text-sm font-medium text-slate-700">
+                      Número de etapa
+                    </label>
+                    <div class="flex items-center gap-3">
+                      <input
+                        type="number"
+                        [formControl]="stageNumberControl"
+                        [min]="1"
+                        [max]="nextAvailableStage()"
+                        placeholder="Ej. 3"
+                        class="w-24 px-4 py-3 rounded-lg border border-slate-300 bg-white text-slate-900 outline-none transition-all focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 text-center font-bold"
+                      />
+                      <p class="text-xs text-slate-500">
+                        Ingresa un número entre 1 y {{ nextAvailableStage() }}.
+                      </p>
                     </div>
-                    <p class="text-xs text-slate-500">
-                      Las etapas deben ser secuenciales. Esta será la etapa {{ nextAvailableStage() }}.
-                    </p>
+
+                    <!-- Out of range error -->
+                    @if (stageNumberValue() && !isStageNumberValid()) {
+                      <p class="text-xs text-red-500 flex items-center gap-1">
+                        <ng-icon name="lucideCircleAlert" size="12" />
+                        El número debe estar entre 1 y {{ nextAvailableStage() }}.
+                      </p>
+                    }
                   </div>
+
+                  <!-- Conflict warning -->
+                  @if (conflictingField(); as conflict) {
+                    <div class="p-4 rounded-xl border border-amber-200 bg-amber-50/60 space-y-1 animate-fade-in">
+                      <p class="text-sm font-semibold text-amber-800 flex items-center gap-1.5">
+                        <ng-icon name="lucideInfo" size="14" />
+                        Etapa en uso
+                      </p>
+                      <p class="text-xs text-amber-700 leading-normal">
+                        La etapa {{ stageNumberValue() }} pertenece a
+                        <span class="font-semibold">{{ conflict.fieldName }}</span>.
+                        Al confirmar, ese campo pasará automáticamente a la etapa
+                        <span class="font-semibold">{{ nextAvailableStage() }}</span>.
+                      </p>
+                    </div>
+                  }
                 </div>
               }
             </div>

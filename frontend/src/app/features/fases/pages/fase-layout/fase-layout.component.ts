@@ -143,18 +143,18 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
     ];
   });
 
-  // Siguiente número de etapa disponible (debe ser secuencial)
-  readonly nextAvailableStage = computed<number>(() => {
-    const headers = this.rawHeaders();
-    const existingStages = headers
+  // Campos con etapa definida (para detección de conflictos en el modal)
+  readonly existingStages = computed(() =>
+    this.rawHeaders()
       .filter(h => h.processType === 'ETAPA' && h.stageNumber !== null)
-      .map(h => h.stageNumber!);
+      .map(h => ({ fieldName: h.fieldName, stageNumber: h.stageNumber! }))
+  );
 
-    // Si no hay etapas, la primera disponible es 1
-    if (existingStages.length === 0) return 1;
-
-    // La siguiente es el máximo + 1
-    return Math.max(...existingStages) + 1;
+  // Siguiente número de etapa disponible (máximo permitido al agregar)
+  readonly nextAvailableStage = computed<number>(() => {
+    const stages = this.existingStages().map(s => s.stageNumber);
+    if (stages.length === 0) return 1;
+    return Math.max(...stages) + 1;
   });
 
   // Opciones de columnas para el modal de editar en pila
@@ -420,6 +420,7 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
         definesProcess: data.definesProcess,
         processType: data.processType,
         stageNumber: data.stageNumber,
+        displacedField: data.displacedField,
       })
       .pipe(
         takeUntilDestroyed(this.destroyRef),
