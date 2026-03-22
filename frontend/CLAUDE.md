@@ -116,6 +116,33 @@ export const fasesRoutes: Routes = [
 - **Coverage:** Karma-coverage included (accessible via coverage reports)
 - **Watch Mode:** Useful for TDD workflow
 
+### Current Testing Baseline (Mar 2026)
+
+- Run tests with: `npm test -- --watch=false --browsers=ChromeHeadless`
+- Run coverage with: `npm test -- --watch=false --browsers=ChromeHeadless --code-coverage`
+- Latest green suite: **206 SUCCESS**
+- Latest coverage snapshot:
+  - Statements: **47.94%**
+  - Branches: **32.54%**
+  - Functions: **42.09%**
+  - Lines: **48.13%**
+
+### Testing Work Completed Today
+
+- Replaced many placeholder specs (`should create`) with behavior-focused tests.
+- Fixed legacy failing specs by aligning providers/mocks (`HttpClient`, `ActivatedRoute`, template overrides when needed).
+- Added broad test coverage across core/auth/services/guards/interceptors/shared components/feature pages.
+- Added assistant chat component specs (`chat-layout`, `chat-header`, `chat-input`, `chat-message-ai`, `chat-message-user`, `chat-welcome`).
+- Added login component specs (`register-form`, `forgot-password`, `contact-support`, `privacy-policy`, `terms-of-service`, `auth-layout`).
+- Added project/home component specs (`project-card`, `project-card-menu`, `alerts-card`, `activity-card`) and expanded `home.component.spec.ts` with real behavior assertions.
+
+### Recommended Testing Pattern in This Repo
+
+- Prefer shallow specs with `overrideComponent(..., { set: { template: '' } })` for logic-heavy component unit tests.
+- Mock services using `jasmine.createSpyObj` and assert signal/output behavior.
+- Prioritize value tests (computed state, event emitters, branch logic, state transitions) over DOM snapshots.
+- Keep full suite green after each batch by running both targeted specs and one full run.
+
 ## TypeScript Configuration
 
 **Key Compiler Options:**
