@@ -4,7 +4,15 @@
       "Bash(grep -r ImportProjectsModalComponent /c/Users/RobertoDeLaCruz/Documents/habitat-v2/frontend/src/app --include=*.ts)",
       "Bash(npx tsc:*)",
       "Bash(npx ng:*)",
-      "Bash(find /c/Users/RobertoDeLaCruz/.claude -type f -name *.md -path *design* -o -name *.md -path *ui* -o -name *.md -path *skill*)"
+      "Bash(find /c/Users/RobertoDeLaCruz/.claude -type f -name *.md -path *design* -o -name *.md -path *ui* -o -name *.md -path *skill*)",
+      "Bash(find /c/Users/RobertoDeLaCruz/Documents/habitat-v2 -name *fases.service* -o -name *proyecto.service*)",
+      "Bash(find /c/Users/RobertoDeLaCruz/Documents/habitat-v2/backend -name *delete*campo* -o -name *eliminar*campo*)",
+      "Bash(find C:UsersRobertoDeLaCruzDocumentshabitat-v2backendsrcdomainuse-cases -iname *eliminar*campo* -o -iname *delete*campo*)",
+      "Bash(xargs grep:*)",
+      "Bash(find /c/Users/RobertoDeLaCruz/Documents/habitat-v2/backend/src -name *route* -o -name *router*)",
+      "Bash(npm test:*)",
+      "Bash(find C:UsersRobertoDeLaCruzDocumentshabitat-v2backendsrcdomainuse-cases -name *reorden* -o -name *reorder*)",
+      "Bash(grep -r \"reorder\\\\|reorden\" C:UsersRobertoDeLaCruzDocumentshabitat-v2frontendsrc --include=*.ts --include=*.html)"
     ]
   }
 }
