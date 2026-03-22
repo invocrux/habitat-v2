@@ -81,8 +81,10 @@
           [actionColumn]="actionColumnConfig"
           emptyMessage="No hay beneficiarios para mostrar"
           (rowContextMenu)="onRowContextMenu($event)"
+          (headerContextMenu)="onHeaderContextMenu($event)"
           (actionClicked)="onActionClicked($event)"
           (dataSaveRequested)="onSaveChanges($event)"
+          (columnsReordered)="onColumnsReordered($event)"
         />
       }
     </div>
@@ -137,6 +139,25 @@
   [isLoading]="isLoadingHistorial()"
   [beneficiarioId]="selectedBeneficiarioId()"
   (closed)="onHistorialModalClosed()"
+/>
+
+<!-- Column Context Menu (right-click on header) -->
+@if (showColumnContextMenu()) {
+  <app-column-context-menu
+    [position]="columnContextMenuPosition()"
+    [header]="selectedColumnHeader()"
+    (closed)="onColumnContextMenuClosed()"
+    (deleteColumn)="onDeleteColumnRequested($event)"
+  />
+}
+
+<!-- Confirm Delete Column Modal -->
+<app-confirm-delete-modal
+  [isOpen]="showConfirmDeleteModal()"
+  [columnName]="columnToDelete()?.label ?? ''"
+  [isDeleting]="isDeletingColumn()"
+  (confirmed)="onConfirmDeleteConfirmed()"
+  (cancelled)="onConfirmDeleteCancelled()"
 />
 
 <!-- Menu de cambio de fase -->

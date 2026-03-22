@@ -34,6 +34,8 @@ import { FaseType, FASE_CONFIG } from '../../utils/fase.config';
 import { ImportProjectsModalComponent } from '@features/proyectos/components';
 import { AddFieldModalComponent, AddFieldData } from '@shared/components/add-field-modal/add-field-modal.component';
 import { EditarPilaComponent, EditarPilaData } from '@shared/components/editar-pila/editar-pila.component';
+import { ColumnContextMenuComponent, ColumnContextMenuPosition, ColumnContextMenuHeader } from '@shared/components/column-context-menu/column-context-menu.component';
+import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-modal/confirm-delete-modal.component';
 import { SelectOption } from '@shared/components/form-select/form-select.component';
 import { Process, ProcessTypeOption } from '@features/proyectos/utils/proyecto.interface';
 import { Header } from '@features/fases/utils';
@@ -53,6 +55,8 @@ import { Header } from '@features/fases/utils';
     RowContextMenuComponent,
     HistorialModalComponent,
     FaseMenuComponent,
+    ColumnContextMenuComponent,
+    ConfirmDeleteModalComponent,
   ],
   templateUrl: './fase-layout.component.html',
   styleUrl: './fase-layout.component.scss',
@@ -99,6 +103,16 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
   readonly showHistorialModal = signal(false);
   readonly historialData = signal<HistorialItem[]>([]);
   readonly isLoadingHistorial = signal(false);
+
+  // Column context menu
+  readonly showColumnContextMenu = signal(false);
+  readonly columnContextMenuPosition = signal<ColumnContextMenuPosition>({ x: 0, y: 0 });
+  readonly selectedColumnHeader = signal<ColumnContextMenuHeader>({ id: '', key: '', label: '', esIdentificador: false });
+
+  // Confirm delete modal
+  readonly showConfirmDeleteModal = signal(false);
+  readonly columnToDelete = signal<ColumnContextMenuHeader | null>(null);
+  readonly isDeletingColumn = signal(false);
 
   // Menu de cambio de fase
   readonly showFaseMenu = signal(false);
@@ -286,6 +300,8 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
       definesProcess: h.definesProcess,
       processType: h.processType,
       stageNumber: h.stageNumber,
+      id: h.id,
+      esIdentificador: h.esIdentificador,
     }));
   }
 
@@ -537,6 +553,29 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
   }
 
   // ========================================
+  // Reorden de columnas
+  // ========================================
+
+  onColumnsReordered(reorderedHeaders: TableHeader[]): void {
+    const proyectoId = this.proyectoId();
+    if (!proyectoId) return;
+
+    const campos = reorderedHeaders
+      .filter(h => h.id)
+      .map((h, index) => ({ campoId: h.id!, nuevoOrden: index }));
+
+    if (campos.length === 0) return;
+
+    this.fasesService
+      .reordenarCampos(proyectoId, campos)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        catchError(this.errorHandler.handle),
+      )
+      .subscribe();
+  }
+
+  // ========================================
   // Guardado manual de celdas editadas
   // ========================================
 
@@ -594,6 +633,68 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
 
   onFaseMenuClosed(): void {
     this.showFaseMenu.set(false);
+  }
+
+  // ========================================
+  // Column Context Menu & Delete
+  // ========================================
+
+  onHeaderContextMenu(event: { header: TableHeader; position: { x: number; y: number } }): void {
+    const h = event.header;
+    this.selectedColumnHeader.set({
+      id: h.id || '',
+      key: h.key,
+      label: h.label,
+      esIdentificador: h.esIdentificador || false,
+    });
+    this.columnContextMenuPosition.set(event.position);
+    this.showColumnContextMenu.set(true);
+  }
+
+  onColumnContextMenuClosed(): void {
+    this.showColumnContextMenu.set(false);
+  }
+
+  onDeleteColumnRequested(header: ColumnContextMenuHeader): void {
+    this.showColumnContextMenu.set(false);
+    this.columnToDelete.set(header);
+    this.showConfirmDeleteModal.set(true);
+  }
+
+  onConfirmDeleteCancelled(): void {
+    this.showConfirmDeleteModal.set(false);
+    this.columnToDelete.set(null);
+  }
+
+  onConfirmDeleteConfirmed(): void {
+    const column = this.columnToDelete();
+    const proyectoId = this.proyectoId();
+
+    if (!column || !proyectoId) return;
+
+    this.isDeletingColumn.set(true);
+
+    this.fasesService
+      .eliminarCampo(proyectoId, column.id)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        catchError((error) => {
+          this.isDeletingColumn.set(false);
+          this.showConfirmDeleteModal.set(false);
+          this.columnToDelete.set(null);
+          return this.errorHandler.handle(error);
+        }),
+      )
+      .subscribe(() => {
+        this.isDeletingColumn.set(false);
+        this.showConfirmDeleteModal.set(false);
+        this.columnToDelete.set(null);
+        this.toast.success({
+          title: 'Columna eliminada',
+          message: `La columna "${column.label}" se elimino correctamente.`,
+        });
+        this.loadBeneficiarios();
+      });
   }
 
   onFaseSelected(event: FaseChangeEvent): void {

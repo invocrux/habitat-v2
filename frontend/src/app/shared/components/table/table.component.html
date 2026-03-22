@@ -12,6 +12,7 @@
               (dragleave)="enableColumnReorder() && onHeaderDragLeave()"
               (drop)="enableColumnReorder() && onHeaderDrop(idx)"
               (click)="enableSorting() && onHeaderClick(header.key)"
+              (contextmenu)="onHeaderContextMenu($event, header)"
               [class.drag-over]="dragOverIndex() === idx"
               [style.width]="getColumnWidth(header)"
               [style.min-width]="getColumnWidth(header)"

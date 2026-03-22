@@ -3,7 +3,7 @@ import { ICampoPersonalizadoRepository } from "../ports/repositories/campo-perso
 import { IBeneficiarioRepository } from "../ports/repositories/beneficiario.repository.port.js";
 import { IValorCampoBeneficiarioRepository } from "../ports/repositories/valor-campo-beneficiario.repository.port.js";
 import { AgregarCampoDTO, AgregarCampoResponse } from "../../application/dtos/agregar-campo.dto.js";
-import { CampoPersonalizado } from "../entities/campo-personalizado.entity.js";
+import { CampoPersonalizado, TipoProceso } from "../entities/campo-personalizado.entity.js";
 import { ValorCampoBeneficiario } from "../entities/valor-campo-beneficiario.entity.js";
 
 export class AgregarCampoUseCase {
@@ -31,9 +31,20 @@ export class AgregarCampoUseCase {
       throw new Error(`Ya existe un campo con el nombre "${dto.fieldName}" en este proyecto`);
     }
 
-    // 3. Obtener el máximo orden para asignar el siguiente
-    const maxOrden = await this.campoPersonalizadoRepository.obtenerMaxOrden(dto.proyectoId);
-    const nuevoOrden = maxOrden + 1;
+    // 3. Calcular el orden del nuevo campo
+    let nuevoOrden: number;
+
+    if (dto.definesProcess && dto.processType !== TipoProceso.FIN) {
+      // INICIO o ETAPA: insertar junto a la etapa correspondiente
+      const todosCampos = await this.campoPersonalizadoRepository.obtenerCamposPorProyecto(dto.proyectoId);
+      const maxOrden = todosCampos.length > 0 ? Math.max(...todosCampos.map(c => c.orden)) : -1;
+      nuevoOrden = this.calcularOrdenParaProceso(todosCampos, dto.processType!, dto.stageNumber, maxOrden);
+      await this.campoPersonalizadoRepository.incrementarOrdenDesde(dto.proyectoId, nuevoOrden);
+    } else {
+      // Campo sin proceso o FIN: agregar al final
+      const maxOrden = await this.campoPersonalizadoRepository.obtenerMaxOrden(dto.proyectoId);
+      nuevoOrden = maxOrden + 1;
+    }
 
     // 4. Crear el campo
     const nuevoCampo = new CampoPersonalizado({
@@ -92,5 +103,38 @@ export class AgregarCampoUseCase {
       id: campoCreado.id,
       fieldName: campoCreado.nombre,
     };
+  }
+
+  private calcularOrdenParaProceso(
+    campos: CampoPersonalizado[],
+    tipoProceso: TipoProceso,
+    numeroEtapa: number | null,
+    maxOrden: number,
+  ): number {
+    const camposProceso = campos
+      .filter(c => c.defineProceso)
+      .sort((a, b) => a.orden - b.orden);
+
+    if (camposProceso.length === 0) {
+      return maxOrden + 1;
+    }
+
+    if (tipoProceso === TipoProceso.INICIO) {
+      return camposProceso[0].orden;
+    }
+
+    // ETAPA: insertar después del último campo de proceso con etapa menor
+    const anchorCampos = camposProceso.filter(c => {
+      if (c.tipoProceso === TipoProceso.INICIO) return true;
+      if (c.tipoProceso === TipoProceso.ETAPA && c.numeroEtapa !== null && c.numeroEtapa < numeroEtapa!) return true;
+      return false;
+    });
+
+    if (anchorCampos.length > 0) {
+      return anchorCampos[anchorCampos.length - 1].orden + 1;
+    }
+
+    // Sin ancla encontrada: insertar antes del primer campo de proceso
+    return camposProceso[0].orden;
   }
 }

@@ -24,6 +24,9 @@ export interface TableHeader {
   definesProcess?: boolean;
   processType?: 'INICIO' | 'ETAPA' | 'FIN' | null;
   stageNumber?: number | null;
+  // Field metadata (for column operations like delete)
+  id?: string;
+  esIdentificador?: boolean;
 }
 
 export interface TableRow {
@@ -79,6 +82,12 @@ export class TableComponent implements OnInit, AfterViewInit {
 
   /** Emits when user clicks on the action column icon */
   readonly actionClicked = output<{ row: TableRow; position: { x: number; y: number } }>();
+
+  /** Emits when user right-clicks on a column header */
+  readonly headerContextMenu = output<{ header: TableHeader; position: { x: number; y: number } }>();
+
+  /** Emits when columns are reordered via drag & drop */
+  readonly columnsReordered = output<TableHeader[]>();
 
   currentPage = signal(1);
   draggedFromIndex = signal<number | null>(null);
@@ -317,6 +326,7 @@ export class TableComponent implements OnInit, AfterViewInit {
     const fromIndex = this.draggedFromIndex();
     if (fromIndex !== null && fromIndex !== toIndex) {
       this.reorderService.reorderHeaders(fromIndex, toIndex);
+      this.columnsReordered.emit(this.reorderService.headers());
     }
     this.draggedFromIndex.set(null);
     this.dragOverIndex.set(null);
@@ -413,6 +423,18 @@ export class TableComponent implements OnInit, AfterViewInit {
     event.preventDefault();
     this.rowContextMenu.emit({
       row,
+      position: { x: event.clientX, y: event.clientY },
+    });
+  }
+
+  /**
+   * Handles right-click on a column header.
+   * Emits the header data and click position for context menu display.
+   */
+  onHeaderContextMenu(event: MouseEvent, header: TableHeader): void {
+    event.preventDefault();
+    this.headerContextMenu.emit({
+      header,
       position: { x: event.clientX, y: event.clientY },
     });
   }

@@ -13,6 +13,8 @@ import { EditarPilaUseCase } from "../../../domain/use-cases/editar-pila.use-cas
 import { EditarPilaDTO } from "../../../application/dtos/editar-pila.dto.js";
 import { AgregarCampoUseCase } from "../../../domain/use-cases/agregar-campo.use-case.js";
 import { AgregarCampoDTO } from "../../../application/dtos/agregar-campo.dto.js";
+import { EliminarCampoUseCase } from "../../../domain/use-cases/eliminar-campo.use-case.js";
+import { EliminarCampoDTO } from "../../../application/dtos/eliminar-campo.dto.js";
 import { CambiarFaseBeneficiariosUseCase } from "../../../domain/use-cases/cambiar-fase-beneficiarios.use-case.js";
 import { CambiarFaseBeneficiariosDTO } from "../../../application/dtos/cambiar-fase-beneficiarios.dto.js";
 import { FaseBeneficiario } from "../../../domain/entities/beneficiario.entity.js";
@@ -20,6 +22,8 @@ import { IHistorialBeneficiarioRepository } from "../../../domain/ports/reposito
 import { ActualizarCeldasUseCase } from "../../../domain/use-cases/actualizar-celdas.use-case.js";
 import { ActualizarCeldasDTO } from "../../../application/dtos/actualizar-celdas.dto.js";
 import { ObtenerValoresIdentificadorUseCase } from "../../../domain/use-cases/obtener-valores-identificador.use-case.js";
+import { ReordenarCamposUseCase } from "../../../domain/use-cases/reordenar-campos.use-case.js";
+import { ReordenarCamposDTO } from "../../../application/dtos/reordenar-campos.dto.js";
 
 export class ProyectoController {
   constructor(
@@ -31,10 +35,12 @@ export class ProyectoController {
     private duplicarProyectoUseCase: DuplicarProyectoUseCase,
     private editarPilaUseCase: EditarPilaUseCase,
     private agregarCampoUseCase: AgregarCampoUseCase,
+    private eliminarCampoUseCase: EliminarCampoUseCase,
     private cambiarFaseBeneficiariosUseCase: CambiarFaseBeneficiariosUseCase,
     private historialRepository: IHistorialBeneficiarioRepository,
     private actualizarCeldasUseCase: ActualizarCeldasUseCase,
     private obtenerValoresIdentificadorUseCase: ObtenerValoresIdentificadorUseCase,
+    private reordenarCamposUseCase: ReordenarCamposUseCase,
   ) {}
 
   async importar(req: Request, res: Response): Promise<void> {
@@ -131,6 +137,18 @@ export class ProyectoController {
     }
   }
 
+  async eliminarCampo(req: Request, res: Response): Promise<void> {
+    try {
+      const proyectoId = req.params.id as string;
+      const campoId = req.params.campoId as string;
+      const dto = EliminarCampoDTO.validar({ proyectoId, campoId });
+      await this.eliminarCampoUseCase.ejecutar(dto);
+      res.status(200).json({ message: "Campo eliminado exitosamente" });
+    } catch (error) {
+      res.status(400).json({ error: (error as Error).message });
+    }
+  }
+
   async cambiarFase(req: Request, res: Response): Promise<void> {
     try {
       const usuarioId = (req as any).usuario?.userId;
@@ -210,6 +228,24 @@ export class ProyectoController {
       const dto = ActualizarCeldasDTO.validar(req.body);
       const resultado = await this.actualizarCeldasUseCase.ejecutar(dto, usuarioId);
       res.status(200).json(resultado);
+    } catch (error) {
+      res.status(400).json({ error: (error as Error).message });
+    }
+  }
+
+  async reordenarCampos(req: Request, res: Response): Promise<void> {
+    try {
+      const proyectoId = req.params.id as string;
+      const { campos } = req.body;
+
+      if (!Array.isArray(campos) || campos.length === 0) {
+        res.status(400).json({ error: "campos debe ser un array con al menos un elemento" });
+        return;
+      }
+
+      const dto: ReordenarCamposDTO = { proyectoId, campos };
+      await this.reordenarCamposUseCase.ejecutar(dto);
+      res.status(200).json({ message: "Campos reordenados exitosamente" });
     } catch (error) {
       res.status(400).json({ error: (error as Error).message });
     }

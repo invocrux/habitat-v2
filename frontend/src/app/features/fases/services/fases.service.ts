@@ -97,6 +97,11 @@ export class FasesService {
     return this.http.post<AgregarCampoResponse>(url, body);
   }
 
+  eliminarCampo(proyectoId: string, campoId: string): Observable<{ message: string }> {
+    const url = `${API}/proyectos/${proyectoId}/campos/${campoId}`;
+    return this.http.delete<{ message: string }>(url);
+  }
+
   getHistorial(beneficiarioId: string): Observable<HistorialItemResponse[]> {
     const url = `${API}/proyectos/beneficiarios/${beneficiarioId}/historial`;
     return this.http.get<HistorialItemResponse[]>(url);
@@ -110,5 +115,10 @@ export class FasesService {
   actualizarCeldas(body: ActualizarCeldasRequest): Observable<ActualizarCeldasResponse> {
     const url = `${API}/proyectos/beneficiarios/celdas`;
     return this.http.patch<ActualizarCeldasResponse>(url, body);
+  }
+
+  reordenarCampos(proyectoId: string, campos: { campoId: string; nuevoOrden: number }[]): Observable<{ message: string }> {
+    const url = `${API}/proyectos/${proyectoId}/campos/reordenar`;
+    return this.http.patch<{ message: string }>(url, { campos });
   }
 }

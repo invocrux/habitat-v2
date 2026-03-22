@@ -1,0 +1,53 @@
+import { ChangeDetectionStrategy, Component, input, output, HostListener } from '@angular/core';
+import { NgIcon } from '@ng-icons/core';
+
+export interface ColumnContextMenuPosition {
+  x: number;
+  y: number;
+}
+
+export interface ColumnContextMenuHeader {
+  id: string;
+  key: string;
+  label: string;
+  esIdentificador: boolean;
+}
+
+@Component({
+  selector: 'app-column-context-menu',
+  imports: [NgIcon],
+  templateUrl: './column-context-menu.component.html',
+  styleUrl: './column-context-menu.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class ColumnContextMenuComponent {
+  readonly position = input.required<ColumnContextMenuPosition>();
+  readonly header = input.required<ColumnContextMenuHeader>();
+
+  readonly closed = output<void>();
+  readonly deleteColumn = output<ColumnContextMenuHeader>();
+
+  @HostListener('document:click')
+  onDocumentClick(): void {
+    this.closed.emit();
+  }
+
+  @HostListener('document:contextmenu')
+  onDocumentContextMenu(): void {
+    this.closed.emit();
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscapeKey(): void {
+    this.closed.emit();
+  }
+
+  onDelete(): void {
+    this.deleteColumn.emit(this.header());
+    this.closed.emit();
+  }
+
+  onMenuClick(event: MouseEvent): void {
+    event.stopPropagation();
+  }
+}

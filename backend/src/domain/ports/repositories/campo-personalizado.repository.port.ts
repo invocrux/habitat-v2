@@ -27,4 +27,17 @@ export interface ICampoPersonalizadoRepository {
    * Actualiza el número de etapa de un campo por su nombre dentro de un proyecto.
    */
   actualizarNumeroEtapa(proyectoId: string, fieldName: string, nuevoNumero: number): Promise<void>;
+  /**
+   * Incrementa el orden de todos los campos de un proyecto que tengan orden >= fromOrden.
+   */
+  incrementarOrdenDesde(proyectoId: string, fromOrden: number): Promise<void>;
+  /**
+   * Actualiza el orden de múltiples campos en una sola transacción.
+   */
+  actualizarOrdenMultiple(campos: { id: string; orden: number }[]): Promise<void>;
+  /**
+   * Elimina un campo personalizado por su ID.
+   * Los valores asociados se eliminan en cascada.
+   */
+  eliminarCampo(id: string): Promise<void>;
 }

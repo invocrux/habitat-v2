@@ -112,7 +112,7 @@ export class AddFieldModalComponent {
   private fieldNameValid = signal(false);
   private dataTypeValid = signal(false);
   private processTypeValue = signal('');
-  private stageNumberValue = signal('');
+  stageNumberValue = signal('');
 
   // Computed using service
   showStageNumber = computed(() =>

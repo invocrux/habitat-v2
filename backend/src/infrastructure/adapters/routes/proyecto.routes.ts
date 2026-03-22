@@ -615,6 +615,60 @@ this.router.post(
 
     /**
      * @swagger
+     * /api/proyectos/{id}/campos/{campoId}:
+     *   delete:
+     *     summary: Eliminar campo personalizado
+     *     description: Elimina un campo personalizado y todos sus valores asociados. No permite eliminar campos identificadores.
+     *     tags:
+     *       - Proyectos
+     *     security:
+     *       - bearerAuth: []
+     *     parameters:
+     *       - in: path
+     *         name: id
+     *         required: true
+     *         schema:
+     *           type: string
+     *           format: uuid
+     *         description: ID del proyecto
+     *       - in: path
+     *         name: campoId
+     *         required: true
+     *         schema:
+     *           type: string
+     *           format: uuid
+     *         description: ID del campo a eliminar
+     *     responses:
+     *       200:
+     *         description: Campo eliminado exitosamente
+     *         content:
+     *           application/json:
+     *             schema:
+     *               type: object
+     *               properties:
+     *                 message:
+     *                   type: string
+     *                   example: "Campo eliminado exitosamente"
+     *       400:
+     *         description: Error de validación o campo es identificador
+     *       401:
+     *         description: No autenticado
+     */
+    this.router.delete(
+      "/:id/campos/:campoId",
+      this.autenticacionMiddleware.ejecutar,
+      this.proyectoController.eliminarCampo.bind(this.proyectoController),
+    );
+
+    // PATCH /api/proyectos/:id/campos/reordenar - Reordenar campos
+    this.router.patch(
+      "/:id/campos/reordenar",
+      this.autenticacionMiddleware.ejecutar,
+      this.proyectoController.reordenarCampos.bind(this.proyectoController),
+    );
+
+    /**
+     * @swagger
      * /api/proyectos/beneficiarios/cambiar-fase:
      *   post:
      *     summary: Cambiar fase de beneficiarios

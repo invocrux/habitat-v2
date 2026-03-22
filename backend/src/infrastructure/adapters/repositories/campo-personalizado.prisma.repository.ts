@@ -166,6 +166,28 @@ async obtenerCamposPorProyectoYFase(
     });
   }
 
+  async incrementarOrdenDesde(proyectoId: string, fromOrden: number): Promise<void> {
+    await this.prisma.campoPersonalizado.updateMany({
+      where: { proyecto_id: proyectoId, orden: { gte: fromOrden } },
+      data: { orden: { increment: 1 } },
+    });
+  }
+
+  async actualizarOrdenMultiple(campos: { id: string; orden: number }[]): Promise<void> {
+    await this.prisma.$transaction(
+      campos.map(c =>
+        this.prisma.campoPersonalizado.update({
+          where: { id: c.id },
+          data: { orden: c.orden },
+        }),
+      ),
+    );
+  }
+
+  async eliminarCampo(id: string): Promise<void> {
+    await this.prisma.campoPersonalizado.delete({ where: { id } });
+  }
+
   private mapearDB(campoDB: any): CampoPersonalizado {
     return new CampoPersonalizado({
       id: campoDB.id,

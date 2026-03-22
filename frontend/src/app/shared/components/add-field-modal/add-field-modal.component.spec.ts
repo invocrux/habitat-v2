@@ -80,6 +80,7 @@ describe('AddFieldModalComponent', () => {
       definesProcess: true,
       processType: Process.ETAPA,
       stageNumber: 4,
+      displacedField: null,
     });
   });
 
