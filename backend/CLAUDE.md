@@ -18,6 +18,12 @@ npm run build
 # Production: run compiled code
 npm start
 
+# Deploy to Google Cloud Run (PowerShell helper)
+npm run deploy:cloudrun
+
+# Deploy using Cloud Build config
+npm run deploy:cloudbuild
+
 # Database migrations
 npx prisma migrate dev          # Create and apply migrations
 npx prisma db push            # Sync schema to database
@@ -173,27 +179,47 @@ await this.emailService.enviarEmail({
 - **External images** only (no SVG/Base64)
 - **Variables**: `RESEND_KEY`, `RESEND_FROM`
 
-## Deployment (Render)
+## Deployment (Firebase/Cloud Run)
 
-Deployed as a Web Service on Render.
+Backend deployment target is Google Cloud Run (the practical "Firebase backend server" option for Express APIs).
 
-### Configuration
-- **Root Directory**: `backend`
-- **Build Command**: `npm install && npx prisma generate && npm run build`
-- **Start Command**: `npm start`
-- **Environment**: Node.js
+### Preferred Model
+- **Cloud Run pure** for backend-only hosting.
+- Keep existing stack unchanged: Node.js/Express backend + Supabase PostgreSQL.
+- Use Firebase Hosting proxy only if user explicitly wants same-domain frontend + `/api` routing.
 
-### Key Environment Variables
-- `DATABASE_URL`: Connection string to Supabase with pooling.
-  - Format: `postgresql://postgres.[ref]:[pass]@aws-0-us-east-1.pooler.supabase.com:5432/postgres?pgbouncer=true&connection_limit=1`
-  - Must use **Session Mode (port 5432)** for compatibility with Render (no IPv6 support)
-  - Add `?pgbouncer=true&connection_limit=1` for serverless stability
-- `ALLOWED_ORIGINS`: Comma-separated list of allowed frontend domains for CORS.
-  - Example: `https://habitat-frontend.vercel.app,http://localhost:4200`
-- `NODE_ENV`: `production`
+### Local Deploy Assets in Repo
+- `Dockerfile`: production multi-stage build for Cloud Run.
+- `cloudbuild.yaml`: build/push/deploy pipeline.
+- `scripts/deploy-cloud-run.ps1`: one-command setup/deploy helper.
+- `.env.cloudrun.example`: production env template.
+- `../docs/DEPLOY_BACKEND_CLOUD_RUN.md`: full guide.
 
-### Supabase Connection
-Render does not support IPv6, so you MUST use the IPv4 connection pooler (port 5432 or 6543). Direct connection will fail.
+### Prerequisites
+- `gcloud` authenticated and project selected.
+- Billing enabled in GCP project.
+- APIs enabled: `run.googleapis.com`, `cloudbuild.googleapis.com`, `artifactregistry.googleapis.com`.
+
+### Runtime Defaults (initial)
+- `min-instances=1`
+- `max-instances=3..5`
+- `concurrency=40`
+- `cpu=1`
+- `memory=512Mi` (increase to `1Gi` for heavy imports)
+
+### Required Environment Variables
+- `NODE_ENV=production`
+- `DATABASE_URL`
+- `DIRECT_URL`
+- `JWT_SECRET`
+- `ALLOWED_ORIGINS`
+
+Optional (feature-dependent):
+- `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`
+- `RESEND_KEY`, `RESEND_FROM`
+
+### Socket.IO Scaling Note
+Cloud Run supports WebSockets. If multiple instances are active, in-memory socket/event state may not propagate across instances. For predictable behavior, start with `max-instances=1` and add a shared adapter (e.g., Redis) before scaling out.
 
 ## Password Validation
 

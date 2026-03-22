@@ -17,7 +17,7 @@ export class App {
   }
 
   private configurarRutas() {
-    // Health check endpoint - Render uses this to verify the service is alive
+    // Health check endpoint used by platform/load balancer probes
     this.app.get("/health", async (_req, res) => {
       try {
         // Test database connection

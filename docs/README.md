@@ -11,7 +11,7 @@ A comprehensive platform for managing housing improvement projects and maintenan
 - **Frontend:** Angular + Tailwind CSS
 - **Backend:** Node.js + Express + Prisma
 - **Database:** PostgreSQL (Supabase)
-- **Hosting:** Vercel (Frontend) / Render (Backend)
+- **Hosting:** Vercel (Frontend) / Cloud Run (Backend)
 
 ## Getting Started
 
@@ -22,6 +22,7 @@ Coming soon...
 - Architecture decisions
 - API documentation
 - Development guide
+- Backend deploy guide: `docs/DEPLOY_BACKEND_CLOUD_RUN.md`
 
 ## Project Status
 
