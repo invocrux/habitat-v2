@@ -29,6 +29,7 @@ import { ImportarProyectoMapper } from '../../utils/importar-proyecto.mapper';
 import {
   ColumnConfig,
   DataType,
+  DuplicateCheckResult,
   Process,
   ProcessTypeOption,
   Step,
@@ -37,6 +38,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, finalize } from 'rxjs';
 import { ErrorHandlerService } from '../../../../shared/services';
 import { SockectService } from '../../../../core/services/socket.service';
+import { alertCardAnimation } from '../../../../shared/animations';
 
 // Store the workbook to avoid re-reading the file
 type WorkbookCache = XLSX.WorkBook | null;
@@ -55,6 +57,7 @@ type WorkbookCache = XLSX.WorkBook | null;
   ],
   templateUrl: './import-projects-modal.component.html',
   styleUrl: './import-projects-modal.component.scss',
+  animations: [alertCardAnimation],
 })
 export class ImportProjectsModalComponent {
   // Service
@@ -95,6 +98,13 @@ export class ImportProjectsModalComponent {
   isDragOver = signal<boolean>(false);
   isProcessing = signal<boolean>(false);
 
+  // Duplicate check state (solo modo agregar existente)
+  isCheckingDuplicates = signal<boolean>(false);
+  duplicateCheckResult = signal<DuplicateCheckResult | null>(null);
+  showDuplicateWarning = signal<boolean>(false);
+  identifierFieldName = signal<string | null>(null);
+  private excludedDuplicateValues = signal<Set<string>>(new Set());
+
   // Column configurations for step 2
   columnConfigs = signal<ColumnConfig[]>([]);
 
@@ -134,6 +144,7 @@ export class ImportProjectsModalComponent {
     // Sync sheet selection
     this.sheetControl.valueChanges.subscribe((value) => {
       this.selectedSheet.set(value);
+      this.resetDuplicateState();
     });
 
     // Sync project name validity
@@ -178,9 +189,10 @@ export class ImportProjectsModalComponent {
 
   canContinue = computed(() => {
     const step = this.currentStep();
-    
+
     // Paso 1: archivo y hoja seleccionados (ambos modos)
     if (step === 1) {
+      if (this.isCheckingDuplicates() || this.showDuplicateWarning()) return false;
       return this.selectedFile() !== null && this.selectedSheet() !== '';
     }
     
@@ -398,10 +410,15 @@ export class ImportProjectsModalComponent {
   // --- Step Navigation ---
   nextStep(): void {
     this.socket.resetProgress();
-    
+
     // Ambos modos siguen el flujo de 3 pasos
     if (this.currentStep() < this.steps().length) {
       if (this.currentStep() === 1) {
+        // En modo agregar existente, verificar duplicados antes de avanzar
+        if (this.isAddToExistingMode()) {
+          this.checkForDuplicates();
+          return;
+        }
         this.extractColumnsFromSheet();
       }
       if (this.currentStep() === 2) {
@@ -481,6 +498,7 @@ export class ImportProjectsModalComponent {
     this.sheetControl.setValue('');
     this.columnConfigs.set([]);
     this.workbook = null;
+    this.resetDuplicateState();
     if (this.fileInput()) {
       this.fileInput()!.nativeElement.value = '';
     }
@@ -744,8 +762,8 @@ export class ImportProjectsModalComponent {
   }
 
   /**
-   * Build the full import payload with ALL rows from the Excel
-   * This is what would be sent to the backend
+   * Build the full import payload with ALL rows from the Excel.
+   * Filters out duplicate rows if the user chose "importar sin duplicados".
    */
   private buildImportPayload(): Record<string, unknown>[] {
     if (!this.workbook) return [];
@@ -755,7 +773,7 @@ export class ImportProjectsModalComponent {
     if (!worksheet) return [];
 
     // Get ALL data from the sheet
-    const allData = XLSX.utils.sheet_to_json<Record<string, unknown>>(
+    let allData = XLSX.utils.sheet_to_json<Record<string, unknown>>(
       worksheet,
       {
         defval: '',
@@ -763,6 +781,20 @@ export class ImportProjectsModalComponent {
         dateNF: 'dd/mm/yyyy',
       },
     );
+
+    // Filter out duplicates if user chose to exclude them
+    const excluded = this.excludedDuplicateValues();
+    const idFieldName = this.identifierFieldName();
+    if (excluded.size > 0 && idFieldName) {
+      // Find the Excel column that matches the identifier field
+      const excelCol = this.findIdentifierExcelColumn(idFieldName);
+      if (excelCol) {
+        allData = allData.filter((row) => {
+          const val = String(row[excelCol] ?? '').toLowerCase().trim();
+          return !excluded.has(val);
+        });
+      }
+    }
 
     // Get enabled column mappings
     const columnMappings = this.enabledColumns();
@@ -780,6 +812,137 @@ export class ImportProjectsModalComponent {
 
       return transformedRow;
     });
+  }
+
+  // --- Duplicate Checking (modo agregar existente) ---
+
+  private checkForDuplicates(): void {
+    const proyectoId = this.proyectoId();
+    if (!proyectoId) return;
+
+    this.isCheckingDuplicates.set(true);
+
+    this.service
+      .obtenerValoresIdentificador(proyectoId)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        catchError((err) => {
+          // On error, skip validation and continue
+          this.isCheckingDuplicates.set(false);
+          this.proceedToStep2();
+          return this.handleError.handle(err);
+        }),
+        finalize(() => this.isCheckingDuplicates.set(false)),
+      )
+      .subscribe((response) => {
+        this.identifierFieldName.set(response.identifierFieldName);
+
+        if (!response.identifierFieldName || response.values.length === 0) {
+          this.proceedToStep2();
+          return;
+        }
+
+        // Find matching column in Excel
+        const excelCol = this.findIdentifierExcelColumn(response.identifierFieldName);
+        if (!excelCol) {
+          // No matching column found, skip validation
+          this.proceedToStep2();
+          return;
+        }
+
+        // Get Excel values from the identifier column
+        const excelValues = this.getExcelColumnValues(excelCol);
+        const existingSet = new Set(response.values);
+
+        const duplicates: string[] = [];
+        const newRecords: string[] = [];
+
+        for (const val of excelValues) {
+          if (existingSet.has(val)) {
+            duplicates.push(val);
+          } else {
+            newRecords.push(val);
+          }
+        }
+
+        if (duplicates.length === 0) {
+          this.proceedToStep2();
+          return;
+        }
+
+        // Show duplicate warning
+        this.duplicateCheckResult.set({
+          duplicates,
+          newRecords,
+          totalExcel: excelValues.length,
+        });
+        this.showDuplicateWarning.set(true);
+      });
+  }
+
+  private findIdentifierExcelColumn(identifierFieldName: string): string | null {
+    if (!this.workbook) return null;
+
+    const sheetName = this.selectedSheet();
+    const worksheet = this.workbook.Sheets[sheetName];
+    if (!worksheet) return null;
+
+    const range = XLSX.utils.decode_range(worksheet['!ref'] || 'A1');
+    const normalizedId = identifierFieldName.toLowerCase().trim();
+
+    for (let col = range.s.c; col <= range.e.c; col++) {
+      const cellAddress = XLSX.utils.encode_cell({ r: range.s.r, c: col });
+      const cell = worksheet[cellAddress];
+      const columnName = cell?.v?.toString() || '';
+      if (columnName.toLowerCase().trim() === normalizedId) {
+        return columnName;
+      }
+    }
+    return null;
+  }
+
+  private getExcelColumnValues(excelColumn: string): string[] {
+    if (!this.workbook) return [];
+
+    const sheetName = this.selectedSheet();
+    const worksheet = this.workbook.Sheets[sheetName];
+    if (!worksheet) return [];
+
+    const allData = XLSX.utils.sheet_to_json<Record<string, unknown>>(
+      worksheet,
+      { defval: '', raw: false, dateNF: 'dd/mm/yyyy' },
+    );
+
+    return allData
+      .map((row) => String(row[excelColumn] ?? '').toLowerCase().trim())
+      .filter((v) => v !== '');
+  }
+
+  importWithoutDuplicates(): void {
+    const result = this.duplicateCheckResult();
+    if (result) {
+      this.excludedDuplicateValues.set(new Set(result.duplicates));
+    }
+    this.showDuplicateWarning.set(false);
+    this.proceedToStep2();
+  }
+
+  cancelDuplicateImport(): void {
+    this.showDuplicateWarning.set(false);
+    this.duplicateCheckResult.set(null);
+  }
+
+  private proceedToStep2(): void {
+    this.extractColumnsFromSheet();
+    this.currentStep.update((step) => step + 1);
+  }
+
+  private resetDuplicateState(): void {
+    this.isCheckingDuplicates.set(false);
+    this.duplicateCheckResult.set(null);
+    this.showDuplicateWarning.set(false);
+    this.identifierFieldName.set(null);
+    this.excludedDuplicateValues.set(new Set());
   }
 
   // --- Modal Actions ---

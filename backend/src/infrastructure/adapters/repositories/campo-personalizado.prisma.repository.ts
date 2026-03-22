@@ -91,7 +91,7 @@ export class CampoPersonalizadoPrismaReposity implements ICampoPersonalizadoRepo
     const camposDB = await this.prisma.campoPersonalizado.findMany({
       where: { proyecto_id: proyectoId },
     });
-    return camposDB.map((b) => this.mapearDB(b));
+    return camposDB.map((b: any) => this.mapearDB(b));
   }
 
   async obtenerBasicosPorProyecto(
@@ -100,7 +100,7 @@ export class CampoPersonalizadoPrismaReposity implements ICampoPersonalizadoRepo
     const camposDB = await this.prisma.campoPersonalizado.findMany({
       where: { proyecto_id: proyectoId, es_basico: true },
     });
-    return camposDB.map((b) => this.mapearDB(b));
+    return camposDB.map((b: any) => this.mapearDB(b));
   }
 
 async obtenerCamposPorProyectoYFase(
@@ -110,7 +110,7 @@ async obtenerCamposPorProyectoYFase(
     const camposBD = await this.prisma.campoPersonalizado.findMany({
       where: { proyecto_id: proyectoId, fase },
     });
-    return camposBD.map((b) => this.mapearDB(b));
+    return camposBD.map((b: any) => this.mapearDB(b));
   }
 
   async obtenerCampoIdentificador(
@@ -139,7 +139,7 @@ async obtenerCamposPorProyectoYFase(
     
     const nombreLower = nombre.toLowerCase().trim();
     const campoDB = camposBD.find(
-      (c) => c.nombre.toLowerCase().trim() === nombreLower,
+      (c: any) => c.nombre.toLowerCase().trim() === nombreLower,
     );
     
     if (!campoDB) return null;

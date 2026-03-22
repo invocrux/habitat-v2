@@ -749,6 +749,52 @@ this.router.post(
       this.autenticacionMiddleware.ejecutar,
       this.proyectoController.obtenerHistorial.bind(this.proyectoController),
     );
+
+    /**
+     * @swagger
+     * /api/proyectos/{id}/valores-identificador:
+     *   get:
+     *     summary: Obtener valores del campo identificador
+     *     description: Retorna el nombre del campo identificador y todos sus valores existentes (para validación de duplicados en importación)
+     *     tags:
+     *       - Proyectos
+     *     security:
+     *       - bearerAuth: []
+     *     parameters:
+     *       - in: path
+     *         name: id
+     *         required: true
+     *         schema:
+     *           type: string
+     *           format: uuid
+     *         description: ID del proyecto
+     *     responses:
+     *       200:
+     *         description: Valores del identificador obtenidos exitosamente
+     *         content:
+     *           application/json:
+     *             schema:
+     *               type: object
+     *               properties:
+     *                 identifierFieldName:
+     *                   type: string
+     *                   nullable: true
+     *                   example: "cedula"
+     *                 values:
+     *                   type: array
+     *                   items:
+     *                     type: string
+     *                   example: ["12345678", "87654321"]
+     *       400:
+     *         description: Error de validación
+     *       401:
+     *         description: No autenticado
+     */
+    this.router.get(
+      "/:id/valores-identificador",
+      this.autenticacionMiddleware.ejecutar,
+      this.proyectoController.obtenerValoresIdentificador.bind(this.proyectoController),
+    );
   }
 
   obtenerRouter(): Router {

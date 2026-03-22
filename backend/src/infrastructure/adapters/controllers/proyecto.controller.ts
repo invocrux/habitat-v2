@@ -19,6 +19,7 @@ import { FaseBeneficiario } from "../../../domain/entities/beneficiario.entity.j
 import { IHistorialBeneficiarioRepository } from "../../../domain/ports/repositories/historial-beneficiario.repository.port.js";
 import { ActualizarCeldasUseCase } from "../../../domain/use-cases/actualizar-celdas.use-case.js";
 import { ActualizarCeldasDTO } from "../../../application/dtos/actualizar-celdas.dto.js";
+import { ObtenerValoresIdentificadorUseCase } from "../../../domain/use-cases/obtener-valores-identificador.use-case.js";
 
 export class ProyectoController {
   constructor(
@@ -33,6 +34,7 @@ export class ProyectoController {
     private cambiarFaseBeneficiariosUseCase: CambiarFaseBeneficiariosUseCase,
     private historialRepository: IHistorialBeneficiarioRepository,
     private actualizarCeldasUseCase: ActualizarCeldasUseCase,
+    private obtenerValoresIdentificadorUseCase: ObtenerValoresIdentificadorUseCase,
   ) {}
 
   async importar(req: Request, res: Response): Promise<void> {
@@ -207,6 +209,20 @@ export class ProyectoController {
       const usuarioId = (req as any).usuario?.userId;
       const dto = ActualizarCeldasDTO.validar(req.body);
       const resultado = await this.actualizarCeldasUseCase.ejecutar(dto, usuarioId);
+      res.status(200).json(resultado);
+    } catch (error) {
+      res.status(400).json({ error: (error as Error).message });
+    }
+  }
+
+  async obtenerValoresIdentificador(req: Request, res: Response): Promise<void> {
+    try {
+      const id = req.params.id as string;
+      if (!id) {
+        res.status(400).json({ error: "El id del proyecto es requerido" });
+        return;
+      }
+      const resultado = await this.obtenerValoresIdentificadorUseCase.ejecutar(id);
       res.status(200).json(resultado);
     } catch (error) {
       res.status(400).json({ error: (error as Error).message });

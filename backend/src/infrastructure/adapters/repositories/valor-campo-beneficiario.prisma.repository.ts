@@ -41,7 +41,7 @@ export class ValorCampoBeneficiarioPrismaRepository implements IValorCampoBenefi
         campo: { proyecto_id: proyectoId },
       },
     });
-    return valoresDB.map((v) => this.mapearDB(v));
+    return valoresDB.map((v: any) => this.mapearDB(v));
   }
 
   async obtenerValoresPorCampo(campoId: string): Promise<string[]> {
@@ -51,9 +51,9 @@ export class ValorCampoBeneficiarioPrismaRepository implements IValorCampoBenefi
     });
     // Retornar solo los valores no nulos, normalizados a lowercase para comparación
     return valoresDB
-      .map((v) => v.valor)
-      .filter((v): v is string => v !== null && v !== "")
-      .map((v) => v.toLowerCase().trim());
+      .map((v: any) => v.valor)
+      .filter((v: any): v is string => v !== null && v !== "")
+      .map((v: string) => v.toLowerCase().trim());
   }
 
   async actualizarValor(id: string, valor: string): Promise<ValorCampoBeneficiario> {
@@ -172,7 +172,7 @@ export class ValorCampoBeneficiarioPrismaRepository implements IValorCampoBenefi
     // Ejecutar todo en una transacción
     let totalModificados = 0;
 
-    await this.prisma.$transaction(async (tx) => {
+    await this.prisma.$transaction(async (tx: any) => {
       // Bulk updates usando raw SQL para eficiencia
       if (updates.length > 0) {
         // Prisma no tiene updateMany con diferentes valores, usamos updates individuales en transacción
@@ -265,7 +265,7 @@ export class ValorCampoBeneficiarioPrismaRepository implements IValorCampoBenefi
       select: { beneficiario_id: true },
     });
 
-    const existentesSet = new Set(existentes.map((e) => e.beneficiario_id));
+    const existentesSet = new Set(existentes.map((e: { beneficiario_id: string }) => e.beneficiario_id));
     const nuevos = beneficiarioIds.filter((id) => !existentesSet.has(id));
 
     // Actualizar existentes

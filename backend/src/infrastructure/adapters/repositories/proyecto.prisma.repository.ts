@@ -29,7 +29,7 @@ export class ProyectoPrismaRepository implements IProyectoRepository {
 
   async obtenerTodos(): Promise<Proyecto[]> {
     const proyectoDB = await this.prisma.proyecto.findMany();
-    return proyectoDB.map((value) => this.mapearDesdeDB(value));
+    return proyectoDB.map((value: any) => this.mapearDesdeDB(value));
   }
 
   async listarConUsuario(): Promise<ProyectoConUsuario[]> {
@@ -48,7 +48,7 @@ export class ProyectoPrismaRepository implements IProyectoRepository {
       },
     });
 
-    return proyectosDB.map((p) => ({
+    return proyectosDB.map((p: any) => ({
       id: p.id,
       nombre: p.nombre,
       estado: p.estado as EstadoProyecto,

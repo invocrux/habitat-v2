@@ -35,6 +35,19 @@ export const modalContentAnimation = trigger('modalContent', [
 ]);
 
 /**
+ * Alert card animation - fade + slide for inline warning/info cards
+ */
+export const alertCardAnimation = trigger('alertCard', [
+  transition(':enter', [
+    style({ opacity: 0, transform: 'translateY(-8px)' }),
+    animate('250ms ease-out', style({ opacity: 1, transform: 'translateY(0)' })),
+  ]),
+  transition(':leave', [
+    animate('200ms ease-in', style({ opacity: 0, transform: 'translateY(-8px)' })),
+  ]),
+]);
+
+/**
  * Combined modal animation - use on the container that wraps both backdrop and content
  * This ensures both animate together and Angular waits for :leave to complete
  */

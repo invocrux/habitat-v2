@@ -8,6 +8,7 @@ import {
   ActualizarProyectoResponse,
   DuplicarProyectoRequest,
   DuplicarProyectoResponse,
+  ValoresIdentificadorResponse,
 } from '../utils';
 import { environment } from '../../../../environments/environment';
 
@@ -42,5 +43,10 @@ export class ProyectoService {
   duplicarProyecto(id: string, body?: DuplicarProyectoRequest): Observable<DuplicarProyectoResponse> {
     const url = `${API}/proyectos/${id}/duplicar`;
     return this.http.post<DuplicarProyectoResponse>(url, body ?? {});
+  }
+
+  obtenerValoresIdentificador(proyectoId: string): Observable<ValoresIdentificadorResponse> {
+    const url = `${API}/proyectos/${proyectoId}/valores-identificador`;
+    return this.http.get<ValoresIdentificadorResponse>(url);
   }
 }

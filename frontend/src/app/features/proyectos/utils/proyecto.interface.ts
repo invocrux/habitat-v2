@@ -114,3 +114,14 @@ export interface DuplicarProyectoRequest {
 export interface DuplicarProyectoResponse {
   idProyecto: string;
 }
+
+export interface ValoresIdentificadorResponse {
+  identifierFieldName: string | null;
+  values: string[];
+}
+
+export interface DuplicateCheckResult {
+  duplicates: string[];
+  newRecords: string[];
+  totalExcel: number;
+}

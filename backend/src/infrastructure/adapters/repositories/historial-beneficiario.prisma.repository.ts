@@ -10,12 +10,11 @@ export class HistorialBeneficiarioPrismaRepository implements IHistorialBenefici
 
   /**
    * Convierte un valor nullable a formato Prisma JSON
-   * Prisma requiere usar Prisma.JsonNull para valores null explícitos
    */
-  private toJsonValue(value: Record<string, unknown> | null): Prisma.InputJsonValue | typeof Prisma.JsonNull | undefined {
-    if (value === null) return Prisma.JsonNull;
+  private toJsonValue(value: Record<string, unknown> | null): any {
+    if (value === null) return null;
     if (value === undefined) return undefined;
-    return value as Prisma.InputJsonValue;
+    return value;
   }
 
   async registrar(historial: HistorialBeneficiario): Promise<HistorialBeneficiario> {
@@ -69,7 +68,7 @@ export class HistorialBeneficiarioPrismaRepository implements IHistorialBenefici
       },
     });
 
-    return resultados.map((r) => this.mapearDb(r));
+    return resultados.map((r: any) => this.mapearDb(r));
   }
 
   async obtenerPorBeneficiarioIds(beneficiarioIds: string[]): Promise<HistorialBeneficiario[]> {
@@ -91,7 +90,7 @@ export class HistorialBeneficiarioPrismaRepository implements IHistorialBenefici
       },
     });
 
-    return resultados.map((r) => this.mapearDb(r));
+    return resultados.map((r: any) => this.mapearDb(r));
   }
 
   private mapearDb(record: any): HistorialBeneficiario {

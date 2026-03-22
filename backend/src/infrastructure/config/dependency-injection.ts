@@ -30,6 +30,7 @@ import { EditarPilaUseCase } from "../../domain/use-cases/editar-pila.use-case.j
 import { AgregarCampoUseCase } from "../../domain/use-cases/agregar-campo.use-case.js";
 import { CambiarFaseBeneficiariosUseCase } from "../../domain/use-cases/cambiar-fase-beneficiarios.use-case.js";
 import { ActualizarCeldasUseCase } from "../../domain/use-cases/actualizar-celdas.use-case.js";
+import { ObtenerValoresIdentificadorUseCase } from "../../domain/use-cases/obtener-valores-identificador.use-case.js";
 import { SocketEventEmitterService } from "../adapters/services/socket-event-emitter.service.js";
 import { HistorialBeneficiarioPrismaRepository } from "../adapters/repositories/historial-beneficiario.prisma.repository.js";
 import { HistorialService } from "../adapters/services/historial.service.js";
@@ -65,7 +66,7 @@ function getPrismaClientSingleton(): PrismaClient {
   if (!global.__prisma) {
     global.__prisma = createPrismaClient();
     // Eager connect to avoid "Engine is not yet connected" errors
-    global.__prisma.$connect().catch((err) => {
+    global.__prisma.$connect().catch((err: any) => {
       console.error("[Prisma] Failed to connect:", err);
     });
     console.log("[Prisma] Singleton created and connecting...");
@@ -265,6 +266,13 @@ export class DependencyInjectionContainer {
     );
   }
 
+  static obtenerValoresIdentificadorUseCase() {
+    return new ObtenerValoresIdentificadorUseCase(
+      this.obtenerCampoPersonalizadoRepository(),
+      this.obtenerValorCampoBeneficiarioRepository(),
+    );
+  }
+
   // Controllers
   static obtenerUsuarioController() {
     return new UsuarioController(
@@ -290,6 +298,7 @@ export class DependencyInjectionContainer {
       this.obtenerCambiarFaseBeneficiariosUseCase(),
       this.obtenerHistorialBeneficiarioRepository(),
       this.obtenerActualizarCeldasUseCase(),
+      this.obtenerValoresIdentificadorUseCase(),
     );
   }
 

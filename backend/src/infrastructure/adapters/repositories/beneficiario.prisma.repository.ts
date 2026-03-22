@@ -76,7 +76,7 @@ export class BeneficiarioPrismaRepository implements IBeneficiarioRepository {
       where: { proyecto_id: proyectoId },
     });
 
-    return beneficiariosDb.map((b) => this.mapearDb(b));
+    return beneficiariosDb.map((b: any) => this.mapearDb(b));
   }
 
   async obtenerPorProyectoYFase(
@@ -86,7 +86,7 @@ export class BeneficiarioPrismaRepository implements IBeneficiarioRepository {
     const beneficiariosDB = await this.prisma.beneficiario.findMany({
       where: { proyecto_id: proyectoId, fase },
     });
-    return beneficiariosDB.map((r) => this.mapearDb(r));
+    return beneficiariosDB.map((r: any) => this.mapearDb(r));
   }
 
   async eliminarBeneficiarioPorId(id: string): Promise<void> {
@@ -111,7 +111,7 @@ export class BeneficiarioPrismaRepository implements IBeneficiarioRepository {
     const offset = (page - 1) * limit;
 
     // Construir WHERE base
-    let whereClause: Prisma.BeneficiarioWhereInput = {
+    const whereClause: any = {
       proyecto_id: proyectoId,
       fase: fase,
     };
@@ -154,9 +154,9 @@ export class BeneficiarioPrismaRepository implements IBeneficiarioRepository {
     ]);
 
     // Mapear a BeneficiarioConValores
-    const beneficiarios: BeneficiarioConValores[] = beneficiariosDB.map((b) => {
+    const beneficiarios: BeneficiarioConValores[] = beneficiariosDB.map((b: any) => {
       const valores: Record<string, string | null> = {};
-      b.valores_campos.forEach((vc) => {
+      b.valores_campos.forEach((vc: any) => {
         valores[vc.campo.nombre] = vc.valor;
       });
       return {
