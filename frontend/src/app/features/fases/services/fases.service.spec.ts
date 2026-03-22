@@ -77,6 +77,7 @@ describe('FasesService', () => {
       definesProcess: false,
       processType: null,
       stageNumber: null,
+      displacedField: null,
     };
 
     service.agregarCampo(proyectoId, body).subscribe();

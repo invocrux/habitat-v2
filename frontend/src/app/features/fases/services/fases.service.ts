@@ -26,6 +26,7 @@ export interface AgregarCampoRequest {
   definesProcess: boolean;
   processType: string | null;
   stageNumber: number | null;
+  displacedField: { fieldName: string; newStageNumber: number } | null;
 }
 
 export interface AgregarCampoResponse {
