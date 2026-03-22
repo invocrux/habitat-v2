@@ -154,6 +154,18 @@ async obtenerCamposPorProyectoYFase(
     return resultado._max.orden ?? -1;
   }
 
+  async actualizarNumeroEtapa(proyectoId: string, fieldName: string, nuevoNumero: number): Promise<void> {
+    await this.prisma.campoPersonalizado.updateMany({
+      where: {
+        proyecto_id: proyectoId,
+        nombre: fieldName,
+      },
+      data: {
+        numero_etapa: nuevoNumero,
+      },
+    });
+  }
+
   private mapearDB(campoDB: any): CampoPersonalizado {
     return new CampoPersonalizado({
       id: campoDB.id,
