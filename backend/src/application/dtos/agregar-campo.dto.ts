@@ -10,6 +10,7 @@ export class AgregarCampoDTO {
   definesProcess: boolean;
   processType: TipoProceso | null;
   stageNumber: number | null;
+  displacedField: { fieldName: string; newStageNumber: number } | null;
 
   constructor(
     proyectoId: string,
@@ -20,6 +21,7 @@ export class AgregarCampoDTO {
     definesProcess: boolean,
     processType: TipoProceso | null,
     stageNumber: number | null,
+    displacedField: { fieldName: string; newStageNumber: number } | null,
   ) {
     this.proyectoId = proyectoId;
     this.fase = fase;
@@ -29,6 +31,7 @@ export class AgregarCampoDTO {
     this.definesProcess = definesProcess;
     this.processType = processType;
     this.stageNumber = stageNumber;
+    this.displacedField = displacedField;
   }
 
   static validar(body: unknown): AgregarCampoDTO {
@@ -45,6 +48,7 @@ export class AgregarCampoDTO {
       definesProcess,
       processType,
       stageNumber,
+      displacedField,
     } = body as Record<string, unknown>;
 
     // Validar proyectoId
@@ -117,6 +121,15 @@ export class AgregarCampoDTO {
       stageNumberFinal = stageNum;
     }
 
+    // Validar displacedField (opcional)
+    let displacedFieldFinal: { fieldName: string; newStageNumber: number } | null = null;
+    if (displacedField !== undefined && displacedField !== null) {
+      const df = displacedField as Record<string, unknown>;
+      if (typeof df.fieldName === "string" && typeof df.newStageNumber === "number" && df.newStageNumber >= 1) {
+        displacedFieldFinal = { fieldName: df.fieldName, newStageNumber: df.newStageNumber };
+      }
+    }
+
     return new AgregarCampoDTO(
       proyectoId,
       fase as FaseBeneficiario,
@@ -126,6 +139,7 @@ export class AgregarCampoDTO {
       definesProcessFinal,
       processTypeFinal,
       stageNumberFinal,
+      displacedFieldFinal,
     );
   }
 }

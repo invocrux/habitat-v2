@@ -52,6 +52,15 @@ export class AgregarCampoUseCase {
       fechaCreacion: new Date(),
     });
 
+    // 4b. Si hay un campo desplazado, actualizar su número de etapa antes de crear el nuevo
+    if (dto.displacedField) {
+      await this.campoPersonalizadoRepository.actualizarNumeroEtapa(
+        dto.proyectoId,
+        dto.displacedField.fieldName,
+        dto.displacedField.newStageNumber,
+      );
+    }
+
     const campoCreado = await this.campoPersonalizadoRepository.crearCampo(nuevoCampo);
 
     // 5. Si hay valor por defecto, crear valores para todos los beneficiarios del proyecto

@@ -23,4 +23,8 @@ export interface ICampoPersonalizadoRepository {
    * Obtiene el máximo orden de los campos de un proyecto.
    */
   obtenerMaxOrden(proyectoId: string): Promise<number>;
+  /**
+   * Actualiza el número de etapa de un campo por su nombre dentro de un proyecto.
+   */
+  actualizarNumeroEtapa(proyectoId: string, fieldName: string, nuevoNumero: number): Promise<void>;
 }
