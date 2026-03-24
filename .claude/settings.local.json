@@ -12,7 +12,23 @@
       "Bash(find /c/Users/RobertoDeLaCruz/Documents/habitat-v2/backend/src -name *route* -o -name *router*)",
       "Bash(npm test:*)",
       "Bash(find C:UsersRobertoDeLaCruzDocumentshabitat-v2backendsrcdomainuse-cases -name *reorden* -o -name *reorder*)",
-      "Bash(grep -r \"reorder\\\\|reorden\" C:UsersRobertoDeLaCruzDocumentshabitat-v2frontendsrc --include=*.ts --include=*.html)"
+      "Bash(grep -r \"reorder\\\\|reorden\" C:UsersRobertoDeLaCruzDocumentshabitat-v2frontendsrc --include=*.ts --include=*.html)",
+      "Bash(vercel ls:*)",
+      "mcp__vercel__list_projects",
+      "mcp__vercel__list_deployments",
+      "mcp__vercel__get_deployment_build_logs",
+      "mcp__vercel__get_project",
+      "Bash(git commit:*)",
+      "Bash(git push:*)",
+      "Bash(vercel --prod --yes --no-wait)",
+      "Bash(vercel inspect:*)",
+      "mcp__supabase__list_projects",
+      "mcp__supabase__execute_sql",
+      "Bash(grep -E \"\\\\.\\(md|json|yaml\\)$\")"
     ]
-  }
+  },
+  "enableAllProjectMcpServers": true,
+  "enabledMcpjsonServers": [
+    "supabase"
+  ]
 }

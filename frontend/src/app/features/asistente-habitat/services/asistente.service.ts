@@ -46,6 +46,17 @@ export interface SessionResponse {
   timeStamp: string;
 }
 
+export interface UploadResponse {
+  success: boolean;
+  data?: {
+    nombreArchivo: string;
+    totalFilas: number;
+    columnas: string[];
+    muestra: Record<string, string>[];
+  };
+  error?: string;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -77,5 +88,12 @@ export class AsistenteService {
     return this.http.get<SessionResponse>(`${this.apiUrl}/chat/session`, {
       params: { userId },
     });
+  }
+
+  uploadFile(userId: string, file: File): Observable<UploadResponse> {
+    const formData = new FormData();
+    formData.append('archivo', file);
+    formData.append('userId', userId);
+    return this.http.post<UploadResponse>(`${this.apiUrl}/chat/upload`, formData);
   }
 }
