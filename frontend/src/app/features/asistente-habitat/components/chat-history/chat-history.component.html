@@ -1,0 +1,71 @@
+<!-- Header -->
+<div class="flex items-center gap-2 px-4 py-3 border-b border-slate-100">
+  <button
+    (click)="onBack()"
+    class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg transition-colors"
+  >
+    <ng-icon name="lucideArrowLeft" size="18" />
+  </button>
+  <h3 class="text-sm font-semibold text-slate-700">Historial de conversaciones</h3>
+</div>
+
+<!-- Content -->
+<div class="flex-1 overflow-y-auto p-3 relative">
+  @if (isLoading()) {
+    <app-loading-state
+      title="Cargando historial"
+      subtitle="Obteniendo tus conversaciones..."
+      animationPath="assets/animations/loading-habitat.json"
+      size="sm"
+    />
+  } @else if (conversations().length === 0) {
+    <!-- Empty state -->
+    <div class="flex flex-col items-center justify-center h-full text-center px-6 py-12">
+      <ng-icon name="lucideMessageSquare" size="40" class="text-slate-300 mb-3" />
+      <p class="text-sm text-slate-500 font-medium">No hay conversaciones guardadas</p>
+      <p class="text-xs text-slate-400 mt-1">Las conversaciones se archivan al iniciar un nuevo chat</p>
+    </div>
+  } @else {
+    <!-- Conversation list -->
+    @for (conv of conversations(); track conv.id) {
+      <button
+        (click)="onSelect(conv)"
+        class="w-full text-left mb-2 p-3 rounded-xl border transition-all group"
+        [class]="conv.esActiva
+          ? 'border-primary-200 bg-primary-50/30'
+          : 'border-slate-100 hover:border-primary-200 hover:bg-primary-50/50'"
+      >
+        <div class="flex items-start justify-between gap-2">
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2">
+              <p class="text-sm font-medium text-slate-700 truncate">{{ conv.titulo }}</p>
+              @if (conv.esActiva) {
+                <span class="shrink-0 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary-600 bg-primary-100 rounded-full">
+                  Activa
+                </span>
+              }
+            </div>
+            <div class="flex items-center gap-2 mt-1.5">
+              <span class="flex items-center gap-1 text-xs text-slate-400">
+                <ng-icon name="lucideMessageSquare" size="12" />
+                {{ conv.mensajeCount }} mensajes
+              </span>
+              <span class="text-slate-300">&middot;</span>
+              <span class="text-xs text-slate-400">
+                {{ conv.fechaCreacion | date:'d MMM, y' }}
+              </span>
+            </div>
+          </div>
+          @if (!conv.esActiva) {
+            <button
+              (click)="onDelete($event, conv.id)"
+              class="p-1.5 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors opacity-0 group-hover:opacity-100"
+            >
+              <ng-icon name="lucideTrash2" size="14" />
+            </button>
+          }
+        </div>
+      </button>
+    }
+  }
+</div>

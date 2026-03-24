@@ -214,3 +214,17 @@ model HistorialBeneficiario {
   @@index([tipo_evento])
   @@index([fecha_evento])
 }
+
+model ConversacionHistorial {
+  id                  String   @id @default(uuid())
+  user_id             String
+  titulo              String
+  mensajes            Json     @default("[]")
+  mensaje_count       Int      @default(0)
+  fecha_creacion      DateTime @default(now())
+  fecha_actualizacion DateTime @default(now()) @updatedAt
+
+  @@map("conversacion_historial")
+  @@index([user_id])
+  @@index([fecha_creacion])
+}

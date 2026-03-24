@@ -29,7 +29,12 @@ import {
   ChatContext,
   ChatMessage,
 } from '../../services/asistente.service';
+import {
+  ConversacionHistorialService,
+  ConversacionResumen,
+} from '../../services/conversacion-historial.service';
 import { UserService, SelectedProjectService } from '@core/services';
+import { ChatHistoryComponent } from '../chat-history/chat-history.component';
 
 @Component({
   selector: 'app-chat-layout',
@@ -39,6 +44,7 @@ import { UserService, SelectedProjectService } from '@core/services';
     ChatInputComponent,
     ChatMessageUserComponent,
     ChatMessageAiComponent,
+    ChatHistoryComponent,
   ],
   templateUrl: './chat-layout.component.html',
   styleUrl: './chat-layout.component.scss',
@@ -47,6 +53,7 @@ import { UserService, SelectedProjectService } from '@core/services';
 })
 export class ChatLayoutComponent implements AfterViewChecked {
   private readonly asistenteService = inject(AsistenteService);
+  private readonly historialService = inject(ConversacionHistorialService);
   private readonly userService = inject(UserService);
   private readonly selectedProjectService = inject(SelectedProjectService);
   private readonly destroyRef = inject(DestroyRef);
@@ -66,11 +73,21 @@ export class ChatLayoutComponent implements AfterViewChecked {
   // Loading state
   isLoading = signal(false);
 
+  // History panel state
+  showHistory = signal(false);
+  viewingArchived = signal(false);
+
   // Track if session was already loaded
   private sessionLoaded = false;
 
   // Track if we need to scroll
   private shouldScrollToBottom = false;
+
+  // Resize state
+  panelWidth = signal(450);
+  isResizing = signal(false);
+  private readonly MIN_WIDTH = 350;
+  private readonly MAX_WIDTH = 900;
 
   // Contexto automático desde el servicio de proyecto seleccionado
   private contexto = computed<ChatContext | undefined>(() => {
@@ -190,24 +207,72 @@ export class ChatLayoutComponent implements AfterViewChecked {
   }
 
   onNewChat(): void {
-    // Limpiar UI local
+    const userId = this.userService.idUser() ?? 'anonymous';
+    const currentMessages = this.messages();
+
+    // Archivar conversación actual si tiene mensajes
+    if (currentMessages.length > 0) {
+      this.historialService
+        .archivar(userId, currentMessages)
+        .pipe(
+          takeUntilDestroyed(this.destroyRef),
+          catchError(() => EMPTY),
+        )
+        .subscribe(() => {
+          this.clearChat(userId);
+        });
+    } else {
+      this.clearChat(userId);
+    }
+  }
+
+  private clearChat(userId: string): void {
     this.messages.set([]);
     this.hasMessages.set(false);
+    this.showHistory.set(false);
+    this.viewingArchived.set(false);
 
-    // Limpiar sesión en el backend
-    const userId = this.userService.idUser() ?? 'anonymous';
     this.asistenteService
       .clearSession(userId)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe();
 
-    // Permitir recargar sesión si se cierra y abre el chat
-    this.sessionLoaded = true; // Mantener true para no recargar una sesión vacía
+    this.sessionLoaded = true;
   }
 
   onHistoryRequested(): void {
-    // TODO: Implement history panel/modal
-    console.log('History requested');
+    this.showHistory.set(true);
+  }
+
+  onBackFromHistory(): void {
+    this.showHistory.set(false);
+  }
+
+  onConversationSelected(resumen: ConversacionResumen): void {
+    // Si es la conversación activa, simplemente volver al chat
+    if (resumen.esActiva) {
+      this.showHistory.set(false);
+      this.viewingArchived.set(false);
+      return;
+    }
+
+    this.historialService
+      .obtener(resumen.id)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        catchError(() => EMPTY),
+      )
+      .subscribe((detalle) => {
+        this.messages.set(detalle.mensajes);
+        this.hasMessages.set(true);
+        this.showHistory.set(false);
+        this.viewingArchived.set(true);
+        this.shouldScrollToBottom = true;
+      });
+  }
+
+  onConversationDeleted(id: string): void {
+    // Delegado al componente chat-history internamente
   }
 
   onSettingsRequested(): void {
@@ -215,8 +280,74 @@ export class ChatLayoutComponent implements AfterViewChecked {
     console.log('Settings requested');
   }
 
+  onResizeStart(event: MouseEvent): void {
+    event.preventDefault();
+    this.isResizing.set(true);
+
+    const onMouseMove = (e: MouseEvent) => {
+      const newWidth = window.innerWidth - e.clientX;
+      this.panelWidth.set(
+        Math.min(this.MAX_WIDTH, Math.max(this.MIN_WIDTH, newWidth))
+      );
+    };
+
+    const onMouseUp = () => {
+      this.isResizing.set(false);
+      document.removeEventListener('mousemove', onMouseMove);
+      document.removeEventListener('mouseup', onMouseUp);
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+    };
+
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+    document.addEventListener('mousemove', onMouseMove);
+    document.addEventListener('mouseup', onMouseUp);
+  }
+
   onFileAttached(file: File): void {
-    // TODO: Handle file attachment
-    console.log('File attached:', file.name);
+    const userId = this.userService.idUser() ?? 'anonymous';
+
+    // Mostrar mensaje del usuario indicando que subió un archivo
+    this.messages.update((msgs) => [
+      ...msgs,
+      { role: 'user', content: `📎 Archivo adjunto: ${file.name}` },
+    ]);
+    this.hasMessages.set(true);
+    this.isLoading.set(true);
+    this.shouldScrollToBottom = true;
+
+    // Subir archivo al backend
+    this.asistenteService
+      .uploadFile(userId, file)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        catchError(() => {
+          this.messages.update((msgs) => [
+            ...msgs,
+            {
+              role: 'assistant',
+              content: 'Lo siento, no pude procesar el archivo. Verifica que sea un Excel válido (.xlsx o .xls) y que no supere 10MB.',
+            },
+          ]);
+          this.isLoading.set(false);
+          return EMPTY;
+        }),
+      )
+      .subscribe((response) => {
+        if (response.success) {
+          // Enviar mensaje automático al chat para que la IA analice el archivo
+          this.sendMessage(`He subido el archivo Excel "${file.name}". Analízalo por favor.`);
+        } else {
+          this.messages.update((msgs) => [
+            ...msgs,
+            {
+              role: 'assistant',
+              content: response.error || 'Error al procesar el archivo.',
+            },
+          ]);
+          this.isLoading.set(false);
+        }
+      });
   }
 }

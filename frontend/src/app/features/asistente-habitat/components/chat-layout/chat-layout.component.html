@@ -8,8 +8,16 @@
     <!-- Sidebar Panel -->
     <aside
       @sidebarPanel
-      class="absolute right-0 top-0 h-full w-[450px] bg-white border-l border-slate-200 flex flex-col shadow-2xl z-50"
+      class="absolute right-0 top-0 h-full bg-white border-l border-slate-200 flex flex-col shadow-2xl z-50"
+      [style.width.px]="panelWidth()"
     >
+    <!-- Resize Handle -->
+    <div
+      class="absolute left-0 top-0 h-full w-1 cursor-col-resize hover:bg-primary-400 transition-colors z-10"
+      [class.bg-primary-400]="isResizing()"
+      (mousedown)="onResizeStart($event)"
+    ></div>
+
     <!-- Header -->
     <app-chat-header
       (newChat)="onNewChat()"
@@ -20,9 +28,27 @@
 
     <!-- Content Area -->
     <div #messagesContainer class="flex-1 overflow-y-auto scroll-smooth">
-      @if (!hasMessages()) {
+      @if (showHistory()) {
+        <app-chat-history
+          (conversationSelected)="onConversationSelected($event)"
+          (backRequested)="onBackFromHistory()"
+        />
+      } @else if (!hasMessages()) {
         <app-chat-welcome (ideaClicked)="onIdeaClicked($event)" />
       } @else {
+        <!-- Archived conversation banner -->
+        @if (viewingArchived()) {
+          <div class="px-4 py-2 bg-amber-50 border-b border-amber-100 flex items-center justify-between">
+            <span class="text-xs text-amber-700">Conversación archivada (solo lectura)</span>
+            <button
+              (click)="onNewChat()"
+              class="text-xs text-primary-600 hover:text-primary-700 font-medium"
+            >
+              Nuevo chat
+            </button>
+          </div>
+        }
+
         <!-- Messages -->
         @for (msg of messages(); track $index) {
           @if (msg.content?.trim()) {
@@ -53,11 +79,13 @@
       }
     </div>
 
-    <!-- Input Area -->
-    <app-chat-input
-      (messageSent)="onMessageSent($event)"
-      (fileAttached)="onFileAttached($event)"
-    />
+    <!-- Input Area (hidden when viewing history or archived conversation) -->
+    @if (!showHistory() && !viewingArchived()) {
+      <app-chat-input
+        (messageSent)="onMessageSent($event)"
+        (fileAttached)="onFileAttached($event)"
+      />
+    }
   </aside>
   </div>
 }

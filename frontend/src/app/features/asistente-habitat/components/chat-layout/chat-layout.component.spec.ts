@@ -3,6 +3,7 @@ import { of, throwError } from 'rxjs';
 
 import { SelectedProjectService, UserService } from '@core/services';
 import { AsistenteService } from '../../services/asistente.service';
+import { ConversacionHistorialService } from '../../services/conversacion-historial.service';
 import { ChatLayoutComponent } from './chat-layout.component';
 
 describe('ChatLayoutComponent', () => {
@@ -31,6 +32,13 @@ describe('ChatLayoutComponent', () => {
     selectedProject: jasmine.createSpy('selectedProject').and.returnValue({ id: 'p1', nombre: 'Proyecto 1' }),
   };
 
+  const historialServiceMock = {
+    listar: jasmine.createSpy('listar').and.returnValue(of([])),
+    obtener: jasmine.createSpy('obtener').and.returnValue(of({ id: '1', titulo: 'test', mensajes: [], mensajeCount: 0, fechaCreacion: '' })),
+    archivar: jasmine.createSpy('archivar').and.returnValue(of({ id: 'new-1' })),
+    eliminar: jasmine.createSpy('eliminar').and.returnValue(of({ message: 'ok' })),
+  };
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ChatLayoutComponent],
@@ -38,6 +46,7 @@ describe('ChatLayoutComponent', () => {
         { provide: AsistenteService, useValue: asistenteServiceMock },
         { provide: UserService, useValue: userServiceMock },
         { provide: SelectedProjectService, useValue: selectedProjectServiceMock },
+        { provide: ConversacionHistorialService, useValue: historialServiceMock },
       ],
     })
       .overrideComponent(ChatLayoutComponent, {
@@ -112,6 +121,8 @@ describe('ChatLayoutComponent', () => {
 
     component.onNewChat();
 
+    // Archives first, then clears
+    expect(historialServiceMock.archivar).toHaveBeenCalledWith('user-1', [{ role: 'user', content: 'hola' }]);
     expect(component.messages()).toEqual([]);
     expect(component.hasMessages()).toBeFalse();
     expect(asistenteServiceMock.clearSession).toHaveBeenCalledWith('user-1');

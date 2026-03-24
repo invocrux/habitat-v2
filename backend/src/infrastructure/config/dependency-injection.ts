@@ -36,6 +36,9 @@ import { ReordenarCamposUseCase } from "../../domain/use-cases/reordenar-campos.
 import { SocketEventEmitterService } from "../adapters/services/socket-event-emitter.service.js";
 import { HistorialBeneficiarioPrismaRepository } from "../adapters/repositories/historial-beneficiario.prisma.repository.js";
 import { HistorialService } from "../adapters/services/historial.service.js";
+import { ConversacionHistorialPrismaRepository } from "../adapters/repositories/conversacion-historial.prisma.repository.js";
+import { ConversacionHistorialController } from "../adapters/controllers/conversacion-historial.controller.js";
+import { ConversacionHistorialRoutes } from "../adapters/routes/conversacion-historial.routes.js";
 import { Server } from "socket.io";
 
 /**
@@ -344,6 +347,24 @@ export class DependencyInjectionContainer {
   static obtenerProyectoRoutes() {
     return new ProyectoRoutes(
       this.obtenerProyectoController(),
+      this.obtenerAutenticacionMiddleware(),
+    );
+  }
+
+  // Conversacion Historial
+  static obtenerConversacionHistorialRepository() {
+    return new ConversacionHistorialPrismaRepository(this.getPrismaClient());
+  }
+
+  static obtenerConversacionHistorialController() {
+    return new ConversacionHistorialController(
+      this.obtenerConversacionHistorialRepository(),
+    );
+  }
+
+  static obtenerConversacionHistorialRoutes() {
+    return new ConversacionHistorialRoutes(
+      this.obtenerConversacionHistorialController(),
       this.obtenerAutenticacionMiddleware(),
     );
   }
