@@ -133,12 +133,6 @@ export class ImportProjectsModalComponent {
   // Pasos visibles: siempre 3 pasos en ambos modos
   readonly steps = computed<Step[]>(() => this.allSteps);
   
-  // Visibilidad de switches según el modo
-  // Modo crear nuevo: solo switch identificador (siempre activo)
-  // Modo agregar: switches de procesos y fases
-  readonly canShowIdentifierSwitch = computed(() => !this.isAddToExistingMode());
-  readonly canShowProcessSwitch = computed(() => this.isAddToExistingMode());
-  readonly canShowFaseSwitch = computed(() => this.isAddToExistingMode());
 
   constructor() {
     // Sync sheet selection

@@ -360,61 +360,53 @@
       }
     }
 
-    <!-- Toolbar de opciones avanzadas (solo si hay switches visibles) -->
-    @if (canShowIdentifierSwitch() || canShowProcessSwitch() || canShowFaseSwitch()) {
-      <div class="mt-6 p-4 bg-slate-50 border border-slate-200 rounded-xl">
-        <div class="flex flex-wrap items-center gap-6">
-          <!-- Switch: Definir procesos (solo modo agregar) -->
-          @if (canShowProcessSwitch()) {
-            <label class="flex items-center gap-3 cursor-pointer group">
-              <span class="text-sm font-medium text-slate-600 group-hover:text-slate-800 transition-colors">
-                Definir procesos
-              </span>
-              <button
-                type="button"
-                class="relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-all duration-300 ease-out focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
-                [class]="showProcessOption() ? 'bg-primary-500 shadow-md shadow-primary-500/30' : 'bg-slate-300'"
-                (click)="showProcessOption.set(!showProcessOption())"
-                role="switch"
-                [attr.aria-checked]="showProcessOption()"
-              >
-                <span
-                  class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition-all duration-300 ease-out"
-                  [class]="showProcessOption() ? 'translate-x-5' : 'translate-x-0'"
-                ></span>
-              </button>
-            </label>
-          }
+    <!-- Toolbar de opciones avanzadas -->
+    <div class="mt-6 p-4 bg-slate-50 border border-slate-200 rounded-xl">
+      <div class="flex flex-wrap items-center gap-6">
+        <!-- Switch: Definir procesos -->
+        <label class="flex items-center gap-3 cursor-pointer group">
+          <span class="text-sm font-medium text-slate-600 group-hover:text-slate-800 transition-colors">
+            Definir procesos
+          </span>
+          <button
+            type="button"
+            class="relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-all duration-300 ease-out focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
+            [class]="showProcessOption() ? 'bg-primary-500 shadow-md shadow-primary-500/30' : 'bg-slate-300'"
+            (click)="showProcessOption.set(!showProcessOption())"
+            role="switch"
+            [attr.aria-checked]="showProcessOption()"
+          >
+            <span
+              class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition-all duration-300 ease-out"
+              [class]="showProcessOption() ? 'translate-x-5' : 'translate-x-0'"
+            ></span>
+          </button>
+        </label>
 
-          <!-- Separador vertical (solo si hay switches de ambos lados) -->
-          @if (canShowProcessSwitch() && canShowFaseSwitch()) {
-            <div class="h-6 w-px bg-slate-300"></div>
-          }
+        <!-- Separador vertical -->
+        <div class="h-6 w-px bg-slate-300"></div>
 
-          <!-- Switch: Definir campos por fase (solo modo agregar) -->
-          @if (canShowFaseSwitch()) {
-            <label class="flex items-center gap-3 cursor-pointer group">
-              <span class="text-sm font-medium text-slate-600 group-hover:text-slate-800 transition-colors">
-                Definir campos por fase
-              </span>
-              <button
-                type="button"
-                class="relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-all duration-300 ease-out focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
-                [class]="showFaseOption() ? 'bg-primary-500 shadow-md shadow-primary-500/30' : 'bg-slate-300'"
-                (click)="showFaseOption.set(!showFaseOption())"
-                role="switch"
-                [attr.aria-checked]="showFaseOption()"
-              >
-                <span
-                  class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition-all duration-300 ease-out"
-                  [class]="showFaseOption() ? 'translate-x-5' : 'translate-x-0'"
-                ></span>
-              </button>
-            </label>
-          }
-        </div>
+        <!-- Switch: Definir campos por fase -->
+        <label class="flex items-center gap-3 cursor-pointer group">
+          <span class="text-sm font-medium text-slate-600 group-hover:text-slate-800 transition-colors">
+            Definir campos por fase
+          </span>
+          <button
+            type="button"
+            class="relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-all duration-300 ease-out focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
+            [class]="showFaseOption() ? 'bg-primary-500 shadow-md shadow-primary-500/30' : 'bg-slate-300'"
+            (click)="showFaseOption.set(!showFaseOption())"
+            role="switch"
+            [attr.aria-checked]="showFaseOption()"
+          >
+            <span
+              class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition-all duration-300 ease-out"
+              [class]="showFaseOption() ? 'translate-x-5' : 'translate-x-0'"
+            ></span>
+          </button>
+        </label>
       </div>
-    }
+    </div>
   </div>
 
   <!-- Cards Grid -->
