@@ -48,6 +48,25 @@ export interface HistorialItemResponse {
   metadata?: Record<string, unknown> | null;
 }
 
+export interface ColumnaProyectoResponse {
+  id: string;
+  fieldName: string;
+  dataType: string;
+  fase: string | null;
+  esBasico: boolean;
+  esIdentificador: boolean;
+  orden: number;
+  definesProcess: boolean;
+  processType: 'INICIO' | 'ETAPA' | 'FIN' | null;
+  stageNumber: number | null;
+}
+
+export interface ObtenerColumnasProyectoResponse {
+  proyectoId: string;
+  nombreProyecto: string;
+  columns: ColumnaProyectoResponse[];
+}
+
 export interface CambiarFaseRequest {
   proyectoId: string;
   cedulas: string[];
@@ -120,5 +139,10 @@ export class FasesService {
   reordenarCampos(proyectoId: string, campos: { campoId: string; nuevoOrden: number }[]): Observable<{ message: string }> {
     const url = `${API}/proyectos/${proyectoId}/campos/reordenar`;
     return this.http.patch<{ message: string }>(url, { campos });
+  }
+
+  obtenerColumnasProyecto(proyectoId: string): Observable<ObtenerColumnasProyectoResponse> {
+    const url = `${API}/proyectos/${proyectoId}/columnas`;
+    return this.http.get<ObtenerColumnasProyectoResponse>(url);
   }
 }

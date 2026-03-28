@@ -19,6 +19,7 @@ import {
   sidebarBackdropAnimation,
   sidebarPanelAnimation,
 } from '@shared/animations';
+import { LoadingStateComponent } from '@shared/components';
 import { ChatHeaderComponent } from '../chat-header/chat-header.component';
 import { ChatWelcomeComponent } from '../chat-welcome/chat-welcome.component';
 import { ChatInputComponent } from '../chat-input/chat-input.component';
@@ -33,7 +34,7 @@ import {
   ConversacionHistorialService,
   ConversacionResumen,
 } from '../../services/conversacion-historial.service';
-import { UserService, SelectedProjectService } from '@core/services';
+import { UserService, SelectedProjectService, SupabaseRealtimeService } from '@core/services';
 import { ChatHistoryComponent } from '../chat-history/chat-history.component';
 
 @Component({
@@ -45,6 +46,7 @@ import { ChatHistoryComponent } from '../chat-history/chat-history.component';
     ChatMessageUserComponent,
     ChatMessageAiComponent,
     ChatHistoryComponent,
+    LoadingStateComponent,
   ],
   templateUrl: './chat-layout.component.html',
   styleUrl: './chat-layout.component.scss',
@@ -56,6 +58,7 @@ export class ChatLayoutComponent implements AfterViewChecked {
   private readonly historialService = inject(ConversacionHistorialService);
   private readonly userService = inject(UserService);
   private readonly selectedProjectService = inject(SelectedProjectService);
+  private readonly realtimeService = inject(SupabaseRealtimeService);
   private readonly destroyRef = inject(DestroyRef);
 
   isOpen = input<boolean>(false);
@@ -72,6 +75,7 @@ export class ChatLayoutComponent implements AfterViewChecked {
 
   // Loading state
   isLoading = signal(false);
+  isSessionLoading = signal(false);
 
   // History panel state
   showHistory = signal(false);
@@ -82,6 +86,25 @@ export class ChatLayoutComponent implements AfterViewChecked {
 
   // Track if we need to scroll
   private shouldScrollToBottom = false;
+
+  readonly showConfirmationActions = computed(() => {
+    if (this.isLoading() || this.isSessionLoading() || this.showHistory() || this.viewingArchived()) {
+      return false;
+    }
+
+    const msgs = this.messages();
+    if (msgs.length === 0) return false;
+
+    for (let i = msgs.length - 1; i >= 0; i--) {
+      const msg = msgs[i];
+      if (msg.role !== 'assistant') continue;
+
+      const content = (msg.content || '').toLowerCase();
+      return content.includes('confirmas') || content.includes('¿confirmas') || content.includes('confirmación');
+    }
+
+    return false;
+  });
 
   // Resize state
   panelWidth = signal(450);
@@ -125,20 +148,30 @@ export class ChatLayoutComponent implements AfterViewChecked {
 
   private loadSession(): void {
     const userId = this.userService.idUser() ?? 'anonymous';
+    this.isSessionLoading.set(true);
 
     this.asistenteService
       .getSession(userId)
       .pipe(
         takeUntilDestroyed(this.destroyRef),
-        catchError(() => EMPTY)
+        catchError(() => EMPTY),
+        finalize(() => {
+          this.isSessionLoading.set(false);
+          this.sessionLoaded = true;
+        }),
       )
       .subscribe((response) => {
-        if (response.success && response.data.chatHistory.length > 0) {
+        // Evita sobrescribir mensajes nuevos si el usuario empezó a escribir
+        // antes de que terminara de cargar la sesión.
+        if (
+          response.success &&
+          response.data.chatHistory.length > 0 &&
+          this.messages().length === 0
+        ) {
           this.messages.set(response.data.chatHistory);
           this.hasMessages.set(true);
           this.shouldScrollToBottom = true;
         }
-        this.sessionLoaded = true;
       });
   }
 
@@ -158,6 +191,16 @@ export class ChatLayoutComponent implements AfterViewChecked {
 
   onMessageSent(message: string): void {
     this.sendMessage(message);
+  }
+
+  onConfirmAction(): void {
+    if (this.isLoading()) return;
+    this.sendMessage('confirmo');
+  }
+
+  onRejectAction(): void {
+    if (this.isLoading()) return;
+    this.sendMessage('no, cancela esa operación');
   }
 
   private sendMessage(message: string): void {
@@ -189,6 +232,7 @@ export class ChatLayoutComponent implements AfterViewChecked {
       )
       .subscribe((response) => {
         if (response.success && response.data) {
+          this.marcarCambioPendienteSiAplica(response.data.toolsEjecutadas || []);
           this.messages.update((msgs) => [
             ...msgs,
             { role: 'assistant', content: response.data!.respuesta },
@@ -204,6 +248,22 @@ export class ChatLayoutComponent implements AfterViewChecked {
         }
         this.shouldScrollToBottom = true;
       });
+  }
+
+  private marcarCambioPendienteSiAplica(tools: (string | undefined)[]): void {
+    const toolsEscritura = new Set([
+      'actualizar_campo_beneficiarios',
+      'agregar_columna_proyecto',
+      'editar_columna_proyecto',
+      'eliminar_columna_proyecto',
+      'crear_columna_generada',
+      'crear_proyecto_desde_excel',
+    ]);
+
+    const huboCambio = tools.some((tool) => !!tool && toolsEscritura.has(tool));
+    if (huboCambio) {
+      this.realtimeService.marcarCambioPendiente('ai_tools', 'UPDATE');
+    }
   }
 
   onNewChat(): void {

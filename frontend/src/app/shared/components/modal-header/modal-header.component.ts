@@ -10,6 +10,7 @@ import { NgIcon } from '@ng-icons/core';
 export class ModalHeaderComponent {
   // Inputs
   readonly title = input.required<string>();
+  readonly subtitle = input<string>('');
   /** Optional icon name (e.g., 'lucideHistory') */
   readonly icon = input<string>();
 

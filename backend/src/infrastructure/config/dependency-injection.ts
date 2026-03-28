@@ -33,6 +33,7 @@ import { CambiarFaseBeneficiariosUseCase } from "../../domain/use-cases/cambiar-
 import { ActualizarCeldasUseCase } from "../../domain/use-cases/actualizar-celdas.use-case.js";
 import { ObtenerValoresIdentificadorUseCase } from "../../domain/use-cases/obtener-valores-identificador.use-case.js";
 import { ReordenarCamposUseCase } from "../../domain/use-cases/reordenar-campos.use-case.js";
+import { ObtenerColumnasProyectoUseCase } from "../../domain/use-cases/obtener-columnas-proyecto.use-case.js";
 import { SocketEventEmitterService } from "../adapters/services/socket-event-emitter.service.js";
 import { HistorialBeneficiarioPrismaRepository } from "../adapters/repositories/historial-beneficiario.prisma.repository.js";
 import { HistorialService } from "../adapters/services/historial.service.js";
@@ -292,6 +293,13 @@ export class DependencyInjectionContainer {
     );
   }
 
+  static obtenerColumnasProyectoUseCase() {
+    return new ObtenerColumnasProyectoUseCase(
+      this.obtenerProyectoRepository(),
+      this.obtenerCampoPersonalizadoRepository(),
+    );
+  }
+
   // Controllers
   static obtenerUsuarioController() {
     return new UsuarioController(
@@ -320,6 +328,7 @@ export class DependencyInjectionContainer {
       this.obtenerActualizarCeldasUseCase(),
       this.obtenerValoresIdentificadorUseCase(),
       this.obtenerReordenarCamposUseCase(),
+      this.obtenerColumnasProyectoUseCase(),
     );
   }
 

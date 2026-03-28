@@ -1,0 +1,182 @@
+@if (isOpen()) {
+  <div
+    @backdrop
+    class="modal-backdrop fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4"
+    (click)="onBackdropClick($event)"
+  >
+    <div
+      @modalContent
+      class="w-full max-w-5xl max-h-[90vh] rounded-2xl bg-white shadow-2xl overflow-hidden flex flex-col"
+      (click)="$event.stopPropagation()"
+    >
+      <app-modal-header
+        title="Crear Tabla Dinamica"
+        subtitle="Configura las dimensiones y metricas para tu nuevo analisis consolidado."
+        icon="lucideChartPie"
+        (close)="onClose()"
+      />
+
+      <!-- Name input -->
+      <div class="px-6 py-4 border-b border-slate-100 bg-white">
+        <app-form-field
+          [control]="nameControl"
+          label="Nombre de la tabla"
+          placeholder="Ej: Consolidado Formulacion Q1"
+          [errors]="{ required: 'El nombre de la tabla es obligatorio.', minlength: 'El nombre debe tener al menos 3 caracteres.' }"
+        />
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 min-h-0 flex-1 overflow-hidden">
+        <!-- Left panel: Available columns -->
+        <section class="p-6 bg-slate-50/60 border-b md:border-b-0 md:border-r border-slate-100 overflow-y-auto">
+          <div class="flex items-center justify-between mb-5">
+            <p class="text-xs font-bold tracking-[0.14em] uppercase text-slate-500">Columnas Disponibles</p>
+            <div class="flex items-center gap-2 text-slate-500">
+              <ng-icon name="lucideListFilter" size="15" />
+              <button type="button" class="search-toggle" [class.search-toggle--active]="isSearchOpen()" (click)="toggleSearch()">
+                <ng-icon name="lucideSearch" size="15" />
+              </button>
+            </div>
+          </div>
+
+          <div class="accordion" [class.accordion--collapsed]="!isSearchOpen()">
+            <div class="accordion__content">
+              <div class="mb-4">
+                <input
+                  type="text"
+                  class="search-input"
+                  placeholder="Buscar columna..."
+                  [value]="searchTerm()"
+                  (input)="onSearchInput($event)"
+                />
+              </div>
+            </div>
+          </div>
+
+          @if (isLoading()) {
+            <div class="relative min-h-[200px]">
+              <app-loading-state
+                title="Cargando columnas"
+                subtitle="Obteniendo las columnas del proyecto..."
+                animationPath="assets/animations/loading-habitat.json"
+                size="sm"
+              />
+            </div>
+          } @else if (loadError()) {
+            <div class="state-message state-message--error">{{ loadError() }}</div>
+          } @else if (filteredGroups().length === 0) {
+            <div class="state-message">
+              @if (searchTerm()) {
+                No se encontraron columnas que coincidan con "{{ searchTerm() }}".
+              } @else {
+                No hay columnas disponibles en este proyecto.
+              }
+            </div>
+          } @else {
+            <div class="space-y-6">
+              @for (group of filteredGroups(); track group.key) {
+                <div class="space-y-3">
+                  <button type="button" class="group-header" (click)="toggleGroup(group.key)">
+                    <div class="flex items-center gap-2">
+                      <ng-icon [name]="group.icon" class="text-primary-600" size="18" />
+                      <span class="text-sm font-semibold text-slate-900">{{ group.label }}</span>
+                    </div>
+                    <ng-icon
+                      name="lucideChevronDown"
+                      class="text-slate-500 chevron-icon"
+                      [class.chevron-icon--collapsed]="isGroupCollapsed(group.key)"
+                      size="14"
+                    />
+                  </button>
+
+                  <div class="accordion" [class.accordion--collapsed]="isGroupCollapsed(group.key)">
+                    <div class="accordion__content">
+                      <div class="flex flex-wrap gap-2 pl-1">
+                        @for (column of group.columns; track column.id) {
+                          <button
+                            type="button"
+                            class="chip"
+                            [class.chip--selected]="isColumnSelected(column.id)"
+                            (click)="addColumn(group, column)"
+                          >
+                          <ng-icon name="lucidePlus" size="13" />
+                          <span>{{ column.label }}</span>
+                        </button>
+                        }
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </section>
+
+        <!-- Right panel: Selected columns -->
+        <section class="p-6 overflow-y-auto">
+          <div class="flex items-center justify-between mb-5">
+            <p class="text-xs font-bold tracking-[0.14em] uppercase text-slate-500">Columnas Seleccionadas</p>
+            <span class="badge-count">{{ selectedCount() }} SELECCIONADAS</span>
+          </div>
+
+          <div class="space-y-3" cdkDropList (cdkDropListDropped)="onDrop($event)">
+            @if (selectedColumns().length === 0) {
+              <div class="empty-slot">
+                <ng-icon name="lucidePlus" size="16" class="text-slate-400" />
+                <span>Selecciona columnas para crear la tabla</span>
+              </div>
+            } @else {
+              @for (column of selectedColumns(); track column.id) {
+                <article class="selected-item" cdkDrag>
+                  <div class="drag-placeholder" *cdkDragPlaceholder></div>
+                  <ng-icon name="lucideMenu" class="text-slate-400 cursor-grab" size="16" cdkDragHandle />
+
+                  <div class="flex-1">
+                    <p class="text-xl font-semibold text-slate-900 leading-tight">{{ column.label }}</p>
+                    <p class="text-[11px] text-slate-500 tracking-wide uppercase">{{ column.fase }}</p>
+                  </div>
+
+                  <button
+                    type="button"
+                    class="text-slate-400 hover:text-red-500 transition-colors"
+                    (click)="removeColumn(column.id)"
+                  >
+                    <ng-icon name="lucideX" size="18" />
+                  </button>
+                </article>
+              }
+
+              <div class="empty-slot">
+                <ng-icon name="lucidePlus" size="16" class="text-slate-400" />
+                <span>Arrastra o selecciona mas columnas</span>
+              </div>
+            }
+          </div>
+        </section>
+      </div>
+
+      <div class="px-6 py-4 border-t border-slate-100 bg-slate-50/50">
+        <label class="inline-flex items-center gap-3 cursor-pointer select-none">
+          <button
+            type="button"
+            class="switch"
+            [class.switch--active]="autoCharts()"
+            (click)="toggleAutoCharts()"
+          >
+            <span class="switch__thumb" [class.switch__thumb--active]="autoCharts()"></span>
+          </button>
+          <span class="text-slate-900 text-sm font-medium">Generar graficos automaticos para esta tabla</span>
+        </label>
+      </div>
+
+      <app-modal-footer
+        [currentStep]="1"
+        [isLastStep]="true"
+        [canContinue]="isFormValid()"
+        [saveLabel]="'Confirmar y Crear'"
+        (cancel)="onClose()"
+        (next)="onConfirm()"
+      />
+    </div>
+  </div>
+}

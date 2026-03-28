@@ -1,0 +1,19 @@
+<section class="consolidado-layout">
+  <app-page-title
+    [breadcrumbs]="breadcrumbs"
+    title="Consolidado"
+    subtitle="Gestion centralizada de vistas y reportes"
+  />
+
+  <div class="consolidado-layout__content">
+    @if (!hasTables()) {
+      <app-welcome-consolidado (createTableRequested)="onCreateTable()" />
+    }
+  </div>
+</section>
+
+<app-crear-tabla-dinamica-modal
+  [isOpen]="isCreateModalOpen()"
+  (closed)="onCreateModalClosed()"
+  (confirmed)="onCreateModalConfirmed()"
+/>

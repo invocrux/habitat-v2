@@ -1,0 +1,23 @@
+:host {
+  display: block;
+  height: 100%;
+}
+
+.consolidado-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  height: 100%;
+  min-height: 0;
+}
+
+.consolidado-layout__content {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.consolidado-layout__content app-welcome-consolidado {
+  flex: 1;
+  min-height: 0;
+}

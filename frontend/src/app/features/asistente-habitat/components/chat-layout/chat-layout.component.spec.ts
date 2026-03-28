@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 
-import { SelectedProjectService, UserService } from '@core/services';
+import { SelectedProjectService, SupabaseRealtimeService, UserService } from '@core/services';
 import { AsistenteService } from '../../services/asistente.service';
 import { ConversacionHistorialService } from '../../services/conversacion-historial.service';
 import { ChatLayoutComponent } from './chat-layout.component';
@@ -39,6 +39,10 @@ describe('ChatLayoutComponent', () => {
     eliminar: jasmine.createSpy('eliminar').and.returnValue(of({ message: 'ok' })),
   };
 
+  const realtimeServiceMock = {
+    marcarCambioPendiente: jasmine.createSpy('marcarCambioPendiente'),
+  };
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ChatLayoutComponent],
@@ -47,6 +51,7 @@ describe('ChatLayoutComponent', () => {
         { provide: UserService, useValue: userServiceMock },
         { provide: SelectedProjectService, useValue: selectedProjectServiceMock },
         { provide: ConversacionHistorialService, useValue: historialServiceMock },
+        { provide: SupabaseRealtimeService, useValue: realtimeServiceMock },
       ],
     })
       .overrideComponent(ChatLayoutComponent, {
@@ -58,6 +63,10 @@ describe('ChatLayoutComponent', () => {
     component = fixture.componentInstance;
     fixture.componentRef.setInput('isOpen', false);
     fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    realtimeServiceMock.marcarCambioPendiente.calls.reset();
   });
 
   it('should create', () => {
@@ -103,6 +112,26 @@ describe('ChatLayoutComponent', () => {
     });
     expect(component.messages().at(-1)?.role).toBe('assistant');
     expect(component.messages().at(-1)?.content).toBe('respuesta IA');
+    expect(realtimeServiceMock.marcarCambioPendiente).not.toHaveBeenCalled();
+  });
+
+  it('should mark pending changes when assistant executes write tools', () => {
+    asistenteServiceMock.sendMessage.and.returnValue(
+      of({
+        success: true,
+        data: {
+          respuesta: 'Listo',
+          toolsEjecutadas: ['editar_columna_proyecto'],
+          duracionMs: 10,
+          timestamp: 't',
+        },
+        timeStamp: 't',
+      }),
+    );
+
+    component.onMessageSent('Edita una columna');
+
+    expect(realtimeServiceMock.marcarCambioPendiente).toHaveBeenCalledWith('ai_tools', 'UPDATE');
   });
 
   it('should append fallback message when send fails', () => {
@@ -126,5 +155,23 @@ describe('ChatLayoutComponent', () => {
     expect(component.messages()).toEqual([]);
     expect(component.hasMessages()).toBeFalse();
     expect(asistenteServiceMock.clearSession).toHaveBeenCalledWith('user-1');
+  });
+
+  it('should send "confirmo" when confirm action is triggered', () => {
+    component.onConfirmAction();
+
+    expect(asistenteServiceMock.sendMessage).toHaveBeenCalledWith('user-1', 'confirmo', {
+      proyectoId: 'p1',
+      proyectoNombre: 'Proyecto 1',
+    });
+  });
+
+  it('should send cancel message when reject action is triggered', () => {
+    component.onRejectAction();
+
+    expect(asistenteServiceMock.sendMessage).toHaveBeenCalledWith('user-1', 'no, cancela esa operación', {
+      proyectoId: 'p1',
+      proyectoNombre: 'Proyecto 1',
+    });
   });
 });

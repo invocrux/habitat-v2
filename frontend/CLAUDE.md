@@ -40,6 +40,49 @@ constructor() {
 ### Animaciones de modales
 Usar `@backdrop` / `@modalContent` de `shared/animations/modal.animations.ts` — NO clases Tailwind. El `@if` elimina el DOM inmediatamente; Angular Animations espera la animación de salida.
 
+### Inputs de formulario — usar `app-form-field`
+NO crear `<input>` manuales con validación propia. Usar `FormFieldComponent` (`app-form-field`) que ya integra `PopoverErrorComponent` para errores:
+```html
+<app-form-field
+  [control]="nameControl"
+  label="Nombre"
+  placeholder="Ej: Mi tabla"
+  [errors]="{ required: 'Campo obligatorio.', minlength: 'Mínimo 3 caracteres.' }"
+/>
+```
+
+### Loading — usar `app-loading-state` con Lottie
+NO usar texto plano como "Cargando...". Usar `LoadingStateComponent` con animación Lottie:
+```html
+<div class="relative min-h-[200px]">
+  <app-loading-state
+    title="Cargando datos"
+    subtitle="Obteniendo información..."
+    animationPath="assets/animations/loading-habitat.json"
+    size="sm"
+  />
+</div>
+```
+
+### Collapse/expand — acordeón CSS, NO `@if`
+`@if` elimina el DOM de golpe y causa saltos bruscos. Usar `grid-template-rows` para transiciones suaves:
+```html
+<div class="accordion" [class.accordion--collapsed]="isCollapsed()">
+  <div class="accordion__content">
+    <!-- contenido colapsable -->
+  </div>
+</div>
+```
+```scss
+.accordion {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 250ms ease;
+}
+.accordion--collapsed { grid-template-rows: 0fr; }
+.accordion__content { overflow: hidden; }
+```
+
 ### Supabase Realtime
 Auto-reload + Realtime causa loops infinitos. Usar modo notificación: Realtime activa un badge visual, el usuario refresca manualmente.
 

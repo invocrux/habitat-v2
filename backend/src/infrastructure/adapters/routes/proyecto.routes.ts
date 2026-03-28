@@ -804,6 +804,13 @@ this.router.post(
       this.proyectoController.obtenerHistorial.bind(this.proyectoController),
     );
 
+    // GET /api/proyectos/:id/columnas - Obtener solo columnas del proyecto
+    this.router.get(
+      "/:id/columnas",
+      this.autenticacionMiddleware.ejecutar,
+      this.proyectoController.obtenerColumnas.bind(this.proyectoController),
+    );
+
     /**
      * @swagger
      * /api/proyectos/{id}/valores-identificador:

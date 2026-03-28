@@ -33,6 +33,15 @@
           (conversationSelected)="onConversationSelected($event)"
           (backRequested)="onBackFromHistory()"
         />
+      } @else if (isSessionLoading()) {
+        <div class="p-4">
+          <app-loading-state
+            title="Cargando sesión"
+            subtitle="Recuperando tu conversación activa..."
+            animationPath="assets/animations/loading-habitat.json"
+            size="sm"
+          />
+        </div>
       } @else if (!hasMessages()) {
         <app-chat-welcome (ideaClicked)="onIdeaClicked($event)" />
       } @else {
@@ -58,6 +67,25 @@
               <app-chat-message-ai [message]="msg.content" />
             }
           }
+        }
+
+        @if (showConfirmationActions()) {
+          <div class="px-4 pb-2 animate-fade-in">
+            <div class="pl-5 flex items-center gap-2">
+              <button
+                (click)="onConfirmAction()"
+                class="px-3 py-1.5 text-xs font-semibold text-white bg-primary-500 hover:bg-primary-600 rounded-full transition-colors"
+              >
+                Confirmar
+              </button>
+              <button
+                (click)="onRejectAction()"
+                class="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-full transition-colors"
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
         }
 
         <!-- Loading indicator -->
