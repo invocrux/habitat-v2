@@ -11,7 +11,9 @@
       "Bash(npx ng:*)",
       "Bash(npm test:*)",
       "Bash(find C:/Users/RobertoDeLaCruz/Documents/habitat-v2/frontend -type f -name *loading-state*)",
-      "Bash(grep -r \"loading-state\\\\|LoadingStateComponent\" C:/Users/RobertoDeLaCruz/Documents/habitat-v2/frontend/src --include=*.ts)"
+      "Bash(grep -r \"loading-state\\\\|LoadingStateComponent\" C:/Users/RobertoDeLaCruz/Documents/habitat-v2/frontend/src --include=*.ts)",
+      "Bash(npm install:*)",
+      "Bash(npm run:*)"
     ]
   },
   "enableAllProjectMcpServers": true,

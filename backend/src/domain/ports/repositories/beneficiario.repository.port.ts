@@ -41,6 +41,14 @@ export interface IBeneficiarioRepository {
   obtenerBeneficiariosPaginados(
     params: ObtenerBeneficiariosPaginadosParams,
   ): Promise<ObtenerBeneficiariosPaginadosResult>;
+  /**
+   * Obtiene todos los beneficiarios del proyecto sin filtrar por fase,
+   * incluyendo sus valores para los campos especificados.
+   */
+  obtenerTodosPorProyectoConValores(
+    proyectoId: string,
+    campoIds: string[],
+  ): Promise<BeneficiarioConValores[]>;
   eliminarBeneficiarioPorId(id: string): Promise<void>;
   eliminarMuchosBeneficiarios(beneficiarios: Beneficiario[]): Promise<void>;
   

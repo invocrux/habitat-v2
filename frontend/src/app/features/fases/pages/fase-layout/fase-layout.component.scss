@@ -7,7 +7,7 @@
 }
 
 .table-container {
-  @apply flex-1 overflow-x-auto overflow-y-hidden;
+  @apply flex-1 overflow-x-auto overflow-y-auto pb-8;
 }
 
 .empty-state {

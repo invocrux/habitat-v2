@@ -49,6 +49,10 @@ export class App {
     // Rutas protegidas de proyectos
     this.app.use("/api/proyectos", proyectoRoutes.obtenerRouter());
 
+    // Rutas protegidas de tablas consolidadas
+    const consolidadoRoutes = DependencyInjectionContainer.obtenerConsolidadoRoutes();
+    this.app.use("/api/proyectos", consolidadoRoutes.obtenerRouter());
+
     // Rutas protegidas de historial de conversaciones
     const chatHistorialRoutes = DependencyInjectionContainer.obtenerConversacionHistorialRoutes();
     this.app.use("/api/chat-historial", chatHistorialRoutes.obtenerRouter());

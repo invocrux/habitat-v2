@@ -63,6 +63,7 @@ model Usuario {
   campos_creados      CampoPersonalizado[]
   valores_modificados ValorCampoBeneficiario[]
   historial_acciones  HistorialBeneficiario[]
+  tablas_consolidadas TablaConsolidada[]
   @@map("usuario")
   @@index([email])
   @@index([rol_id])
@@ -120,10 +121,11 @@ model Proyecto {
   creado_by           String
   fecha_creacion      DateTime  @default(now())
   fecha_actualizacion DateTime  @default(now()) @updatedAt
-  
+
   usuario             Usuario   @relation(fields: [creado_by], references: [id], onDelete: Restrict)
   beneficiarios       Beneficiario[]
   campos_personalizados CampoPersonalizado[]
+  tablas_consolidadas TablaConsolidada[]
   @@map("proyecto")
   @@index([creado_by])
 }
@@ -227,4 +229,22 @@ model ConversacionHistorial {
   @@map("conversacion_historial")
   @@index([user_id])
   @@index([fecha_creacion])
+}
+
+model TablaConsolidada {
+  id                  String   @id @default(uuid())
+  nombre              String
+  proyecto_id         String
+  columnas            Json
+  auto_charts         Boolean  @default(true)
+  creado_by           String
+  fecha_creacion      DateTime @default(now())
+  fecha_actualizacion DateTime @default(now()) @updatedAt
+
+  proyecto  Proyecto  @relation(fields: [proyecto_id], references: [id], onDelete: Cascade)
+  usuario   Usuario   @relation(fields: [creado_by], references: [id], onDelete: Restrict)
+
+  @@map("tabla_consolidada")
+  @@index([proyecto_id])
+  @@index([creado_by])
 }

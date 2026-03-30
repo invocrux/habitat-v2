@@ -1,0 +1,63 @@
+import { Request, Response } from "express";
+import { CrearTablaConsolidadaUseCase } from "../../../domain/use-cases/crear-tabla-consolidada.use-case.js";
+import { ListarTablasConsolidadasUseCase } from "../../../domain/use-cases/listar-tablas-consolidadas.use-case.js";
+import { EliminarTablaConsolidadaUseCase } from "../../../domain/use-cases/eliminar-tabla-consolidada.use-case.js";
+import { ObtenerDatosTablaConsolidadaUseCase } from "../../../domain/use-cases/obtener-datos-tabla-consolidada.use-case.js";
+
+export class ConsolidadoController {
+  constructor(
+    private readonly crearTablaConsolidadaUseCase: CrearTablaConsolidadaUseCase,
+    private readonly listarTablasConsolidadasUseCase: ListarTablasConsolidadasUseCase,
+    private readonly eliminarTablaConsolidadaUseCase: EliminarTablaConsolidadaUseCase,
+    private readonly obtenerDatosTablaConsolidadaUseCase: ObtenerDatosTablaConsolidadaUseCase,
+  ) {}
+
+  async crearTabla(req: Request, res: Response): Promise<void> {
+    try {
+      const proyectoId = req.params.proyectoId as string;
+      const usuarioId = (req as any).usuario?.userId;
+      const { nombre, columnas, autoCharts } = req.body;
+
+      const resultado = await this.crearTablaConsolidadaUseCase.ejecutar(
+        { proyectoId, nombre, columnas, autoCharts },
+        usuarioId,
+      );
+
+      res.status(201).json(resultado);
+    } catch (error) {
+      res.status(400).json({ error: (error as Error).message });
+    }
+  }
+
+  async listarTablas(req: Request, res: Response): Promise<void> {
+    try {
+      const proyectoId = req.params.proyectoId as string;
+      const resultado = await this.listarTablasConsolidadasUseCase.ejecutar(proyectoId);
+      res.status(200).json(resultado);
+    } catch (error) {
+      res.status(400).json({ error: (error as Error).message });
+    }
+  }
+
+  async eliminarTabla(req: Request, res: Response): Promise<void> {
+    try {
+      const proyectoId = req.params.proyectoId as string;
+      const tablaId = req.params.tablaId as string;
+      await this.eliminarTablaConsolidadaUseCase.ejecutar(proyectoId, tablaId);
+      res.status(204).send();
+    } catch (error) {
+      res.status(400).json({ error: (error as Error).message });
+    }
+  }
+
+  async obtenerDatos(req: Request, res: Response): Promise<void> {
+    try {
+      const proyectoId = req.params.proyectoId as string;
+      const tablaId = req.params.tablaId as string;
+      const resultado = await this.obtenerDatosTablaConsolidadaUseCase.ejecutar(proyectoId, tablaId);
+      res.status(200).json(resultado);
+    } catch (error) {
+      res.status(400).json({ error: (error as Error).message });
+    }
+  }
+}

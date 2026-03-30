@@ -168,6 +168,36 @@ export class BeneficiarioPrismaRepository implements IBeneficiarioRepository {
     return { beneficiarios, total };
   }
 
+  async obtenerTodosPorProyectoConValores(
+    proyectoId: string,
+    campoIds: string[],
+  ): Promise<BeneficiarioConValores[]> {
+    const beneficiariosDB = await this.prisma.beneficiario.findMany({
+      where: { proyecto_id: proyectoId },
+      orderBy: { fecha_creacion: "asc" },
+      include: {
+        valores_campos: {
+          where: {
+            campo_id: { in: campoIds },
+          },
+          include: {
+            campo: {
+              select: { nombre: true },
+            },
+          },
+        },
+      },
+    });
+
+    return beneficiariosDB.map((b: any) => {
+      const valores: Record<string, string | null> = {};
+      b.valores_campos.forEach((vc: any) => {
+        valores[vc.campo.nombre] = vc.valor;
+      });
+      return { id: b.id, valores };
+    });
+  }
+
   async cambiarFase(
     beneficiarioIds: string[],
     nuevaFase: FaseBeneficiario,

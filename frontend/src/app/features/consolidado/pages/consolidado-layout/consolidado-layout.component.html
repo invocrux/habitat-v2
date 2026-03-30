@@ -1,19 +1,83 @@
 <section class="consolidado-layout">
-  <app-page-title
-    [breadcrumbs]="breadcrumbs"
-    title="Consolidado"
-    subtitle="Gestion centralizada de vistas y reportes"
-  />
+  <div class="flex items-start justify-between">
+    <app-page-title
+      [breadcrumbs]="breadcrumbs"
+      title="Consolidado"
+      subtitle="Gestion centralizada de vistas y reportes"
+    />
+    @if (hasTables() && !isLoading()) {
+      <div class="flex items-center gap-2">
+        <app-icon-button
+          icon="lucideDownload"
+          tooltip="Exportar tabla"
+          (clicked)="onExportarTabla()"
+        />
+        <app-icon-button
+          icon="lucideTrash2"
+          tooltip="Eliminar tabla"
+          (clicked)="onEliminarTabla(activeTabId())"
+        />
+        <app-primary-button label="Nueva Tabla" (clicked)="onCreateTable()" />
+      </div>
+    }
+  </div>
 
   <div class="consolidado-layout__content">
-    @if (!hasTables()) {
+    @if (isLoading()) {
+      <div class="relative flex-1">
+        <app-loading-state
+          animationPath="assets/animations/loading-habitat.json"
+          title="Cargando tablas"
+          subtitle="Obteniendo información..."
+          size="sm"
+        />
+      </div>
+    }
+
+    @if (!hasTables() && !isLoading()) {
       <app-welcome-consolidado (createTableRequested)="onCreateTable()" />
+    }
+
+    @if (hasTables() && !isLoading()) {
+      <div class="space-y-6">
+        <app-consolidado-tabla-tabs
+          [tables]="tables()"
+          [activeTabId]="activeTabId()"
+          (tabChanged)="onTabChanged($event)"
+        />
+
+        <div class="h-2"></div>
+
+        @if (activeTabId()) {
+          @for (table of tables(); track table.id) {
+            @if (table.id === activeTabId()) {
+              <app-consolidado-tabla-view
+                [tabla]="table"
+                [proyectoId]="proyectoId() ?? ''"
+              />
+            }
+          }
+        }
+      </div>
     }
   </div>
 </section>
 
+<app-alert-dialog
+  [open]="isDeleteDialogOpen()"
+  type="danger"
+  title="¿Eliminar tabla?"
+  [description]="'La tabla \'' + activeTableName() + '\' se eliminará permanentemente. Esta acción no se puede deshacer.'"
+  confirmText="Eliminar"
+  cancelText="Cancelar"
+  [loading]="isDeleting()"
+  (confirmed)="onConfirmEliminar()"
+  (cancelled)="isDeleteDialogOpen.set(false)"
+/>
+
 <app-crear-tabla-dinamica-modal
   [isOpen]="isCreateModalOpen()"
+  [isSaving]="isCreating()"
   (closed)="onCreateModalClosed()"
-  (confirmed)="onCreateModalConfirmed()"
+  (confirmed)="onCreateModalConfirmed($event)"
 />

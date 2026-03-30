@@ -24,7 +24,9 @@
       "Bash(vercel inspect:*)",
       "mcp__supabase__list_projects",
       "mcp__supabase__execute_sql",
-      "Bash(grep -E \"\\\\.\\(md|json|yaml\\)$\")"
+      "Bash(grep -E \"\\\\.\\(md|json|yaml\\)$\")",
+      "mcp__vercel__deploy_to_vercel",
+      "Bash(vercel deploy:*)"
     ]
   },
   "enableAllProjectMcpServers": true,

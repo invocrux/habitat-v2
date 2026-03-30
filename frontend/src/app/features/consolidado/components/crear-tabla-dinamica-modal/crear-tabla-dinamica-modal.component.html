@@ -172,11 +172,21 @@
       <app-modal-footer
         [currentStep]="1"
         [isLastStep]="true"
-        [canContinue]="isFormValid()"
+        [canContinue]="isFormValid() && !isSaving()"
         [saveLabel]="'Confirmar y Crear'"
         (cancel)="onClose()"
         (next)="onConfirm()"
       />
+
+      @if (isSaving()) {
+        <app-loading-state
+          [overlay]="true"
+          title="Creando tabla"
+          subtitle="Guardando configuración..."
+          animationPath="assets/animations/loading-habitat.json"
+          size="sm"
+        />
+      }
     </div>
   </div>
 }

@@ -40,6 +40,13 @@ import { HistorialService } from "../adapters/services/historial.service.js";
 import { ConversacionHistorialPrismaRepository } from "../adapters/repositories/conversacion-historial.prisma.repository.js";
 import { ConversacionHistorialController } from "../adapters/controllers/conversacion-historial.controller.js";
 import { ConversacionHistorialRoutes } from "../adapters/routes/conversacion-historial.routes.js";
+import { TablaConsolidadaPrismaRepository } from "../adapters/repositories/tabla-consolidada.prisma.repository.js";
+import { ConsolidadoController } from "../adapters/controllers/consolidado.controller.js";
+import { ConsolidadoRoutes } from "../adapters/routes/consolidado.routes.js";
+import { CrearTablaConsolidadaUseCase } from "../../domain/use-cases/crear-tabla-consolidada.use-case.js";
+import { ListarTablasConsolidadasUseCase } from "../../domain/use-cases/listar-tablas-consolidadas.use-case.js";
+import { EliminarTablaConsolidadaUseCase } from "../../domain/use-cases/eliminar-tabla-consolidada.use-case.js";
+import { ObtenerDatosTablaConsolidadaUseCase } from "../../domain/use-cases/obtener-datos-tabla-consolidada.use-case.js";
 import { Server } from "socket.io";
 
 /**
@@ -374,6 +381,55 @@ export class DependencyInjectionContainer {
   static obtenerConversacionHistorialRoutes() {
     return new ConversacionHistorialRoutes(
       this.obtenerConversacionHistorialController(),
+      this.obtenerAutenticacionMiddleware(),
+    );
+  }
+
+  // Tabla Consolidada
+  static obtenerTablaConsolidadaRepository() {
+    return new TablaConsolidadaPrismaRepository(this.getPrismaClient());
+  }
+
+  static obtenerCrearTablaConsolidadaUseCase() {
+    return new CrearTablaConsolidadaUseCase(
+      this.obtenerProyectoRepository(),
+      this.obtenerTablaConsolidadaRepository(),
+    );
+  }
+
+  static obtenerListarTablasConsolidadasUseCase() {
+    return new ListarTablasConsolidadasUseCase(
+      this.obtenerProyectoRepository(),
+      this.obtenerTablaConsolidadaRepository(),
+    );
+  }
+
+  static obtenerEliminarTablaConsolidadaUseCase() {
+    return new EliminarTablaConsolidadaUseCase(
+      this.obtenerProyectoRepository(),
+      this.obtenerTablaConsolidadaRepository(),
+    );
+  }
+
+  static obtenerDatosTablaConsolidadaUseCase() {
+    return new ObtenerDatosTablaConsolidadaUseCase(
+      this.obtenerTablaConsolidadaRepository(),
+      this.obtenerBeneficiarioRepository(),
+    );
+  }
+
+  static obtenerConsolidadoController() {
+    return new ConsolidadoController(
+      this.obtenerCrearTablaConsolidadaUseCase(),
+      this.obtenerListarTablasConsolidadasUseCase(),
+      this.obtenerEliminarTablaConsolidadaUseCase(),
+      this.obtenerDatosTablaConsolidadaUseCase(),
+    );
+  }
+
+  static obtenerConsolidadoRoutes() {
+    return new ConsolidadoRoutes(
+      this.obtenerConsolidadoController(),
       this.obtenerAutenticacionMiddleware(),
     );
   }

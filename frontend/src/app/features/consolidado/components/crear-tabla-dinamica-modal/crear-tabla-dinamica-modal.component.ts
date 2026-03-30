@@ -53,6 +53,7 @@ export class CrearTablaDinamicaModalComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   isOpen = input<boolean>(false);
+  isSaving = input<boolean>(false);
 
   closed = output<void>();
   confirmed = output<CreateTablePayload>();
@@ -244,7 +245,7 @@ export class CrearTablaDinamicaModalComponent {
       .sort((a, b) => a.orden - b.orden);
 
     for (const column of sortedColumns) {
-      const key = column.fase ?? 'GENERAL';
+      const key = column.fase ?? 'FORMULACION';
       const meta = this.getGroupMeta(key);
 
       if (!map.has(key)) {
@@ -262,7 +263,12 @@ export class CrearTablaDinamicaModalComponent {
       });
     }
 
-    return Array.from(map.values());
+    const PHASE_ORDER = ['FORMULACION', 'EJECUCION', 'FACTURACION', 'RECHAZADO', 'RECHAZADOS'];
+    return Array.from(map.values()).sort((a, b) => {
+      const orderA = PHASE_ORDER.indexOf(a.key.toUpperCase());
+      const orderB = PHASE_ORDER.indexOf(b.key.toUpperCase());
+      return (orderA === -1 ? Infinity : orderA) - (orderB === -1 ? Infinity : orderB);
+    });
   }
 
   private getGroupMeta(
