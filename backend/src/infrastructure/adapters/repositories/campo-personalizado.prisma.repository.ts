@@ -188,6 +188,24 @@ async obtenerCamposPorProyectoYFase(
     await this.prisma.campoPersonalizado.delete({ where: { id } });
   }
 
+  async actualizarCampo(id: string, data: {
+    nombre?: string;
+    defineProceso?: boolean;
+    tipoProceso?: TipoProceso | null;
+    numeroEtapa?: number | null;
+  }): Promise<CampoPersonalizado> {
+    const campoDB = await this.prisma.campoPersonalizado.update({
+      where: { id },
+      data: {
+        ...(data.nombre !== undefined && { nombre: data.nombre }),
+        ...(data.defineProceso !== undefined && { define_proceso: data.defineProceso }),
+        ...(data.tipoProceso !== undefined && { tipo_proceso: data.tipoProceso }),
+        ...(data.numeroEtapa !== undefined && { numero_etapa: data.numeroEtapa }),
+      },
+    });
+    return this.mapearDB(campoDB);
+  }
+
   private mapearDB(campoDB: any): CampoPersonalizado {
     return new CampoPersonalizado({
       id: campoDB.id,

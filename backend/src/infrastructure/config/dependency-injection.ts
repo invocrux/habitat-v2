@@ -29,6 +29,7 @@ import { ObtenerBeneficiariosUseCase } from "../../domain/use-cases/obtener-bene
 import { EditarPilaUseCase } from "../../domain/use-cases/editar-pila.use-case.js";
 import { AgregarCampoUseCase } from "../../domain/use-cases/agregar-campo.use-case.js";
 import { EliminarCampoUseCase } from "../../domain/use-cases/eliminar-campo.use-case.js";
+import { ActualizarCampoUseCase } from "../../domain/use-cases/actualizar-campo.use-case.js";
 import { CambiarFaseBeneficiariosUseCase } from "../../domain/use-cases/cambiar-fase-beneficiarios.use-case.js";
 import { ActualizarCeldasUseCase } from "../../domain/use-cases/actualizar-celdas.use-case.js";
 import { ObtenerValoresIdentificadorUseCase } from "../../domain/use-cases/obtener-valores-identificador.use-case.js";
@@ -269,6 +270,13 @@ export class DependencyInjectionContainer {
     );
   }
 
+  static obtenerActualizarCampoUseCase() {
+    return new ActualizarCampoUseCase(
+      this.obtenerProyectoRepository(),
+      this.obtenerCampoPersonalizadoRepository(),
+    );
+  }
+
   static obtenerCambiarFaseBeneficiariosUseCase() {
     return new CambiarFaseBeneficiariosUseCase(
       this.obtenerCampoPersonalizadoRepository(),
@@ -330,6 +338,7 @@ export class DependencyInjectionContainer {
       this.obtenerEditarPilaUseCase(),
       this.obtenerAgregarCampoUseCase(),
       this.obtenerEliminarCampoUseCase(),
+      this.obtenerActualizarCampoUseCase(),
       this.obtenerCambiarFaseBeneficiariosUseCase(),
       this.obtenerHistorialBeneficiarioRepository(),
       this.obtenerActualizarCeldasUseCase(),

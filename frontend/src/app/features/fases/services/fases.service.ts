@@ -34,6 +34,19 @@ export interface AgregarCampoResponse {
   fieldName: string;
 }
 
+export interface ActualizarCampoRequest {
+  fieldName: string;
+  definesProcess: boolean;
+  processType: string | null;
+  stageNumber: number | null;
+  displacedField: { fieldName: string; newStageNumber: number } | null;
+}
+
+export interface ActualizarCampoResponse {
+  id: string;
+  fieldName: string;
+}
+
 export interface HistorialItemResponse {
   id: string;
   beneficiarioId: string;
@@ -114,6 +127,11 @@ export class FasesService {
   agregarCampo(proyectoId: string, body: AgregarCampoRequest): Observable<AgregarCampoResponse> {
     const url = `${API}/proyectos/${proyectoId}/campos`;
     return this.http.post<AgregarCampoResponse>(url, body);
+  }
+
+  actualizarCampo(proyectoId: string, campoId: string, body: ActualizarCampoRequest): Observable<ActualizarCampoResponse> {
+    const url = `${API}/proyectos/${proyectoId}/campos/${campoId}`;
+    return this.http.patch<ActualizarCampoResponse>(url, body);
   }
 
   eliminarCampo(proyectoId: string, campoId: string): Observable<{ message: string }> {

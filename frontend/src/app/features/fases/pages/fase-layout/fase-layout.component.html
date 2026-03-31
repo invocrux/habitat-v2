@@ -113,6 +113,21 @@
   (saved)="onFieldAdded($event)"
 />
 
+<!-- Modal de editar columna -->
+<app-add-field-modal
+  #editColumnModal
+  [isOpen]="showEditColumnModal()"
+  [proyectoId]="proyectoId() ?? ''"
+  [fase]="fase()"
+  [mode]="'edit'"
+  [editData]="columnEditData()"
+  [processTypeOptions]="processTypeOptions()"
+  [nextAvailableStage]="nextAvailableStage()"
+  [existingStages]="existingStages()"
+  (closed)="onEditColumnModalClosed()"
+  (saved)="onFieldAdded($event)"
+/>
+
 <!-- Modal de editar en pila -->
 <app-editar-pila
   [isOpen]="showEditarPilaModal()"
@@ -148,6 +163,7 @@
     [header]="selectedColumnHeader()"
     (closed)="onColumnContextMenuClosed()"
     (deleteColumn)="onDeleteColumnRequested($event)"
+    (editColumn)="onEditColumnRequested($event)"
   />
 }
 

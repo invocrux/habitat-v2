@@ -87,5 +87,5 @@ NO usar texto plano como "Cargando...". Usar `LoadingStateComponent` con animaci
 Auto-reload + Realtime causa loops infinitos. Usar modo notificación: Realtime activa un badge visual, el usuario refresca manualmente.
 
 ## Testing
-- Suite verde actual: **206 tests**
+- Suite verde actual: **241 tests**
 - Patrón: `overrideComponent` + `jasmine.createSpyObj`, no DOM snapshots

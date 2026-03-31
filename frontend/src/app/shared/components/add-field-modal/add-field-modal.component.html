@@ -12,7 +12,11 @@
       (click)="$event.stopPropagation()"
     >
       <!-- Header -->
-      <app-modal-header title="Agregar campo" icon="lucidePlus" (close)="onClose()" />
+      <app-modal-header
+        [title]="mode() === 'edit' ? 'Editar columna' : 'Agregar campo'"
+        [icon]="mode() === 'edit' ? 'lucidePencil' : 'lucidePlus'"
+        (close)="onClose()"
+      />
 
       <!-- Step Indicator (only show if defines process is enabled) -->
       @if (definesProcess()) {
@@ -65,22 +69,24 @@
                 [errors]="{ required: 'El nombre del campo es obligatorio' }"
               />
 
-              <!-- Data Type -->
-              <app-form-select
-                [control]="dataTypeControl"
-                [options]="dataTypes"
-                label="Tipo del campo"
-                placeholder="Seleccionar tipo"
-                [errors]="{ required: 'Selecciona un tipo de campo' }"
-              />
+              @if (mode() === 'create') {
+                <!-- Data Type -->
+                <app-form-select
+                  [control]="dataTypeControl"
+                  [options]="dataTypes"
+                  label="Tipo del campo"
+                  placeholder="Seleccionar tipo"
+                  [errors]="{ required: 'Selecciona un tipo de campo' }"
+                />
 
-              <!-- Default Value -->
-               <div class="mt-5"></div>
-              <app-form-field
-                [control]="defaultValueControl"
-                label="Valor por defecto (opcional)"
-                placeholder="Ingrese un valor"
-              />
+                <!-- Default Value -->
+                 <div class="mt-5"></div>
+                <app-form-field
+                  [control]="defaultValueControl"
+                  label="Valor por defecto (opcional)"
+                  placeholder="Ingrese un valor"
+                />
+              }
 
               <!-- Defines Process Card -->
               <div class="p-4 rounded-xl border border-primary-500/20 bg-primary-50/50">

@@ -613,6 +613,13 @@ this.router.post(
       this.proyectoController.agregarCampo.bind(this.proyectoController),
     );
 
+    // PATCH /api/proyectos/:id/campos/:campoId - Actualizar campo
+    this.router.patch(
+      "/:id/campos/:campoId",
+      this.autenticacionMiddleware.ejecutar,
+      this.proyectoController.actualizarCampo.bind(this.proyectoController),
+    );
+
     /**
      * @swagger
      * /api/proyectos/{id}/campos/{campoId}:

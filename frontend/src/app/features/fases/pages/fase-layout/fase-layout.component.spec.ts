@@ -12,6 +12,8 @@ import { SupabaseRealtimeService } from '@core/services/supabase-realtime.servic
 
 import { FaseLayoutComponent } from './fase-layout.component';
 import { FasesService } from '../../services/fases.service';
+import { AddFieldData } from '@shared/components/add-field-modal/add-field-modal.component';
+import { Process } from '@features/proyectos/utils/proyecto.interface';
 
 describe('FaseLayoutComponent', () => {
   let component: FaseLayoutComponent;
@@ -25,6 +27,13 @@ describe('FaseLayoutComponent', () => {
   const fasesServiceMock = {
     obtenerBeneficiarios: jasmine.createSpy('obtenerBeneficiarios'),
     actualizarCeldas: jasmine.createSpy('actualizarCeldas'),
+    agregarCampo: jasmine.createSpy('agregarCampo'),
+    actualizarCampo: jasmine.createSpy('actualizarCampo'),
+    eliminarCampo: jasmine.createSpy('eliminarCampo'),
+    reordenarCampos: jasmine.createSpy('reordenarCampos'),
+    editarPila: jasmine.createSpy('editarPila'),
+    cambiarFase: jasmine.createSpy('cambiarFase'),
+    getHistorial: jasmine.createSpy('getHistorial'),
   };
 
   const selectedProjectServiceMock = {
@@ -55,8 +64,16 @@ describe('FaseLayoutComponent', () => {
     projectIdSignal.set('project-1');
     realtimeChangeSignal.set(null);
 
+    fasesServiceMock.obtenerBeneficiarios.and.returnValue(EMPTY);
     fasesServiceMock.obtenerBeneficiarios.calls.reset();
     fasesServiceMock.actualizarCeldas.calls.reset();
+    fasesServiceMock.agregarCampo.calls.reset();
+    fasesServiceMock.actualizarCampo.calls.reset();
+    fasesServiceMock.eliminarCampo.calls.reset();
+    fasesServiceMock.reordenarCampos.calls.reset();
+    fasesServiceMock.editarPila.calls.reset();
+    fasesServiceMock.cambiarFase.calls.reset();
+    fasesServiceMock.getHistorial.calls.reset();
     headerServiceMock.set.calls.reset();
     errorHandlerMock.handle.calls.reset();
     toastMock.success.calls.reset();
@@ -192,5 +209,108 @@ describe('FaseLayoutComponent', () => {
     component.ngOnDestroy();
 
     expect(realtimeServiceMock.desuscribir).toHaveBeenCalled();
+  });
+
+  // ─── Edit column ─────────────────────────────────────────────────────────────
+
+  it('should open edit column modal with the selected header', () => {
+    const header = {
+      id: 'campo-1',
+      key: 'estado',
+      label: 'Estado',
+      esIdentificador: false,
+      definesProcess: false,
+      processType: null as null,
+      stageNumber: null as null,
+    };
+
+    component.onEditColumnRequested(header);
+
+    expect(component.showEditColumnModal()).toBeTrue();
+    expect(component.columnToEdit()).toEqual(header);
+    expect(component.showColumnContextMenu()).toBeFalse();
+  });
+
+  it('should close edit column modal and clear state', () => {
+    component.showEditColumnModal.set(true);
+    component.columnToEdit.set({
+      id: 'campo-1', key: 'estado', label: 'Estado',
+      esIdentificador: false, definesProcess: false, processType: null, stageNumber: null,
+    });
+
+    component.onEditColumnModalClosed();
+
+    expect(component.showEditColumnModal()).toBeFalse();
+    expect(component.columnToEdit()).toBeNull();
+  });
+
+  it('should compute columnEditData from columnToEdit', () => {
+    component.columnToEdit.set({
+      id: 'campo-99',
+      key: 'etapa',
+      label: 'Etapa del proceso',
+      esIdentificador: false,
+      definesProcess: true,
+      processType: 'ETAPA',
+      stageNumber: 3,
+    });
+
+    const editData = component.columnEditData();
+    expect(editData).toEqual({
+      campoId: 'campo-99',
+      fieldName: 'Etapa del proceso',
+      definesProcess: true,
+      processType: Process.ETAPA,
+      stageNumber: 3,
+    });
+  });
+
+  it('should route to onFieldUpdated when AddFieldData contains campoId', () => {
+    const editColumnModalSpy = { finishSaving: jasmine.createSpy('finishSaving') };
+    (component as any).editColumnModal = () => editColumnModalSpy;
+    fasesServiceMock.actualizarCampo.and.returnValue(of({ fieldName: 'Estado renombrado' }));
+
+    component.onFieldAdded({
+      campoId: 'campo-1',
+      proyectoId: 'project-1',
+      fase: 'FORMULACION',
+      fieldName: 'Estado renombrado',
+      dataType: 'TEXTO' as any,
+      defaultValue: null,
+      definesProcess: false,
+      processType: null,
+      stageNumber: null,
+      displacedField: null,
+    });
+
+    expect(fasesServiceMock.actualizarCampo).toHaveBeenCalledWith(
+      'project-1',
+      'campo-1',
+      jasmine.objectContaining({ fieldName: 'Estado renombrado' }),
+    );
+    expect(editColumnModalSpy.finishSaving).toHaveBeenCalled();
+    expect(toastMock.success).toHaveBeenCalled();
+  });
+
+  it('should route to onFieldCreated when AddFieldData has no campoId', () => {
+    const addFieldModalSpy = { finishSaving: jasmine.createSpy('finishSaving') };
+    (component as any).addFieldModal = () => addFieldModalSpy;
+    fasesServiceMock.agregarCampo.and.returnValue(of({ fieldName: 'Nuevo campo' }));
+
+    component.onFieldAdded({
+      proyectoId: 'project-1',
+      fase: 'FORMULACION',
+      fieldName: 'Nuevo campo',
+      dataType: 'TEXTO' as any,
+      defaultValue: null,
+      definesProcess: false,
+      processType: null,
+      stageNumber: null,
+      displacedField: null,
+    });
+
+    expect(fasesServiceMock.agregarCampo).toHaveBeenCalled();
+    expect(addFieldModalSpy.finishSaving).toHaveBeenCalled();
+    expect(toastMock.success).toHaveBeenCalled();
   });
 });

@@ -11,6 +11,10 @@ export interface ColumnContextMenuHeader {
   key: string;
   label: string;
   esIdentificador: boolean;
+  // Para prefill del modal de edición
+  definesProcess: boolean;
+  processType: 'INICIO' | 'ETAPA' | 'FIN' | null;
+  stageNumber: number | null;
 }
 
 @Component({
@@ -26,6 +30,7 @@ export class ColumnContextMenuComponent {
 
   readonly closed = output<void>();
   readonly deleteColumn = output<ColumnContextMenuHeader>();
+  readonly editColumn = output<ColumnContextMenuHeader>();
 
   @HostListener('document:click')
   onDocumentClick(): void {
@@ -44,6 +49,11 @@ export class ColumnContextMenuComponent {
 
   onDelete(): void {
     this.deleteColumn.emit(this.header());
+    this.closed.emit();
+  }
+
+  onEdit(): void {
+    this.editColumn.emit(this.header());
     this.closed.emit();
   }
 

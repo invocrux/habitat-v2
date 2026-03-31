@@ -30,6 +30,7 @@ export interface StageField {
 }
 
 export interface AddFieldData {
+  campoId?: string;
   proyectoId: string;
   fase: string;
   fieldName: string;
@@ -39,6 +40,14 @@ export interface AddFieldData {
   processType: ProcessType;
   stageNumber: number | null;
   displacedField: { fieldName: string; newStageNumber: number } | null;
+}
+
+export interface FieldEditInitData {
+  campoId: string;
+  fieldName: string;
+  definesProcess: boolean;
+  processType: ProcessType;
+  stageNumber: number | null;
 }
 
 interface Step {
@@ -61,6 +70,8 @@ export class AddFieldModalComponent {
   isOpen = input<boolean>(false);
   proyectoId = input.required<string>();
   fase = input.required<string>();
+  mode = input<'create' | 'edit'>('create');
+  editData = input<FieldEditInitData | null>(null);
   
   // Process validation inputs from parent
   processTypeOptions = input<ProcessTypeOption[]>([
@@ -147,12 +158,13 @@ export class AddFieldModalComponent {
   // Can continue to next step or save
   canContinue = computed(() => {
     const step = this.currentStep();
-    
+
     if (step === 1) {
-      // Step 1: name and type required
-      return this.fieldNameValid() && this.dataTypeValid();
+      const nameOk = this.fieldNameValid();
+      const typeOk = this.mode() === 'create' ? this.dataTypeValid() : true;
+      return nameOk && typeOk;
     }
-    
+
     if (step === 2) {
       // Step 2: process type required, stage number if ETAPA
       const hasProcessType = !!this.processTypeValue();
@@ -163,7 +175,7 @@ export class AddFieldModalComponent {
       }
       return true;
     }
-    
+
     return true;
   });
 
@@ -183,6 +195,16 @@ export class AddFieldModalComponent {
     effect(() => {
       if (!this.isOpen()) {
         this.resetForm();
+      }
+    });
+
+    // Prefill form cuando abre en modo edición
+    effect(() => {
+      if (this.isOpen() && this.mode() === 'edit') {
+        const data = this.editData();
+        if (data) {
+          this.prefillForEdit(data);
+        }
       }
     });
   }
@@ -280,7 +302,7 @@ export class AddFieldModalComponent {
 
   private updateFormValidity(): void {
     const hasName = this.fieldNameControl.valid;
-    const hasType = this.dataTypeControl.valid;
+    const hasType = this.mode() === 'create' ? this.dataTypeControl.valid : true;
     
     if (!hasName || !hasType) {
       this.formValiditySignal.set(false);
@@ -360,6 +382,7 @@ export class AddFieldModalComponent {
 
     const conflicting = this.conflictingField();
     const data: AddFieldData = {
+      ...(this.mode() === 'edit' && this.editData() ? { campoId: this.editData()!.campoId } : {}),
       proyectoId: this.proyectoId(),
       fase: this.fase(),
       fieldName: this.fieldNameControl.value,
@@ -385,6 +408,25 @@ export class AddFieldModalComponent {
     if (this.isSaving()) return;
     if ((event.target as HTMLElement).classList.contains('modal-backdrop')) {
       this.onClose();
+    }
+  }
+
+  private prefillForEdit(data: FieldEditInitData): void {
+    // Setear nombre
+    this.fieldNameControl.setValue(data.fieldName);
+    this.fieldNameControl.markAsTouched();
+
+    // Setear proceso — primero activar el switch si aplica
+    if (data.definesProcess && data.processType) {
+      this.definesProcessControl.setValue(true);
+      // El effect de definesProcess se encarga de ir a step 2
+      // Dar un tick para que el effect corra, luego setear processType
+      setTimeout(() => {
+        this.processTypeControl.setValue(data.processType ?? '');
+        if (data.stageNumber !== null) {
+          this.stageNumberControl.setValue(String(data.stageNumber));
+        }
+      }, 0);
     }
   }
 

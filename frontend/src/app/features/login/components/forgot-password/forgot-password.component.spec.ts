@@ -7,9 +7,10 @@ describe('ForgotPasswordComponent', () => {
   let component: ForgotPasswordComponent;
   let fixture: ComponentFixture<ForgotPasswordComponent>;
 
-  const toastMock = jasmine.createSpyObj<ToastService>('ToastService', ['success']);
+  let toastMock: jasmine.SpyObj<ToastService>;
 
   beforeEach(async () => {
+    toastMock = jasmine.createSpyObj<ToastService>('ToastService', ['success']);
     await TestBed.configureTestingModule({
       imports: [ForgotPasswordComponent],
       providers: [{ provide: ToastService, useValue: toastMock }],

@@ -131,4 +131,23 @@ describe('FasesService', () => {
     expect(req.request.body).toEqual(body);
     req.flush({ updated: 1, errors: [] });
   });
+
+  it('should send update field request with PATCH', () => {
+    const proyectoId = 'project-1';
+    const campoId = 'campo-99';
+    const body = {
+      fieldName: 'Estado renombrado',
+      definesProcess: false,
+      processType: null,
+      stageNumber: null,
+      displacedField: null,
+    };
+
+    service.actualizarCampo(proyectoId, campoId, body).subscribe();
+
+    const req = httpMock.expectOne(`${API}/proyectos/${proyectoId}/campos/${campoId}`);
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.body).toEqual(body);
+    req.flush({ id: campoId, fieldName: 'Estado renombrado' });
+  });
 });

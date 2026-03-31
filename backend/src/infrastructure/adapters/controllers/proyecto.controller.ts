@@ -15,6 +15,8 @@ import { AgregarCampoUseCase } from "../../../domain/use-cases/agregar-campo.use
 import { AgregarCampoDTO } from "../../../application/dtos/agregar-campo.dto.js";
 import { EliminarCampoUseCase } from "../../../domain/use-cases/eliminar-campo.use-case.js";
 import { EliminarCampoDTO } from "../../../application/dtos/eliminar-campo.dto.js";
+import { ActualizarCampoUseCase } from "../../../domain/use-cases/actualizar-campo.use-case.js";
+import { ActualizarCampoDTO } from "../../../application/dtos/actualizar-campo.dto.js";
 import { CambiarFaseBeneficiariosUseCase } from "../../../domain/use-cases/cambiar-fase-beneficiarios.use-case.js";
 import { CambiarFaseBeneficiariosDTO } from "../../../application/dtos/cambiar-fase-beneficiarios.dto.js";
 import { FaseBeneficiario } from "../../../domain/entities/beneficiario.entity.js";
@@ -38,6 +40,7 @@ export class ProyectoController {
     private editarPilaUseCase: EditarPilaUseCase,
     private agregarCampoUseCase: AgregarCampoUseCase,
     private eliminarCampoUseCase: EliminarCampoUseCase,
+    private actualizarCampoUseCase: ActualizarCampoUseCase,
     private cambiarFaseBeneficiariosUseCase: CambiarFaseBeneficiariosUseCase,
     private historialRepository: IHistorialBeneficiarioRepository,
     private actualizarCeldasUseCase: ActualizarCeldasUseCase,
@@ -147,6 +150,18 @@ export class ProyectoController {
       const dto = EliminarCampoDTO.validar({ proyectoId, campoId });
       await this.eliminarCampoUseCase.ejecutar(dto);
       res.status(200).json({ message: "Campo eliminado exitosamente" });
+    } catch (error) {
+      res.status(400).json({ error: (error as Error).message });
+    }
+  }
+
+  async actualizarCampo(req: Request, res: Response): Promise<void> {
+    try {
+      const proyectoId = req.params.id as string;
+      const campoId = req.params.campoId as string;
+      const dto = ActualizarCampoDTO.validar({ proyectoId, campoId, ...req.body });
+      const resultado = await this.actualizarCampoUseCase.ejecutar(dto);
+      res.status(200).json(resultado);
     } catch (error) {
       res.status(400).json({ error: (error as Error).message });
     }

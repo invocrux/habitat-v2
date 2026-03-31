@@ -50,12 +50,17 @@ describe('AddFieldModalComponent', () => {
     expect(component.canContinue()).toBeFalse();
   });
 
-  it('should auto-fill stage number when ETAPA is selected', () => {
+  it('should show stage number input and require value when ETAPA is selected', () => {
     component.definesProcessControl.setValue(true);
     component.processTypeControl.setValue(Process.ETAPA);
 
     expect(component.showStageNumber()).toBeTrue();
-    expect(component.stageNumberControl.value).toBe('3');
+    // No auto-fill — user must enter the stage number manually
+    expect(component.stageNumberControl.value).toBe('');
+    // canContinue is false until stage number is provided
+    expect(component.canContinue()).toBeFalse();
+    // Entering a valid stage number unblocks the step
+    component.stageNumberControl.setValue('2');
     expect(component.canContinue()).toBeTrue();
   });
 
@@ -99,5 +104,65 @@ describe('AddFieldModalComponent', () => {
     component.finishSaving();
 
     expect(component.isSaving()).toBeFalse();
+  });
+
+  // ─── Edit mode ───────────────────────────────────────────────────────────────
+
+  describe('edit mode', () => {
+    beforeEach(() => {
+      fixture.componentRef.setInput('mode', 'edit');
+      fixture.componentRef.setInput('editData', {
+        campoId: 'campo-abc',
+        fieldName: 'Fecha ingreso',
+        definesProcess: false,
+        processType: null,
+        stageNumber: null,
+      });
+      fixture.detectChanges();
+    });
+
+    it('should allow continue on step 1 with only a valid name (no dataType required)', () => {
+      component.currentStep.set(1);
+      component.fieldNameControl.setValue('Fecha ingreso');
+      // dataType is intentionally empty — edit mode should not require it
+      component.dataTypeControl.setValue('');
+
+      expect(component.canContinue()).toBeTrue();
+    });
+
+    it('should prefill fieldName from editData when modal opens', () => {
+      // prefillForEdit is called via effect when isOpen=true & mode=edit
+      expect(component.fieldNameControl.value).toBe('Fecha ingreso');
+    });
+
+    it('should include campoId in the saved payload', () => {
+      spyOn(component.saved, 'emit');
+
+      component.fieldNameControl.setValue('Fecha ingreso editada');
+      // Ensure form is valid (no process step)
+      component.definesProcessControl.setValue(false);
+
+      component.onSave();
+
+      expect(component.isSaving()).toBeTrue();
+      const emittedData = (component.saved.emit as jasmine.Spy).calls.mostRecent().args[0];
+      expect(emittedData.campoId).toBe('campo-abc');
+      expect(emittedData.fieldName).toBe('Fecha ingreso editada');
+    });
+
+    it('should prefill process fields when editData defines process', () => {
+      fixture.componentRef.setInput('editData', {
+        campoId: 'campo-xyz',
+        fieldName: 'Etapa actual',
+        definesProcess: true,
+        processType: Process.ETAPA,
+        stageNumber: 2,
+      });
+      fixture.detectChanges();
+
+      // Give setTimeout(0) a chance to run
+      // definesProcessControl.setValue(true) should have fired
+      expect(component.definesProcess()).toBeTrue();
+    });
   });
 });

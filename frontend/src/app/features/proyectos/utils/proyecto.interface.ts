@@ -84,6 +84,29 @@ export interface ColumnConfig {
   enabled: boolean;
   esBasico: boolean;              // true = básico (visible en todas las fases), false = personalizado
   fase: EstadoProyecto | null;    // La fase específica cuando esBasico = false
+  // En modo "agregar beneficiarios", indica que la columna ya existe en el proyecto
+  // y por lo tanto no se puede editar ni desactivar desde el modal.
+  locked?: boolean;
+  lockReason?: string;
+}
+
+export interface ColumnaProyectoExistente {
+  id: string;
+  fieldName: string;
+  dataType: string;
+  fase: string | null;
+  esBasico: boolean;
+  esIdentificador: boolean;
+  orden: number;
+  definesProcess: boolean;
+  processType: 'INICIO' | 'ETAPA' | 'FIN' | null;
+  stageNumber: number | null;
+}
+
+export interface ObtenerColumnasProyectoResponse {
+  proyectoId: string;
+  nombreProyecto: string;
+  columns: ColumnaProyectoExistente[];
 }
 
 export interface ProcessTypeOption {

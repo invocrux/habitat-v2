@@ -1,5 +1,5 @@
 import { FaseBeneficiario } from "../../entities/beneficiario.entity.js";
-import { CampoPersonalizado } from "../../entities/campo-personalizado.entity.js";
+import { CampoPersonalizado, TipoProceso } from "../../entities/campo-personalizado.entity.js";
 
 export interface ICampoPersonalizadoRepository {
   crearCampo(campo: CampoPersonalizado): Promise<CampoPersonalizado>;
@@ -40,4 +40,13 @@ export interface ICampoPersonalizadoRepository {
    * Los valores asociados se eliminan en cascada.
    */
   eliminarCampo(id: string): Promise<void>;
+  /**
+   * Actualiza nombre y/o configuración de proceso de un campo.
+   */
+  actualizarCampo(id: string, data: {
+    nombre?: string;
+    defineProceso?: boolean;
+    tipoProceso?: TipoProceso | null;
+    numeroEtapa?: number | null;
+  }): Promise<CampoPersonalizado>;
 }

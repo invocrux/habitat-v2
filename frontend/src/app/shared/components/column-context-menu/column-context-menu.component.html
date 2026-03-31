@@ -8,10 +8,22 @@
   <div class="w-52 bg-white rounded-lg border border-slate-200 shadow-xl overflow-hidden py-1">
 
     @if (header().esIdentificador) {
-      <div class="px-3 py-2.5 text-slate-400 text-sm">
-        Este campo no se puede eliminar
-      </div>
+      <button
+        (click)="onEdit()"
+        class="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-primary-50 group transition-colors text-left"
+      >
+        <ng-icon name="lucidePencil" class="text-slate-400 group-hover:text-primary-500 transition-colors" size="18" />
+        <span class="text-slate-600 group-hover:text-primary-600 text-sm font-medium">Editar columna</span>
+      </button>
     } @else {
+      <button
+        (click)="onEdit()"
+        class="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-primary-50 group transition-colors text-left"
+      >
+        <ng-icon name="lucidePencil" class="text-slate-400 group-hover:text-primary-500 transition-colors" size="18" />
+        <span class="text-slate-600 group-hover:text-primary-600 text-sm font-medium">Editar columna</span>
+      </button>
+      <div class="my-1 border-t border-slate-100"></div>
       <button
         (click)="onDelete()"
         class="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-red-50 group transition-colors text-left"

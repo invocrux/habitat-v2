@@ -29,10 +29,10 @@ import { ExportService } from '@shared/services/export.service';
 import { SelectedProjectService } from '@core/services/selected-project.service';
 import { SupabaseRealtimeService } from '@core/services/supabase-realtime.service';
 
-import { FasesService, HistorialItemResponse } from '../../services/fases.service';
+import { FasesService, HistorialItemResponse, ActualizarCampoRequest } from '../../services/fases.service';
 import { FaseType, FASE_CONFIG } from '../../utils/fase.config';
 import { ImportProjectsModalComponent } from '@features/proyectos/components';
-import { AddFieldModalComponent, AddFieldData } from '@shared/components/add-field-modal/add-field-modal.component';
+import { AddFieldModalComponent, AddFieldData, FieldEditInitData } from '@shared/components/add-field-modal/add-field-modal.component';
 import { EditarPilaComponent, EditarPilaData } from '@shared/components/editar-pila/editar-pila.component';
 import { ColumnContextMenuComponent, ColumnContextMenuPosition, ColumnContextMenuHeader } from '@shared/components/column-context-menu/column-context-menu.component';
 import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-modal/confirm-delete-modal.component';
@@ -107,12 +107,29 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
   // Column context menu
   readonly showColumnContextMenu = signal(false);
   readonly columnContextMenuPosition = signal<ColumnContextMenuPosition>({ x: 0, y: 0 });
-  readonly selectedColumnHeader = signal<ColumnContextMenuHeader>({ id: '', key: '', label: '', esIdentificador: false });
+  readonly selectedColumnHeader = signal<ColumnContextMenuHeader>({ id: '', key: '', label: '', esIdentificador: false, definesProcess: false, processType: null, stageNumber: null });
 
   // Confirm delete modal
   readonly showConfirmDeleteModal = signal(false);
   readonly columnToDelete = signal<ColumnContextMenuHeader | null>(null);
   readonly isDeletingColumn = signal(false);
+
+  // Edición de columna
+  readonly showEditColumnModal = signal(false);
+  readonly columnToEdit = signal<ColumnContextMenuHeader | null>(null);
+
+  // EditData para el modal en modo edición
+  readonly columnEditData = computed<FieldEditInitData | null>(() => {
+    const col = this.columnToEdit();
+    if (!col) return null;
+    return {
+      campoId: col.id,
+      fieldName: col.label,
+      definesProcess: col.definesProcess,
+      processType: col.processType as any,
+      stageNumber: col.stageNumber,
+    };
+  });
 
   // Menu de cambio de fase
   readonly showFaseMenu = signal(false);
@@ -198,6 +215,7 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
 
   // Referencias a modales para controlar estado de saving
   private readonly addFieldModal = viewChild(AddFieldModalComponent);
+  private readonly editColumnModal = viewChild<AddFieldModalComponent>('editColumnModal');
   private readonly editarPilaModal = viewChild(EditarPilaComponent);
 
   // Referencia a la tabla para controlar estado de guardado
@@ -427,6 +445,14 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
   }
 
   onFieldAdded(data: AddFieldData): void {
+    if (data.campoId) {
+      this.onFieldUpdated(data);
+    } else {
+      this.onFieldCreated(data);
+    }
+  }
+
+  private onFieldCreated(data: AddFieldData): void {
     this.fasesService
       .agregarCampo(data.proyectoId, {
         fase: data.fase,
@@ -454,6 +480,37 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
           message: `El campo "${response.fieldName}" se creó correctamente.`,
         });
         // Refrescar la tabla para mostrar la nueva columna
+        this.loadBeneficiarios();
+      });
+  }
+
+  private onFieldUpdated(data: AddFieldData): void {
+    const campoId = data.campoId!;
+    const body: ActualizarCampoRequest = {
+      fieldName: data.fieldName,
+      definesProcess: data.definesProcess,
+      processType: data.processType,
+      stageNumber: data.stageNumber,
+      displacedField: data.displacedField,
+    };
+
+    this.fasesService
+      .actualizarCampo(data.proyectoId, campoId, body)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        catchError((error) => {
+          this.editColumnModal()?.finishSaving();
+          return this.errorHandler.handle(error);
+        }),
+      )
+      .subscribe((response) => {
+        this.editColumnModal()?.finishSaving();
+        this.showEditColumnModal.set(false);
+        this.columnToEdit.set(null);
+        this.toast.success({
+          title: 'Columna actualizada',
+          message: `La columna "${response.fieldName}" se actualizó correctamente.`,
+        });
         this.loadBeneficiarios();
       });
   }
@@ -646,6 +703,9 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
       key: h.key,
       label: h.label,
       esIdentificador: h.esIdentificador || false,
+      definesProcess: h.definesProcess || false,
+      processType: h.processType || null,
+      stageNumber: h.stageNumber ?? null,
     });
     this.columnContextMenuPosition.set(event.position);
     this.showColumnContextMenu.set(true);
@@ -659,6 +719,17 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
     this.showColumnContextMenu.set(false);
     this.columnToDelete.set(header);
     this.showConfirmDeleteModal.set(true);
+  }
+
+  onEditColumnRequested(header: ColumnContextMenuHeader): void {
+    this.showColumnContextMenu.set(false);
+    this.columnToEdit.set(header);
+    this.showEditColumnModal.set(true);
+  }
+
+  onEditColumnModalClosed(): void {
+    this.showEditColumnModal.set(false);
+    this.columnToEdit.set(null);
   }
 
   onConfirmDeleteCancelled(): void {

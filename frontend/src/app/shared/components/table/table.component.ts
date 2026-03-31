@@ -371,6 +371,14 @@ export class TableComponent implements OnInit, AfterViewInit {
     return `${rowIndex}_${colKey}`;
   }
 
+  /**
+   * Convierte el índice relativo de la página actual
+   * al índice absoluto dentro del dataset completo.
+   */
+  getAbsoluteRowIndex(pageRowIndex: number): number {
+    return (this.currentPage() - 1) * this.effectiveItemsPerPage() + pageRowIndex;
+  }
+
   getCellControl(rowIndex: number, colKey: string): FormControl {
     const controlName = this.getCellControlName(rowIndex, colKey);
     return this.formGroup!.get(controlName) as FormControl;
@@ -389,7 +397,7 @@ export class TableComponent implements OnInit, AfterViewInit {
       }
     }
     // Fallback al valor original
-    return this.paginatedRows()[rowIndex]?.[colKey];
+    return this.displayRows()[rowIndex]?.[colKey];
   }
 
   isEditingCell(rowIndex: number, colKey: string): boolean {

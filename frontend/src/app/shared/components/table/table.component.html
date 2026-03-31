@@ -72,22 +72,22 @@
               <td
                 [style.width]="getColumnWidth(header)"
                 [style.min-width]="getColumnWidth(header)"
-                [class.editing-cell]="isEditingCell(rowIdx, header.key)"
-                (click)="onCellDoubleClick(rowIdx, header.key)"
+                [class.editing-cell]="isEditingCell(getAbsoluteRowIndex(rowIdx), header.key)"
+                (click)="onCellDoubleClick(getAbsoluteRowIndex(rowIdx), header.key)"
                 class="px-4 py-3 text-gray-600 whitespace-nowrap overflow-hidden text-overflow-ellipsis text-center"
                 [class.cursor-text]="canEdit()"
               >
-                @if (isEditingCell(rowIdx, header.key) && canEdit() && formGroup) {
+                @if (isEditingCell(getAbsoluteRowIndex(rowIdx), header.key) && canEdit() && formGroup) {
                   <input
                     type="text"
-                    [formControl]="getCellControl(rowIdx, header.key)"
-                    (blur)="onCellBlur(rowIdx, header.key)"
-                    (keydown)="onCellKeydown($event, rowIdx, header.key)"
+                    [formControl]="getCellControl(getAbsoluteRowIndex(rowIdx), header.key)"
+                    (blur)="onCellBlur(getAbsoluteRowIndex(rowIdx), header.key)"
+                    (keydown)="onCellKeydown($event, getAbsoluteRowIndex(rowIdx), header.key)"
                     autofocus
                     class="w-full bg-transparent border border-primary-500 outline-none"
                   />
                 } @else {
-                  {{ getCellValue(rowIdx, header.key) }}
+                  {{ getCellValue(getAbsoluteRowIndex(rowIdx), header.key) }}
                 }
               </td>
             }

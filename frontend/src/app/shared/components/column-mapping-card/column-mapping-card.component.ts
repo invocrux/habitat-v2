@@ -40,6 +40,8 @@ export class ColumnMappingCardComponent {
   processType = input<ProcessType>(null);
   stageNumber = input<number | null>(null);
   enabled = input<boolean>(true);
+  locked = input<boolean>(false);
+  lockReason = input<string>('');
 
   // Process validation inputs from parent
   processTypeOptions = input<ProcessTypeOption[]>([]);
@@ -140,7 +142,7 @@ export class ColumnMappingCardComponent {
     effect(() => {
       const ctrl = this.fieldNameControl();
       const value = this.fieldName();
-      const isEnabled = this.enabled();
+      const isEnabled = this.enabled() && !this.locked();
 
       ctrl.setValue(value, { emitEvent: false });
       isEnabled ? ctrl.enable({ emitEvent: false }) : ctrl.disable({ emitEvent: false });
@@ -155,7 +157,7 @@ export class ColumnMappingCardComponent {
     effect(() => {
       const ctrl = this.dataTypeControl();
       const value = this.dataType();
-      const isEnabled = this.enabled();
+      const isEnabled = this.enabled() && !this.locked();
 
       ctrl.setValue(value, { emitEvent: false });
       isEnabled ? ctrl.enable({ emitEvent: false }) : ctrl.disable({ emitEvent: false });
@@ -170,7 +172,7 @@ export class ColumnMappingCardComponent {
     effect(() => {
       const ctrl = this.esIdentificadorControl();
       const value = this.esIdentificador();
-      const isEnabled = this.enabled();
+      const isEnabled = this.enabled() && !this.locked();
       const hasOther = this.hasOtherIdentifier();
 
       ctrl.setValue(value, { emitEvent: false });
@@ -188,7 +190,7 @@ export class ColumnMappingCardComponent {
     effect(() => {
       const ctrl = this.definesProcessControl();
       const value = this.definesProcess();
-      const isEnabled = this.enabled();
+      const isEnabled = this.enabled() && !this.locked();
 
       ctrl.setValue(value, { emitEvent: false });
       isEnabled ? ctrl.enable({ emitEvent: false }) : ctrl.disable({ emitEvent: false });
@@ -214,7 +216,7 @@ export class ColumnMappingCardComponent {
     effect(() => {
       const ctrl = this.processTypeControl();
       const value = this.processType();
-      const isEnabled = this.enabled();
+      const isEnabled = this.enabled() && !this.locked();
 
       ctrl.setValue(this.processConfigService.processTypeToString(value), { emitEvent: false });
       isEnabled ? ctrl.enable({ emitEvent: false }) : ctrl.disable({ emitEvent: false });
@@ -237,7 +239,7 @@ export class ColumnMappingCardComponent {
     effect(() => {
       const ctrl = this.stageNumberControl();
       const value = this.stageNumber();
-      const isEnabled = this.enabled();
+      const isEnabled = this.enabled() && !this.locked();
 
       // Convert number to string for the select
       ctrl.setValue(value?.toString() ?? '', { emitEvent: false });
@@ -256,7 +258,7 @@ export class ColumnMappingCardComponent {
     effect(() => {
       const ctrl = this.esBasicoControl();
       const value = this.esBasico();
-      const isEnabled = this.enabled();
+      const isEnabled = this.enabled() && !this.locked();
 
       // El checkbox muestra "Campo por fase", así que invertimos: esBasico=true -> checkbox OFF
       ctrl.setValue(!value, { emitEvent: false });
@@ -280,7 +282,7 @@ export class ColumnMappingCardComponent {
     effect(() => {
       const ctrl = this.faseControl();
       const value = this.fase();
-      const isEnabled = this.enabled();
+      const isEnabled = this.enabled() && !this.locked();
 
       ctrl.setValue(value ?? '', { emitEvent: false });
       isEnabled ? ctrl.enable({ emitEvent: false }) : ctrl.disable({ emitEvent: false });
@@ -296,6 +298,8 @@ export class ColumnMappingCardComponent {
 
   // Toggle enabled state
   onToggleEnabled(): void {
+    if (this.locked()) return;
+
     const newState = !this.enabled();
     // When disabling, also clear process settings, identifier, and custom field settings
     if (!newState) {
