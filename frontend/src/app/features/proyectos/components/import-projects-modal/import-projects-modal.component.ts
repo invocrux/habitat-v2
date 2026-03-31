@@ -18,6 +18,7 @@ import {
   ColumnMappingChange,
   FormFieldComponent,
   FormSelectComponent,
+  LoadingStateComponent,
   ProgressOverlayComponent,
   TableComponent,
   TableHeader,
@@ -28,8 +29,10 @@ import { ProyectoService } from '../../services/proyecto.service';
 import { ImportarProyectoMapper } from '../../utils/importar-proyecto.mapper';
 import {
   ColumnConfig,
+  ColumnaProyectoExistente,
   DataType,
   DuplicateCheckResult,
+  EstadoProyecto,
   Process,
   ProcessTypeOption,
   Step,
@@ -51,6 +54,7 @@ type WorkbookCache = XLSX.WorkBook | null;
     ColumnMappingCardComponent,
     FormFieldComponent,
     FormSelectComponent,
+    LoadingStateComponent,
     ProgressOverlayComponent,
     TableComponent,
     ReactiveFormsModule,
@@ -103,10 +107,12 @@ export class ImportProjectsModalComponent {
   duplicateCheckResult = signal<DuplicateCheckResult | null>(null);
   showDuplicateWarning = signal<boolean>(false);
   identifierFieldName = signal<string | null>(null);
+  isLoadingExistingColumns = signal<boolean>(false);
   private excludedDuplicateValues = signal<Set<string>>(new Set());
 
   // Column configurations for step 2
   columnConfigs = signal<ColumnConfig[]>([]);
+  existingColumns = signal<ColumnaProyectoExistente[]>([]);
 
   // Switches globales para paso 2 (inician apagados)
   showIdentifierOption = signal<boolean>(false);
@@ -160,6 +166,10 @@ export class ImportProjectsModalComponent {
     () => this.columnConfigs().filter((c) => c.enabled).length,
   );
 
+  lockedColumnsCount = computed(
+    () => this.columnConfigs().filter((c) => c.locked).length,
+  );
+
   totalColumnsCount = computed(() => this.columnConfigs().length);
 
   // Verificar si hay un identificador seleccionado
@@ -192,6 +202,10 @@ export class ImportProjectsModalComponent {
     
     // Paso 2: validación de columnas
     if (step === 2) {
+      if (this.isAddToExistingMode() && this.isLoadingExistingColumns()) {
+        return false;
+      }
+
       const basicValidation = this.enabledColumnsCount() > 0 && 
                               this.allEnabledColumnsHaveName() &&
                               this.allCustomFieldsHaveFase();
@@ -582,10 +596,103 @@ export class ImportProjectsModalComponent {
         enabled: true,
         esBasico: true,
         fase: null,
+        locked: false,
       });
     }
 
     this.columnConfigs.set(columns);
+  }
+
+  private normalizeColumnName(value: string): string {
+    return value
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[_-]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+  }
+
+  private mapBackendDataTypeToUI(dataType: string): DataType {
+    switch ((dataType || '').toUpperCase()) {
+      case DataType.NUMERO:
+        return DataType.NUMERO;
+      case DataType.FECHA:
+        return DataType.FECHA;
+      case DataType.BOOLEAN:
+        return DataType.BOOLEAN;
+      default:
+        return DataType.TEXTO;
+    }
+  }
+
+  private mapBackendFaseToUI(fase: string | null): EstadoProyecto | null {
+    if (!fase) return null;
+
+    const upper = fase.toUpperCase();
+    if (upper === 'FORMULACION') return 'FORMULACION';
+    if (upper === 'EJECUCION') return 'EJECUCION';
+    if (upper === 'FACTURACION') return 'FACTURACION';
+    // En backend histórico puede venir RECHAZADO; en front se representa como TERMINADO.
+    if (upper === 'RECHAZADO' || upper === 'TERMINADO') return 'TERMINADO';
+
+    return null;
+  }
+
+  private lockExistingColumnsIfNeeded(): void {
+    const proyectoId = this.proyectoId();
+    if (!proyectoId || !this.isAddToExistingMode()) return;
+
+    this.isLoadingExistingColumns.set(true);
+
+    this.service
+      .obtenerColumnasProyecto(proyectoId)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        catchError(this.handleError.handle),
+        finalize(() => this.isLoadingExistingColumns.set(false)),
+      )
+      .subscribe((response) => {
+        this.existingColumns.set(response.columns || []);
+
+        const existingByName = new Map(
+          (response.columns || []).map((col) => [
+            this.normalizeColumnName(col.fieldName),
+            col,
+          ]),
+        );
+
+        this.columnConfigs.update((configs) =>
+          configs.map((config) => {
+            const byFieldName = existingByName.get(
+              this.normalizeColumnName(config.fieldName),
+            );
+            const byExcelName = existingByName.get(
+              this.normalizeColumnName(config.excelColumn),
+            );
+            const match = byFieldName ?? byExcelName;
+
+            if (!match) return config;
+
+            return {
+              ...config,
+              enabled: true,
+              locked: true,
+              lockReason:
+                'Columna existente en el proyecto. Se importará sin editar ni desactivar.',
+              // Respetar metadata existente para evitar sobrescrituras de tipo o configuración.
+              fieldName: match.fieldName,
+              dataType: this.mapBackendDataTypeToUI(match.dataType),
+              esIdentificador: !!match.esIdentificador,
+              definesProcess: !!match.definesProcess,
+              processType: (match.processType as Process | null) ?? null,
+              stageNumber: match.stageNumber,
+              esBasico: match.esBasico,
+              fase: this.mapBackendFaseToUI(match.fase),
+            };
+          }),
+        );
+      });
   }
 
   /**
@@ -648,13 +755,35 @@ export class ImportProjectsModalComponent {
   }
 
   onColumnMappingChange(change: ColumnMappingChange): void {
+    if (this.isLoadingExistingColumns()) return;
+
     this.columnConfigs.update((configs) =>
       configs.map((config) =>
         config.excelColumn === change.excelColumn
-          ? { ...config, ...change.changes }
+          ? config.locked
+            ? config
+            : { ...config, ...change.changes }
           : config,
       ),
     );
+  }
+
+  private proceedToStep2(): void {
+    this.extractColumnsFromSheet();
+    if (this.isAddToExistingMode()) {
+      this.lockExistingColumnsIfNeeded();
+    }
+    this.currentStep.update((step) => step + 1);
+  }
+
+  private resetDuplicateState(): void {
+    this.isCheckingDuplicates.set(false);
+    this.duplicateCheckResult.set(null);
+    this.showDuplicateWarning.set(false);
+    this.identifierFieldName.set(null);
+    this.isLoadingExistingColumns.set(false);
+    this.excludedDuplicateValues.set(new Set());
+    this.existingColumns.set([]);
   }
 
   /**
@@ -926,18 +1055,6 @@ export class ImportProjectsModalComponent {
     this.duplicateCheckResult.set(null);
   }
 
-  private proceedToStep2(): void {
-    this.extractColumnsFromSheet();
-    this.currentStep.update((step) => step + 1);
-  }
-
-  private resetDuplicateState(): void {
-    this.isCheckingDuplicates.set(false);
-    this.duplicateCheckResult.set(null);
-    this.showDuplicateWarning.set(false);
-    this.identifierFieldName.set(null);
-    this.excludedDuplicateValues.set(new Set());
-  }
 
   // --- Modal Actions ---
   cancel(): void {

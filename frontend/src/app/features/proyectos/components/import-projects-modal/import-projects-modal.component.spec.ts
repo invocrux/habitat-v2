@@ -14,6 +14,9 @@ describe('ImportProjectsModalComponent', () => {
 
   const proyectoServiceMock = {
     importarExcel: jasmine.createSpy('importarExcel').and.returnValue(of({ idProyecto: 'p1' })),
+    obtenerColumnasProyecto: jasmine.createSpy('obtenerColumnasProyecto').and.returnValue(
+      of({ proyectoId: 'p1', nombreProyecto: 'Proyecto Demo', columns: [] }),
+    ),
   };
   const errorHandlerMock = {
     handle: jasmine.createSpy('handle'),
@@ -185,5 +188,54 @@ describe('ImportProjectsModalComponent', () => {
     ]);
 
     expect(component.nextValidStageNumber()).toBe(3);
+  });
+
+  it('should lock matching columns in add-to-existing mode', () => {
+    fixture.componentRef.setInput('proyectoId', 'project-1');
+    fixture.detectChanges();
+
+    proyectoServiceMock.obtenerColumnasProyecto.and.returnValue(
+      of({
+        proyectoId: 'project-1',
+        nombreProyecto: 'Proyecto Demo',
+        columns: [
+          {
+            id: 'c1',
+            fieldName: 'Cedula',
+            dataType: 'NUMERO',
+            fase: 'FORMULACION',
+            esBasico: true,
+            esIdentificador: true,
+            orden: 1,
+            definesProcess: false,
+            processType: null,
+            stageNumber: null,
+          },
+        ],
+      }),
+    );
+
+    component.columnConfigs.set([
+      {
+        excelColumn: 'CEDULA',
+        fieldName: 'Cedula',
+        dataType: 'TEXTO' as any,
+        esIdentificador: false,
+        definesProcess: false,
+        processType: null,
+        stageNumber: null,
+        enabled: true,
+        esBasico: true,
+        fase: null,
+      },
+    ]);
+
+    (component as any).lockExistingColumnsIfNeeded();
+
+    const [first] = component.columnConfigs();
+    expect(first.locked).toBeTrue();
+    expect(first.enabled).toBeTrue();
+    expect(first.esIdentificador).toBeTrue();
+    expect(first.dataType).toBe('NUMERO' as any);
   });
 });

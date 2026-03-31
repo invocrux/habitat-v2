@@ -26,6 +26,25 @@ export class ImportarProyectoUseCase {
     private readonly eventEmitter: IEventEmitterService,
   ) {}
 
+  private normalizarNombreColumna(nombre: string): string {
+    return String(nombre ?? "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[_-]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toLowerCase();
+  }
+
+  private normalizarTipoDato(tipo: string): string {
+    const t = String(tipo ?? "").trim().toUpperCase();
+    if (t === "STRING" || t === "TEXT") return TipoDato.TEXTO;
+    if (t === "INT" || t === "INTEGER" || t === "NUMBER") return TipoDato.NUMERO;
+    if (t === "DATE" || t === "DATETIME" || t === "TIMESTAMP") return TipoDato.FECHA;
+    if (t === "BOOL" || t === "BOOLEANO") return TipoDato.BOOLEAN;
+    return t;
+  }
+
   async ejecutar(
     dto: ImportarProyectoDTO,
     usuarioId: string,
@@ -41,7 +60,8 @@ export class ImportarProyectoUseCase {
 
   /**
    * Agrega beneficiarios a un proyecto existente.
-   * NO crea campos nuevos, usa los campos existentes del proyecto.
+   * Puede crear campos nuevos si vienen en el mapping y no existen aún.
+   * Nunca modifica la configuración de columnas existentes.
    * Valida duplicados usando el campo marcado como identificador.
    */
   private async agregarBeneficiarios(
@@ -85,6 +105,129 @@ export class ImportarProyectoUseCase {
       );
     }
 
+    // Mapa de columnas existentes por nombre normalizado
+    const camposExistentesPorNombre = new Map(
+      camposExistentes.map((c) => [this.normalizarNombreColumna(c.nombre), c]),
+    );
+
+    // Validación defensiva: si el mapping intenta "redefinir" una columna existente,
+    // rechazamos para evitar sobrescrituras silenciosas de tipo/configuración.
+    const conflictos = dto.columnMappings
+      .map((mapping) => {
+        const existente = camposExistentesPorNombre.get(
+          this.normalizarNombreColumna(mapping.fieldName),
+        );
+        if (!existente) return null;
+
+        const conflictosCampo: string[] = [];
+
+        if (this.normalizarTipoDato(mapping.dataType) !== existente.tipoDato) {
+          conflictosCampo.push(
+            `tipoDato esperado=${existente.tipoDato}, recibido=${mapping.dataType}`,
+          );
+        }
+
+        if ((mapping.esIdentificador ?? false) !== existente.esIdentificador) {
+          conflictosCampo.push(
+            `esIdentificador esperado=${existente.esIdentificador}, recibido=${mapping.esIdentificador ?? false}`,
+          );
+        }
+
+        if (mapping.definesProcess !== existente.defineProceso) {
+          conflictosCampo.push(
+            `defineProceso esperado=${existente.defineProceso}, recibido=${mapping.definesProcess}`,
+          );
+        }
+
+        if ((mapping.processType ?? null) !== (existente.tipoProceso ?? null)) {
+          conflictosCampo.push(
+            `tipoProceso esperado=${existente.tipoProceso ?? null}, recibido=${mapping.processType ?? null}`,
+          );
+        }
+
+        if ((mapping.stageNumber ?? null) !== (existente.numeroEtapa ?? null)) {
+          conflictosCampo.push(
+            `numeroEtapa esperado=${existente.numeroEtapa ?? null}, recibido=${mapping.stageNumber ?? null}`,
+          );
+        }
+
+        if (
+          mapping.esBasico !== undefined &&
+          mapping.esBasico !== existente.esBasico
+        ) {
+          conflictosCampo.push(
+            `esBasico esperado=${existente.esBasico}, recibido=${mapping.esBasico}`,
+          );
+        }
+
+        if (conflictosCampo.length === 0) return null;
+
+        return {
+          columna: existente.nombre,
+          detalle: conflictosCampo.join(" | "),
+        };
+      })
+      .filter((c): c is { columna: string; detalle: string } => c !== null);
+
+    if (conflictos.length > 0) {
+      const preview = conflictos
+        .slice(0, 3)
+        .map((c) => `${c.columna} (${c.detalle})`)
+        .join("; ");
+
+      throw new Error(
+        `La importación intenta modificar configuración de columnas existentes. ` +
+          `Ajuste el mapeo para respetar la estructura actual del proyecto. Conflictos: ${preview}`,
+      );
+    }
+
+    // Crear columnas nuevas (las que no existan aún en el proyecto)
+    const mappingsNuevos = dto.columnMappings.filter(
+      (mapping) =>
+        !camposExistentesPorNombre.has(
+          this.normalizarNombreColumna(mapping.fieldName),
+        ),
+    );
+
+    let camposCreadosNuevos: CampoPersonalizado[] = [];
+    if (mappingsNuevos.length > 0) {
+      const maxOrden = await this.campoPersonalizadoRepository.obtenerMaxOrden(proyectoId);
+      const nuevosCampos = mappingsNuevos.map(
+        (mapping, index) =>
+          new CampoPersonalizado({
+            id: "",
+            proyectoId,
+            fase: null,
+            nombre: mapping.fieldName,
+            tipoDato: this.normalizarTipoDato(mapping.dataType) as TipoDato,
+            esBasico: mapping.esBasico ?? true,
+            esIdentificador: false,
+            defineProceso: mapping.definesProcess,
+            tipoProceso: mapping.processType as TipoProceso | null,
+            numeroEtapa: mapping.stageNumber,
+            orden: maxOrden + index + 1,
+            creadoBy: usuarioId,
+            fechaCreacion: new Date(),
+          }),
+      );
+
+      camposCreadosNuevos = await this.campoPersonalizadoRepository.crearMuchosCampos(
+        nuevosCampos,
+      );
+    }
+
+    const todosLosCampos = [...camposExistentes, ...camposCreadosNuevos];
+
+    // Determinar columna Excel del identificador usando mapping (si existe)
+    const mappingIdentificador =
+      dto.columnMappings.find(
+        (m) =>
+          this.normalizarNombreColumna(m.fieldName) ===
+          this.normalizarNombreColumna(campoIdentificador.nombre),
+      ) || dto.columnMappings.find((m) => m.esIdentificador === true);
+
+    const columnaExcelIdentificador = mappingIdentificador?.excelColumn;
+
     this.eventEmitter.emitirProgresoImportacion(usuarioId, {
       progress: 20,
       message: "Verificando duplicados...",
@@ -97,9 +240,6 @@ export class ImportarProyectoUseCase {
     );
     const existentesSet = new Set(valoresExistentes);
 
-    // Crear mapa case-insensitive para buscar el campo identificador en los datos del Excel
-    const identificadorNombreLower = campoIdentificador.nombre.toLowerCase();
-
     // Separar filas nuevas de duplicadas
     const filasNuevas: Record<string, unknown>[] = [];
     const filasDuplicadas: { fila: Record<string, unknown>; valorId: string }[] = [];
@@ -107,12 +247,27 @@ export class ImportarProyectoUseCase {
     for (const fila of dto.data) {
       // Buscar el valor del identificador en esta fila (case-insensitive)
       let valorIdentificador: string | null = null;
-      
-      for (const key of Object.keys(fila)) {
-        if (key.toLowerCase() === identificadorNombreLower) {
-          const val = fila[key];
-          valorIdentificador = val != null ? String(val).toLowerCase().trim() : null;
-          break;
+      const filaKeysLower = new Map<string, string>();
+      Object.keys(fila).forEach((key) => {
+        filaKeysLower.set(key.toLowerCase(), key);
+      });
+
+      // 1) Prioridad: excelColumn del mapping del identificador
+      if (columnaExcelIdentificador) {
+        const realKey = filaKeysLower.get(columnaExcelIdentificador.toLowerCase());
+        const val = realKey ? fila[realKey] : null;
+        valorIdentificador = val != null ? String(val).toLowerCase().trim() : null;
+      }
+
+      // 2) Fallback: nombre del campo identificador existente
+      if (!valorIdentificador) {
+        const identificadorNombreLower = campoIdentificador.nombre.toLowerCase();
+        for (const key of Object.keys(fila)) {
+          if (key.toLowerCase() === identificadorNombreLower) {
+            const val = fila[key];
+            valorIdentificador = val != null ? String(val).toLowerCase().trim() : null;
+            break;
+          }
         }
       }
 
@@ -178,7 +333,14 @@ export class ImportarProyectoUseCase {
       fase: "Valores",
     });
 
-    // Crear valores usando los campos existentes
+    // Crear valores usando campos existentes + columnas nuevas creadas
+    const mappingPorNombreCampo = new Map(
+      dto.columnMappings.map((m) => [
+        this.normalizarNombreColumna(m.fieldName),
+        m,
+      ]),
+    );
+
     const valores: ValorCampoBeneficiario[] = [];
     beneficiariosCreados.forEach((beneficiario, rowIndex) => {
       const fila = filasNuevas[rowIndex];
@@ -189,10 +351,16 @@ export class ImportarProyectoUseCase {
         filaKeysLower.set(key.toLowerCase(), key);
       });
 
-      // Usar campos existentes (NO los mappings del DTO)
-      camposExistentes.forEach((campo) => {
-        // Buscar la key real usando match case-insensitive con el nombre del campo
-        const realKey = filaKeysLower.get(campo.nombre.toLowerCase());
+      // Usar todos los campos del proyecto (existentes + nuevos)
+      todosLosCampos.forEach((campo) => {
+        const mapping = mappingPorNombreCampo.get(
+          this.normalizarNombreColumna(campo.nombre),
+        );
+
+        // Prioridad: excelColumn del mapping; fallback al nombre del campo
+        const realKey =
+          (mapping && filaKeysLower.get(mapping.excelColumn.toLowerCase())) ||
+          filaKeysLower.get(campo.nombre.toLowerCase());
         const valorExcel = realKey ? fila[realKey] : undefined;
 
         valores.push(

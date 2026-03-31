@@ -71,6 +71,9 @@
       @if (currentStep() > 1) {
         <button
           class="px-6 py-2.5 text-sm font-semibold text-gray-600 hover:text-gray-800 flex items-center gap-2 transition-colors"
+          [disabled]="isLoadingExistingColumns()"
+          [class.opacity-50]="isLoadingExistingColumns()"
+          [class.cursor-not-allowed]="isLoadingExistingColumns()"
           (click)="previousStep()"
         >
           <ng-icon name="lucideChevronLeft" size="16" />
@@ -101,11 +104,11 @@
         <button
           class="px-8 py-2.5 rounded-lg font-bold flex items-center gap-2 transition-all"
           [class]="
-            canContinue() && !isCheckingDuplicates()
+            canContinue() && !isCheckingDuplicates() && !isLoadingExistingColumns()
               ? 'bg-primary-500 text-white hover:bg-primary-600 shadow-lg shadow-primary-500/25'
               : 'bg-primary-200 text-white/80 cursor-not-allowed'
           "
-          [disabled]="!canContinue() || isProcessing() || isCheckingDuplicates()"
+          [disabled]="!canContinue() || isProcessing() || isCheckingDuplicates() || isLoadingExistingColumns()"
           (click)="nextStep()"
         >
           @if (isProcessing()) {
@@ -114,6 +117,9 @@
           } @else if (isCheckingDuplicates()) {
             <span class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
             <span>Verificando...</span>
+          } @else if (isLoadingExistingColumns()) {
+            <span class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+            <span>Sincronizando columnas...</span>
           } @else if (isAddToExistingMode()) {
             <span>{{ isLastStep() ? 'Agregar Beneficiarios' : 'Siguiente' }}</span>
             <ng-icon [name]="isLastStep() ? 'lucideUpload' : 'lucideChevronRight'" size="16" />
@@ -407,10 +413,35 @@
         </label>
       </div>
     </div>
+
+    @if (isAddToExistingMode() && lockedColumnsCount() > 0) {
+      <div class="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-xl flex items-center gap-3">
+        <ng-icon name="lucideInfo" size="20" class="text-blue-600 flex-shrink-0" />
+        <p class="text-sm text-blue-800">
+          <strong>{{ lockedColumnsCount() }} columnas existentes detectadas:</strong>
+          esas columnas se importarán usando su configuración actual y no se pueden editar ni desactivar.
+        </p>
+      </div>
+    }
   </div>
 
   <!-- Cards Grid -->
-  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+    <div class="relative min-h-[280px]">
+    @if (isAddToExistingMode() && isLoadingExistingColumns()) {
+      <app-loading-state
+        title="Sincronizando columnas"
+        subtitle="Validando columnas existentes del proyecto..."
+        animationPath="assets/animations/loading-habitat.json"
+        size="sm"
+        [overlay]="true"
+      />
+    }
+
+    <div
+      class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"
+      [class.pointer-events-none]="isAddToExistingMode() && isLoadingExistingColumns()"
+      [class.opacity-60]="isAddToExistingMode() && isLoadingExistingColumns()"
+    >
     @for (config of columnConfigs(); track config.excelColumn; let i = $index; let count = $count) {
       <div
         class="animate-card-in"
@@ -427,6 +458,8 @@
           [processType]="config.processType"
           [stageNumber]="config.stageNumber"
           [enabled]="config.enabled"
+          [locked]="!!config.locked"
+          [lockReason]="config.lockReason || ''"
           [esBasico]="config.esBasico"
           [fase]="config.fase"
           [processTypeOptions]="getProcessTypeOptions(config.excelColumn)"
@@ -438,6 +471,7 @@
         />
       </div>
     }
+    </div>
   </div>
 </ng-template>
 
