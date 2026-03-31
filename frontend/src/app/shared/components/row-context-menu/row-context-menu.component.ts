@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, output, HostListener } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
 
-export type RowContextAction = 'viewHistory' | 'changePhase';
+export type RowContextAction = 'viewHistory' | 'changePhase' | 'deleteRow';
 
 export interface ContextMenuPosition {
   x: number;
@@ -28,6 +28,9 @@ export class RowContextMenuComponent {
   /** Emite la acción seleccionada con el ID del beneficiario */
   readonly action = output<{ action: RowContextAction; beneficiarioId: string }>();
 
+  /** Emite cuando se solicita eliminar la fila */
+  readonly deleteRow = output<string>();
+
   @HostListener('document:click')
   onDocumentClick(): void {
     this.closed.emit();
@@ -48,6 +51,11 @@ export class RowContextMenuComponent {
       action: actionType, 
       beneficiarioId: this.beneficiarioId() 
     });
+    this.closed.emit();
+  }
+
+  onDeleteRow(): void {
+    this.deleteRow.emit(this.beneficiarioId());
     this.closed.emit();
   }
 

@@ -93,7 +93,7 @@ export class ProyectoRoutes {
       this.proyectoController.importar.bind(this.proyectoController),
     );
 
-/**
+    /**
      * @swagger
      * /api/proyectos/listar:
      *   get:
@@ -142,7 +142,7 @@ export class ProyectoRoutes {
     this.router.get(
       "/",
       this.autenticacionMiddleware.ejecutar,
-      this.proyectoController.listar.bind(this.proyectoController)
+      this.proyectoController.listar.bind(this.proyectoController),
     );
 
     /**
@@ -250,7 +250,9 @@ export class ProyectoRoutes {
     this.router.post(
       "/beneficiarios",
       this.autenticacionMiddleware.ejecutar,
-      this.proyectoController.obtenerBeneficiarios.bind(this.proyectoController)
+      this.proyectoController.obtenerBeneficiarios.bind(
+        this.proyectoController,
+      ),
     );
 
     /**
@@ -290,7 +292,7 @@ export class ProyectoRoutes {
     this.router.delete(
       "/:id",
       this.autenticacionMiddleware.ejecutar,
-      this.proyectoController.eliminar.bind(this.proyectoController)
+      this.proyectoController.eliminar.bind(this.proyectoController),
     );
 
     /**
@@ -347,7 +349,7 @@ export class ProyectoRoutes {
     this.router.patch(
       "/:id",
       this.autenticacionMiddleware.ejecutar,
-      this.proyectoController.actualizar.bind(this.proyectoController)
+      this.proyectoController.actualizar.bind(this.proyectoController),
     );
 
     /**
@@ -394,73 +396,73 @@ export class ProyectoRoutes {
      *       401:
      *         description: No autenticado
      */
-this.router.post(
+    this.router.post(
       "/:id/duplicar",
       this.autenticacionMiddleware.ejecutar,
       this.proyectoController.duplicar.bind(this.proyectoController),
     );
 
     /**
-      * @swagger
-      * /api/proyectos/beneficiarios/celdas:
-      *   patch:
-      *     summary: Actualizar celdas editadas (autoguardado)
-      *     description: Actualiza múltiples celdas de beneficiarios. Usado por el autoguardado de la tabla.
-      *     tags:
-      *       - Proyectos
-      *     security:
-      *       - bearerAuth: []
-      *     requestBody:
-      *       required: true
-      *       content:
-      *         application/json:
-      *           schema:
-      *             type: object
-      *             properties:
-      *               proyectoId:
-      *                 type: string
-      *                 format: uuid
-      *                 example: "123e4567-e89b-12d3-a456-426614174000"
-      *               celdas:
-      *                 type: array
-      *                 items:
-      *                   type: object
-      *                   properties:
-      *                     beneficiarioId:
-      *                       type: string
-      *                       format: uuid
-      *                     cambios:
-      *                       type: object
-      *                       additionalProperties:
-      *                         type: string
-      *                       example:
-      *                         nombre: "Juan Pérez"
-      *                         telefono: "555-1234"
-      *             required:
-      *               - proyectoId
-      *               - celdas
-      *     responses:
-      *       200:
-      *         description: Celdas actualizadas
-      *         content:
-      *           application/json:
-      *             schema:
-      *               type: object
-      *               properties:
-      *                 updated:
-      *                   type: integer
-      *                   description: Cantidad de celdas actualizadas
-      *                   example: 5
-      *                 errors:
-      *                   type: array
-      *                   description: Errores ocurridos
-      *                   items:
-      *                     type: string
-      *       400:
-      *         description: Error de validación
-      *       401:
-      *         description: No autenticado
-      */
+     * @swagger
+     * /api/proyectos/beneficiarios/celdas:
+     *   patch:
+     *     summary: Actualizar celdas editadas (autoguardado)
+     *     description: Actualiza múltiples celdas de beneficiarios. Usado por el autoguardado de la tabla.
+     *     tags:
+     *       - Proyectos
+     *     security:
+     *       - bearerAuth: []
+     *     requestBody:
+     *       required: true
+     *       content:
+     *         application/json:
+     *           schema:
+     *             type: object
+     *             properties:
+     *               proyectoId:
+     *                 type: string
+     *                 format: uuid
+     *                 example: "123e4567-e89b-12d3-a456-426614174000"
+     *               celdas:
+     *                 type: array
+     *                 items:
+     *                   type: object
+     *                   properties:
+     *                     beneficiarioId:
+     *                       type: string
+     *                       format: uuid
+     *                     cambios:
+     *                       type: object
+     *                       additionalProperties:
+     *                         type: string
+     *                       example:
+     *                         nombre: "Juan Pérez"
+     *                         telefono: "555-1234"
+     *             required:
+     *               - proyectoId
+     *               - celdas
+     *     responses:
+     *       200:
+     *         description: Celdas actualizadas
+     *         content:
+     *           application/json:
+     *             schema:
+     *               type: object
+     *               properties:
+     *                 updated:
+     *                   type: integer
+     *                   description: Cantidad de celdas actualizadas
+     *                   example: 5
+     *                 errors:
+     *                   type: array
+     *                   description: Errores ocurridos
+     *                   items:
+     *                     type: string
+     *       400:
+     *         description: Error de validación
+     *       401:
+     *         description: No autenticado
+     */
     this.router.patch(
       "/beneficiarios/celdas",
       this.autenticacionMiddleware.ejecutar,
@@ -468,8 +470,8 @@ this.router.post(
     );
 
     /**
-      * @swagger
-      * /api/proyectos/beneficiarios/bulk-edit:
+     * @swagger
+     * /api/proyectos/beneficiarios/bulk-edit:
      *   put:
      *     summary: Editar en pila (bulk edit)
      *     description: Actualiza el valor de un campo para múltiples beneficiarios identificados por cédula
@@ -613,65 +615,30 @@ this.router.post(
       this.proyectoController.agregarCampo.bind(this.proyectoController),
     );
 
+    // PATCH /api/proyectos/:id/campos/reordenar - Reordenar campos
+    this.router.patch(
+      "/:id/campos/reordenar",
+      this.autenticacionMiddleware.ejecutar,
+      this.proyectoController.reordenarCampos.bind(this.proyectoController),
+    );
+
+    // PATCH /api/proyectos/:id/campos/:campoId/es-basico - Toggle esBasico
+    this.router.patch(
+      "/:id/campos/:campoId/es-basico",
+      this.autenticacionMiddleware.ejecutar,
+      this.proyectoController.toggleEsBasico.bind(this.proyectoController),
+    );
+
     // PATCH /api/proyectos/:id/campos/:campoId - Actualizar campo
     this.router.patch(
       "/:id/campos/:campoId",
       this.autenticacionMiddleware.ejecutar,
       this.proyectoController.actualizarCampo.bind(this.proyectoController),
     );
-
-    /**
-     * @swagger
-     * /api/proyectos/{id}/campos/{campoId}:
-     *   delete:
-     *     summary: Eliminar campo personalizado
-     *     description: Elimina un campo personalizado y todos sus valores asociados. No permite eliminar campos identificadores.
-     *     tags:
-     *       - Proyectos
-     *     security:
-     *       - bearerAuth: []
-     *     parameters:
-     *       - in: path
-     *         name: id
-     *         required: true
-     *         schema:
-     *           type: string
-     *           format: uuid
-     *         description: ID del proyecto
-     *       - in: path
-     *         name: campoId
-     *         required: true
-     *         schema:
-     *           type: string
-     *           format: uuid
-     *         description: ID del campo a eliminar
-     *     responses:
-     *       200:
-     *         description: Campo eliminado exitosamente
-     *         content:
-     *           application/json:
-     *             schema:
-     *               type: object
-     *               properties:
-     *                 message:
-     *                   type: string
-     *                   example: "Campo eliminado exitosamente"
-     *       400:
-     *         description: Error de validación o campo es identificador
-     *       401:
-     *         description: No autenticado
-     */
     this.router.delete(
       "/:id/campos/:campoId",
       this.autenticacionMiddleware.ejecutar,
       this.proyectoController.eliminarCampo.bind(this.proyectoController),
-    );
-
-    // PATCH /api/proyectos/:id/campos/reordenar - Reordenar campos
-    this.router.patch(
-      "/:id/campos/reordenar",
-      this.autenticacionMiddleware.ejecutar,
-      this.proyectoController.reordenarCampos.bind(this.proyectoController),
     );
 
     /**
@@ -811,6 +778,13 @@ this.router.post(
       this.proyectoController.obtenerHistorial.bind(this.proyectoController),
     );
 
+    // DELETE /api/proyectos/:id/beneficiarios/:beneficiarioId - Eliminar beneficiario
+    this.router.delete(
+      "/:id/beneficiarios/:beneficiarioId",
+      this.autenticacionMiddleware.ejecutar,
+      this.proyectoController.eliminarBeneficiario.bind(this.proyectoController),
+    );
+
     // GET /api/proyectos/:id/columnas - Obtener solo columnas del proyecto
     this.router.get(
       "/:id/columnas",
@@ -861,7 +835,9 @@ this.router.post(
     this.router.get(
       "/:id/valores-identificador",
       this.autenticacionMiddleware.ejecutar,
-      this.proyectoController.obtenerValoresIdentificador.bind(this.proyectoController),
+      this.proyectoController.obtenerValoresIdentificador.bind(
+        this.proyectoController,
+      ),
     );
   }
 

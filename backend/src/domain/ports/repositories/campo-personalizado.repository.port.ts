@@ -49,4 +49,11 @@ export interface ICampoPersonalizadoRepository {
     tipoProceso?: TipoProceso | null;
     numeroEtapa?: number | null;
   }): Promise<CampoPersonalizado>;
+  /**
+   * Actualiza únicamente la propiedad esBasico de un campo.
+   * Si esBasico = true → fase = null (pertenece a todas).
+   * Si esBasico = false → fase = faseActual (se restaura la fase provista).
+   * No permite modificar campos identificadores.
+   */
+  actualizarEsBasico(id: string, esBasico: boolean, faseActual: FaseBeneficiario | null): Promise<CampoPersonalizado>;
 }

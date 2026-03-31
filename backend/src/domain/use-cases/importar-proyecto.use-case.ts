@@ -197,10 +197,13 @@ export class ImportarProyectoUseCase {
           new CampoPersonalizado({
             id: "",
             proyectoId,
-            fase: null,
+            fase: (mapping.fase ?? 'FORMULACION') as FaseBeneficiario,
             nombre: mapping.fieldName,
             tipoDato: this.normalizarTipoDato(mapping.dataType) as TipoDato,
-            esBasico: mapping.esBasico ?? true,
+            // Regla de negocio:
+            // En modo "agregar beneficiarios a proyecto existente",
+            // toda columna NUEVA debe guardarse como no básica.
+            esBasico: false,
             esIdentificador: false,
             defineProceso: mapping.definesProcess,
             tipoProceso: mapping.processType as TipoProceso | null,
@@ -433,7 +436,7 @@ export class ImportarProyectoUseCase {
         new CampoPersonalizado({
           id: "",
           proyectoId: proyectoCreado.id,
-          fase: null,
+          fase: (col.fase ?? 'FORMULACION') as FaseBeneficiario,
           nombre: col.fieldName,
           tipoDato: col.dataType as TipoDato,
           esBasico: col.esBasico ?? true,

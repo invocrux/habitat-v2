@@ -25,5 +25,17 @@
       <span class="text-slate-600 text-sm font-medium">Cambiar fase</span>
     </button> -->
 
+    <!-- Separador -->
+    <div class="my-1 border-t border-slate-100"></div>
+
+    <!-- Eliminar fila -->
+    <button
+      (click)="onDeleteRow()"
+      class="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-red-50 group transition-colors text-left"
+    >
+      <ng-icon name="lucideTrash2" class="text-red-400 group-hover:text-red-500 transition-colors" size="18" />
+      <span class="text-red-500 text-sm font-medium">Eliminar fila</span>
+    </button>
+
   </div>
 </div>

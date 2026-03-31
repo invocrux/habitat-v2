@@ -11,6 +11,7 @@ export interface ColumnContextMenuHeader {
   key: string;
   label: string;
   esIdentificador: boolean;
+  esBasico: boolean;
   // Para prefill del modal de edición
   definesProcess: boolean;
   processType: 'INICIO' | 'ETAPA' | 'FIN' | null;
@@ -31,6 +32,7 @@ export class ColumnContextMenuComponent {
   readonly closed = output<void>();
   readonly deleteColumn = output<ColumnContextMenuHeader>();
   readonly editColumn = output<ColumnContextMenuHeader>();
+  readonly toggleEsBasico = output<ColumnContextMenuHeader>();
 
   @HostListener('document:click')
   onDocumentClick(): void {
@@ -55,6 +57,12 @@ export class ColumnContextMenuComponent {
   onEdit(): void {
     this.editColumn.emit(this.header());
     this.closed.emit();
+  }
+
+  onToggleEsBasico(): void {
+    // Emitimos el header con esBasico ya invertido — el padre persiste
+    this.toggleEsBasico.emit({ ...this.header(), esBasico: !this.header().esBasico });
+    // El menú NO se cierra: el usuario puede seguir interactuando
   }
 
   onMenuClick(event: MouseEvent): void {

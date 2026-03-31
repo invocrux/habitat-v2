@@ -206,6 +206,19 @@ async obtenerCamposPorProyectoYFase(
     return this.mapearDB(campoDB);
   }
 
+  async actualizarEsBasico(id: string, esBasico: boolean, faseActual: FaseBeneficiario | null): Promise<CampoPersonalizado> {
+    const campoDB = await this.prisma.campoPersonalizado.update({
+      where: { id },
+      data: {
+        es_basico: esBasico,
+        // true → pertenece a todas las fases, fase = null
+        // false → restaurar a la fase desde donde se desactivó
+        fase: esBasico ? null : faseActual,
+      },
+    });
+    return this.mapearDB(campoDB);
+  }
+
   private mapearDB(campoDB: any): CampoPersonalizado {
     return new CampoPersonalizado({
       id: campoDB.id,

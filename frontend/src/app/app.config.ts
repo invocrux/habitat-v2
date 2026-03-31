@@ -76,6 +76,7 @@ import {
   lucideLayoutList,
   lucideChartPie,
   lucideMenu,
+  lucideStar,
 } from '@ng-icons/lucide';
 
 import { routes } from './app.routes';
@@ -156,6 +157,7 @@ export const appConfig: ApplicationConfig = {
       lucideLayoutList,
       lucideChartPie,
       lucideMenu,
+      lucideStar,
     }),
     provideLottieOptions({
       player: () => import('lottie-web'),

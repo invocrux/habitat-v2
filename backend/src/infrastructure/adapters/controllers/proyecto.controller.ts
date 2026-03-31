@@ -28,6 +28,9 @@ import { ReordenarCamposUseCase } from "../../../domain/use-cases/reordenar-camp
 import { ReordenarCamposDTO } from "../../../application/dtos/reordenar-campos.dto.js";
 import { ObtenerColumnasProyectoUseCase } from "../../../domain/use-cases/obtener-columnas-proyecto.use-case.js";
 import { ObtenerColumnasProyectoDTO } from "../../../application/dtos/obtener-columnas-proyecto.dto.js";
+import { ToggleEsBasicoUseCase } from "../../../domain/use-cases/toggle-es-basico.use-case.js";
+import { EliminarBeneficiarioUseCase } from "../../../domain/use-cases/eliminar-beneficiario.use-case.js";
+import { EliminarBeneficiarioDTO } from "../../../application/dtos/eliminar-beneficiario.dto.js";
 
 export class ProyectoController {
   constructor(
@@ -47,6 +50,8 @@ export class ProyectoController {
     private obtenerValoresIdentificadorUseCase: ObtenerValoresIdentificadorUseCase,
     private reordenarCamposUseCase: ReordenarCamposUseCase,
     private obtenerColumnasProyectoUseCase: ObtenerColumnasProyectoUseCase,
+    private toggleEsBasicoUseCase: ToggleEsBasicoUseCase,
+    private eliminarBeneficiarioUseCase: EliminarBeneficiarioUseCase,
   ) {}
 
   async importar(req: Request, res: Response): Promise<void> {
@@ -289,6 +294,39 @@ export class ProyectoController {
       const resultado = await this.obtenerColumnasProyectoUseCase.ejecutar(dto);
       res.status(200).json(resultado);
     } catch (error) {
+      res.status(400).json({ error: (error as Error).message });
+    }
+  }
+
+  async toggleEsBasico(req: Request, res: Response): Promise<void> {
+    try {
+      const proyectoId = req.params.id as string;
+      const campoId = req.params.campoId as string;
+      const { esBasico, faseActual } = req.body;
+
+      if (typeof esBasico !== "boolean") {
+        res.status(400).json({ error: "esBasico debe ser un booleano" });
+        return;
+      }
+
+      const resultado = await this.toggleEsBasicoUseCase.ejecutar({ proyectoId, campoId, esBasico, faseActual: faseActual ?? null });
+      res.status(200).json(resultado);
+    } catch (error) {
+      console.error("[toggleEsBasico] error:", error);
+      res.status(400).json({ error: (error as Error).message });
+    }
+  }
+
+  async eliminarBeneficiario(req: Request, res: Response): Promise<void> {
+    try {
+      const proyectoId = req.params.id as string;
+      const beneficiarioId = req.params.beneficiarioId as string;
+
+      const dto = new EliminarBeneficiarioDTO(proyectoId, beneficiarioId);
+      await this.eliminarBeneficiarioUseCase.ejecutar(dto);
+      res.status(200).json({ message: "Beneficiario eliminado exitosamente" });
+    } catch (error) {
+      console.error("[eliminarBeneficiario] error:", error);
       res.status(400).json({ error: (error as Error).message });
     }
   }

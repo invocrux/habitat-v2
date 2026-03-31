@@ -108,6 +108,12 @@ export interface ActualizarCeldasResponse {
   errors: string[];
 }
 
+export interface ToggleEsBasicoResponse {
+  id: string;
+  fieldName: string;
+  esBasico: boolean;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -162,5 +168,15 @@ export class FasesService {
   obtenerColumnasProyecto(proyectoId: string): Observable<ObtenerColumnasProyectoResponse> {
     const url = `${API}/proyectos/${proyectoId}/columnas`;
     return this.http.get<ObtenerColumnasProyectoResponse>(url);
+  }
+
+  toggleEsBasico(proyectoId: string, campoId: string, esBasico: boolean, faseActual: string | null): Observable<ToggleEsBasicoResponse> {
+    const url = `${API}/proyectos/${proyectoId}/campos/${campoId}/es-basico`;
+    return this.http.patch<ToggleEsBasicoResponse>(url, { esBasico, faseActual });
+  }
+
+  eliminarBeneficiario(proyectoId: string, beneficiarioId: string): Observable<{ message: string }> {
+    const url = `${API}/proyectos/${proyectoId}/beneficiarios/${beneficiarioId}`;
+    return this.http.delete<{ message: string }>(url);
   }
 }

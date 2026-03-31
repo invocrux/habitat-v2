@@ -96,6 +96,7 @@
   <app-import-projects-modal
     [proyectoId]="proyectoId()"
     [projectName]="nombreProyecto()"
+    [fase]="fase()"
     (closed)="onImportModalClosed()"
     (imported)="onImportCompleted()"
   />
@@ -144,6 +145,7 @@
     [beneficiarioId]="selectedBeneficiarioId()"
     (closed)="onContextMenuClosed()"
     (action)="onContextMenuAction($event)"
+    (deleteRow)="onDeleteRow($event)"
   />
 }
 
@@ -164,6 +166,7 @@
     (closed)="onColumnContextMenuClosed()"
     (deleteColumn)="onDeleteColumnRequested($event)"
     (editColumn)="onEditColumnRequested($event)"
+    (toggleEsBasico)="onToggleEsBasico($event)"
   />
 }
 

@@ -6,7 +6,8 @@ export interface IColumnMappings {
     definesProcess: boolean,
     processType: 'INICIO' | 'ETAPA' | 'FIN' | null,
     stageNumber: number | null,
-    esBasico?: boolean
+    esBasico?: boolean,
+    fase?: string | null,
 }
 
 export interface ImportarResponse {

@@ -37,6 +37,7 @@ import {
   ProcessTypeOption,
   Step,
 } from '../../utils';
+import { FaseType } from '../../../fases/utils/fase.config';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, finalize } from 'rxjs';
 import { ErrorHandlerService } from '../../../../shared/services';
@@ -80,6 +81,12 @@ export class ImportProjectsModalComponent {
    * Nombre del proyecto existente (para mostrar en UI)
    */
   projectName = input<string>('');
+
+  /**
+   * Fase actual del proyecto (usada como valor por defecto en el selector de fase).
+   * Pasada desde fase-layout para pre-seleccionar la fase correcta.
+   */
+  fase = input<FaseType | null>(null);
 
   // Outputs
   closed = output<void>();
@@ -152,11 +159,15 @@ export class ImportProjectsModalComponent {
       this.isProjectNameValid.set(this.projectNameControl.valid);
     });
     
-    // En modo crear nuevo, forzar showIdentifierOption = true
+    // Activar opciones de UI según el modo
     // Se ejecuta después de que los inputs estén disponibles
     effect(() => {
       if (!this.isAddToExistingMode()) {
+        // Modo crear nuevo: identificador obligatorio
         this.showIdentifierOption.set(true);
+      } else {
+        // Modo agregar existente: fase siempre visible (todas las columnas nuevas son esBasico: false)
+        this.showFaseOption.set(true);
       }
     });
   }
@@ -185,9 +196,10 @@ export class ImportProjectsModalComponent {
   );
 
   // Verificar que todas las columnas con esBasico=false tengan fase seleccionada
+  // Las columnas locked (ya existentes en el proyecto) se excluyen: no pueden editarse
   allCustomFieldsHaveFase = computed(() =>
     this.columnConfigs()
-      .filter((c) => c.enabled && !c.esBasico)
+      .filter((c) => c.enabled && !c.esBasico && !c.locked)
       .every((c) => c.fase !== null),
   );
 
@@ -594,8 +606,10 @@ export class ImportProjectsModalComponent {
         processType: null,
         stageNumber: null,
         enabled: true,
-        esBasico: true,
-        fase: null,
+        esBasico: !this.isAddToExistingMode(),
+        // En modo "agregar existente", pre-seleccionar la fase actual del proyecto
+        // para que el usuario no tenga que seleccionarla manualmente en cada columna.
+        fase: this.isAddToExistingMode() ? this.mapBackendFaseToUI(this.fase()) : null,
         locked: false,
       });
     }

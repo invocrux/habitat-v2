@@ -29,7 +29,7 @@ import { ExportService } from '@shared/services/export.service';
 import { SelectedProjectService } from '@core/services/selected-project.service';
 import { SupabaseRealtimeService } from '@core/services/supabase-realtime.service';
 
-import { FasesService, HistorialItemResponse, ActualizarCampoRequest } from '../../services/fases.service';
+import { FasesService, HistorialItemResponse, ActualizarCampoRequest, ToggleEsBasicoResponse } from '../../services/fases.service';
 import { FaseType, FASE_CONFIG } from '../../utils/fase.config';
 import { ImportProjectsModalComponent } from '@features/proyectos/components';
 import { AddFieldModalComponent, AddFieldData, FieldEditInitData } from '@shared/components/add-field-modal/add-field-modal.component';
@@ -107,7 +107,8 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
   // Column context menu
   readonly showColumnContextMenu = signal(false);
   readonly columnContextMenuPosition = signal<ColumnContextMenuPosition>({ x: 0, y: 0 });
-  readonly selectedColumnHeader = signal<ColumnContextMenuHeader>({ id: '', key: '', label: '', esIdentificador: false, definesProcess: false, processType: null, stageNumber: null });
+  readonly selectedColumnHeader = signal<ColumnContextMenuHeader>({ id: '', key: '', label: '', esIdentificador: false, esBasico: false, definesProcess: false, processType: null, stageNumber: null });
+  readonly isTogglingEsBasico = signal(false);
 
   // Confirm delete modal
   readonly showConfirmDeleteModal = signal(false);
@@ -582,6 +583,26 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
     // Future: handle 'changePhase' action
   }
 
+  onDeleteRow(beneficiarioId: string): void {
+    this.showContextMenu.set(false);
+
+    const proyectoId = this.proyectoId();
+    if (!proyectoId) return;
+
+    this.fasesService
+      .eliminarBeneficiario(proyectoId, beneficiarioId)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        catchError((error) => {
+          return this.errorHandler.handle(error);
+        }),
+      )
+      .subscribe(() => {
+        this.toast.success({ message: 'Fila eliminada correctamente' });
+        this.loadBeneficiarios();
+      });
+  }
+
   private openHistorialModal(beneficiarioId: string): void {
     this.showHistorialModal.set(true);
     this.selectedBeneficiarioId.set(beneficiarioId);
@@ -698,11 +719,14 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
 
   onHeaderContextMenu(event: { header: TableHeader; position: { x: number; y: number } }): void {
     const h = event.header;
+    // Buscar el rawHeader para obtener esBasico (no está en TableHeader)
+    const raw = this.rawHeaders().find(r => r.id === h.id);
     this.selectedColumnHeader.set({
       id: h.id || '',
       key: h.key,
       label: h.label,
       esIdentificador: h.esIdentificador || false,
+      esBasico: raw?.esBasico ?? false,
       definesProcess: h.definesProcess || false,
       processType: h.processType || null,
       stageNumber: h.stageNumber ?? null,
@@ -725,6 +749,33 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
     this.showColumnContextMenu.set(false);
     this.columnToEdit.set(header);
     this.showEditColumnModal.set(true);
+  }
+
+  onToggleEsBasico(header: ColumnContextMenuHeader): void {
+    const proyectoId = this.proyectoId();
+    if (!proyectoId || this.isTogglingEsBasico()) return;
+
+    this.isTogglingEsBasico.set(true);
+    this.showColumnContextMenu.set(false);
+
+    this.fasesService
+      .toggleEsBasico(proyectoId, header.id, header.esBasico, this.fase())
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        catchError((error) => {
+          this.isTogglingEsBasico.set(false);
+          return this.errorHandler.handle(error);
+        }),
+      )
+      .subscribe((response: ToggleEsBasicoResponse) => {
+        this.isTogglingEsBasico.set(false);
+        const label = response.esBasico ? 'marcada' : 'desmarcada';
+        this.toast.success({
+          title: 'Columna básica actualizada',
+          message: `"${response.fieldName}" fue ${label} como columna básica.`,
+        });
+        this.loadBeneficiarios();
+      });
   }
 
   onEditColumnModalClosed(): void {
