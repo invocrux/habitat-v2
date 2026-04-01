@@ -108,7 +108,7 @@ async obtenerCamposPorProyectoYFase(
     fase: FaseBeneficiario,
   ): Promise<CampoPersonalizado[]> {
     const camposBD = await this.prisma.campoPersonalizado.findMany({
-      where: { proyecto_id: proyectoId, fase },
+      where: { proyecto_id: proyectoId, fase, es_basico: false },
     });
     return camposBD.map((b: any) => this.mapearDB(b));
   }

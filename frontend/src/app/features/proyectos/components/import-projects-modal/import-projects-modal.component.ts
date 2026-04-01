@@ -858,7 +858,7 @@ export class ImportProjectsModalComponent {
         ImportarProyectoMapper.handle({
           proyectoId: this.proyectoId(),
           nombre: this.projectName() || 'Proyecto',
-          headers: this.enabledColumns(),
+          headers: this.enabledColumns().filter(c => !c.locked),
           data: importPayload,
         }),
       )
