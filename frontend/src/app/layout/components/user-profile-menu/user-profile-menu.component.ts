@@ -9,6 +9,7 @@ import {
 import { NgIcon } from '@ng-icons/core';
 import { UserService } from '../../../core/services';
 import { AuthService } from '../../../features/login/services/auth.service';
+import { environment } from '../../../../environments/environment';
 
 type Theme = 'light' | 'dark' | 'system';
 
@@ -42,7 +43,7 @@ export class UserProfileMenuComponent {
   });
 
   readonly currentTheme = signal<Theme>('light');
-  readonly appVersion = signal('v2.0.0');
+  readonly appVersion = signal(environment.appVersion);
 
   onAccountPreferences(): void {
     console.log('Navigate to account preferences');
