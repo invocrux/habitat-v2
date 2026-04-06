@@ -11,10 +11,11 @@ export interface IObtenerBeneficiariosInput {
 export interface IHeaderColumn {
   id: string;
   fieldName: string;
-  dataType: "TEXTO" | "NUMERO" | "FECHA" | "BOOLEAN";
+  dataType: "TEXTO" | "NUMERO" | "FECHA" | "BOOLEAN" | "LIST";
   esBasico: boolean;
   orden: number;
   esIdentificador: boolean;
+  opciones: string[];
   // Campos de proceso
   definesProcess: boolean;
   processType: "INICIO" | "ETAPA" | "FIN" | null;

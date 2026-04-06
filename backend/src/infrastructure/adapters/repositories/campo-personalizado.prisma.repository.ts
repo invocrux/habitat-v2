@@ -17,6 +17,7 @@ export class CampoPersonalizadoPrismaReposity implements ICampoPersonalizadoRepo
         fase: campo.fase,
         nombre: campo.nombre,
         tipo_dato: campo.tipoDato,
+        opciones: campo.opciones,
         es_basico: campo.esBasico,
         es_identificador: campo.esIdentificador,
         define_proceso: campo.defineProceso,
@@ -41,6 +42,7 @@ export class CampoPersonalizadoPrismaReposity implements ICampoPersonalizadoRepo
       fase: b.fase,
       nombre: b.nombre,
       tipo_dato: b.tipoDato,
+      opciones: b.opciones,
       es_basico: b.esBasico,
       es_identificador: b.esIdentificador,
       define_proceso: b.defineProceso,
@@ -65,6 +67,7 @@ export class CampoPersonalizadoPrismaReposity implements ICampoPersonalizadoRepo
           fase: c.fase as FaseBeneficiario | null,
           nombre: c.nombre,
           tipoDato: c.tipo_dato as TipoDato,
+          opciones: c.opciones,
           esBasico: c.es_basico,
           esIdentificador: c.es_identificador,
           defineProceso: c.define_proceso,
@@ -190,6 +193,7 @@ async obtenerCamposPorProyectoYFase(
 
   async actualizarCampo(id: string, data: {
     nombre?: string;
+    opciones?: string[];
     defineProceso?: boolean;
     tipoProceso?: TipoProceso | null;
     numeroEtapa?: number | null;
@@ -198,6 +202,7 @@ async obtenerCamposPorProyectoYFase(
       where: { id },
       data: {
         ...(data.nombre !== undefined && { nombre: data.nombre }),
+        ...(data.opciones !== undefined && { opciones: data.opciones }),
         ...(data.defineProceso !== undefined && { define_proceso: data.defineProceso }),
         ...(data.tipoProceso !== undefined && { tipo_proceso: data.tipoProceso }),
         ...(data.numeroEtapa !== undefined && { numero_etapa: data.numeroEtapa }),
@@ -226,6 +231,7 @@ async obtenerCamposPorProyectoYFase(
       fase: campoDB.fase,
       nombre: campoDB.nombre,
       tipoDato: campoDB.tipo_dato,
+      opciones: campoDB.opciones ?? [],
       esBasico: campoDB.es_basico,
       esIdentificador: campoDB.es_identificador,
       defineProceso: campoDB.define_proceso,

@@ -316,6 +316,8 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
       key: h.fieldName,
       label: h.fieldName,
       width: this.calculateColumnWidth(h.fieldName, rows),
+      dataType: h.dataType,
+      opciones: h.opciones,
       definesProcess: h.definesProcess,
       processType: h.processType,
       stageNumber: h.stageNumber,
@@ -325,10 +327,12 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
   }
 
   private mapRows(backendRows: any[]): TableRow[] {
-    return backendRows.map((row) => ({
-      id: row.id,
-      ...row.valores,
-    }));
+    return backendRows
+      .filter((row) => row.id !== null && row.id !== undefined)
+      .map((row) => ({
+        id: row.id,
+        ...row.valores,
+      }));
   }
 
   /**
@@ -460,6 +464,7 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
         fieldName: data.fieldName,
         dataType: data.dataType,
         defaultValue: data.defaultValue,
+        listOptions: data.listOptions,
         definesProcess: data.definesProcess,
         processType: data.processType,
         stageNumber: data.stageNumber,
@@ -489,6 +494,7 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
     const campoId = data.campoId!;
     const body: ActualizarCampoRequest = {
       fieldName: data.fieldName,
+      listOptions: data.listOptions,
       definesProcess: data.definesProcess,
       processType: data.processType,
       stageNumber: data.stageNumber,

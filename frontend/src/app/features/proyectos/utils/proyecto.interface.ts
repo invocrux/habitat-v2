@@ -11,6 +11,7 @@ export enum DataType {
   NUMERO = 'NUMERO',
   FECHA = 'FECHA',
   BOOLEAN = 'BOOLEAN',
+  LIST = 'LIST',
 }
 
 export interface Responsable {
@@ -98,6 +99,7 @@ export interface ColumnaProyectoExistente {
   esBasico: boolean;
   esIdentificador: boolean;
   orden: number;
+  opciones: string[];
   definesProcess: boolean;
   processType: 'INICIO' | 'ETAPA' | 'FIN' | null;
   stageNumber: number | null;

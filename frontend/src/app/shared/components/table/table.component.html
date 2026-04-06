@@ -78,14 +78,21 @@
                 [class.cursor-text]="canEdit()"
               >
                 @if (isEditingCell(getAbsoluteRowIndex(rowIdx), header.key) && canEdit() && formGroup) {
-                  <input
-                    type="text"
-                    [formControl]="getCellControl(getAbsoluteRowIndex(rowIdx), header.key)"
-                    (blur)="onCellBlur(getAbsoluteRowIndex(rowIdx), header.key)"
-                    (keydown)="onCellKeydown($event, getAbsoluteRowIndex(rowIdx), header.key)"
-                    autofocus
-                    class="w-full bg-transparent border border-primary-500 outline-none"
-                  />
+                  @if (header.dataType === 'LIST' && header.opciones?.length) {
+                    <app-cell-select
+                      [control]="getCellControl(getAbsoluteRowIndex(rowIdx), header.key)"
+                      [options]="header.opciones!"
+                    />
+                  } @else {
+                    <input
+                      type="text"
+                      [formControl]="getCellControl(getAbsoluteRowIndex(rowIdx), header.key)"
+                      (blur)="onCellBlur(getAbsoluteRowIndex(rowIdx), header.key)"
+                      (keydown)="onCellKeydown($event, getAbsoluteRowIndex(rowIdx), header.key)"
+                      autofocus
+                      class="w-full bg-transparent border border-primary-500 outline-none"
+                    />
+                  }
                 } @else {
                   {{ getCellValue(getAbsoluteRowIndex(rowIdx), header.key) }}
                 }

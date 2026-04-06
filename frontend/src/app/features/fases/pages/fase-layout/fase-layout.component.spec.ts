@@ -219,6 +219,7 @@ describe('FaseLayoutComponent', () => {
       key: 'estado',
       label: 'Estado',
       esIdentificador: false,
+      esBasico: false,
       definesProcess: false,
       processType: null as null,
       stageNumber: null as null,
@@ -235,7 +236,7 @@ describe('FaseLayoutComponent', () => {
     component.showEditColumnModal.set(true);
     component.columnToEdit.set({
       id: 'campo-1', key: 'estado', label: 'Estado',
-      esIdentificador: false, definesProcess: false, processType: null, stageNumber: null,
+      esIdentificador: false, esBasico: false, definesProcess: false, processType: null, stageNumber: null,
     });
 
     component.onEditColumnModalClosed();
@@ -250,6 +251,7 @@ describe('FaseLayoutComponent', () => {
       key: 'etapa',
       label: 'Etapa del proceso',
       esIdentificador: false,
+      esBasico: false,
       definesProcess: true,
       processType: 'ETAPA',
       stageNumber: 3,
@@ -281,6 +283,7 @@ describe('FaseLayoutComponent', () => {
       processType: null,
       stageNumber: null,
       displacedField: null,
+      listOptions: [],
     });
 
     expect(fasesServiceMock.actualizarCampo).toHaveBeenCalledWith(
@@ -307,6 +310,7 @@ describe('FaseLayoutComponent', () => {
       processType: null,
       stageNumber: null,
       displacedField: null,
+      listOptions: [],
     });
 
     expect(fasesServiceMock.agregarCampo).toHaveBeenCalled();

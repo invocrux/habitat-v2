@@ -89,6 +89,7 @@ export class ActualizarCampoUseCase {
     // 10. Actualizar el campo con todos los valores (estado siempre consistente)
     const campoActualizado = await this.campoPersonalizadoRepository.actualizarCampo(dto.campoId, {
       nombre: nombreNormalizado,
+      ...(dto.listOptions !== null && { opciones: dto.listOptions }),
       defineProceso: dto.definesProcess,
       tipoProceso: tipoProcesofinal,
       numeroEtapa: numeroEtapaFinal,

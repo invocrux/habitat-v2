@@ -200,6 +200,7 @@ export class ImportarProyectoUseCase {
             fase: (mapping.fase ?? 'FORMULACION') as FaseBeneficiario,
             nombre: mapping.fieldName,
             tipoDato: this.normalizarTipoDato(mapping.dataType) as TipoDato,
+            opciones: [],
             // Regla de negocio:
             // En modo "agregar beneficiarios a proyecto existente",
             // toda columna NUEVA debe guardarse como no básica.
@@ -439,6 +440,7 @@ export class ImportarProyectoUseCase {
           fase: (col.fase ?? 'FORMULACION') as FaseBeneficiario,
           nombre: col.fieldName,
           tipoDato: col.dataType as TipoDato,
+          opciones: [],
           esBasico: col.esBasico ?? true,
           esIdentificador: col.esIdentificador ?? false,
           defineProceso: col.definesProcess,

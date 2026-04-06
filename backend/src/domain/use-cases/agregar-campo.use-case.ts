@@ -53,6 +53,7 @@ export class AgregarCampoUseCase {
       fase: dto.fase, // Campo asociado a la fase actual
       nombre: dto.fieldName,
       tipoDato: dto.dataType,
+      opciones: dto.listOptions ?? [],
       esBasico: false, // Campos creados manualmente nunca son básicos
       esIdentificador: false, // Campos creados manualmente nunca son identificadores
       defineProceso: dto.definesProcess,

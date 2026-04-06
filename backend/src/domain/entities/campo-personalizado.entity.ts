@@ -5,6 +5,7 @@ export enum TipoDato {
   NUMERO = "NUMERO",
   FECHA = "FECHA",
   BOOLEAN = "BOOLEAN",
+  LIST = "LIST",
 }
 
 export enum TipoProceso {
@@ -19,6 +20,7 @@ export class CampoPersonalizado {
   readonly fase: FaseBeneficiario | null;
   readonly nombre: string;
   readonly tipoDato: TipoDato;
+  readonly opciones: string[];
   readonly esBasico: boolean;
   readonly esIdentificador: boolean;
   readonly defineProceso: boolean;
@@ -35,6 +37,7 @@ export class CampoPersonalizado {
       fase,
       nombre,
       tipoDato = TipoDato.TEXTO,
+      opciones = [],
       esBasico = false,
       esIdentificador = false,
       defineProceso = false,
@@ -50,6 +53,7 @@ export class CampoPersonalizado {
     this.fase = fase;
     this.nombre = nombre;
     this.tipoDato = tipoDato;
+    this.opciones = opciones;
     this.esBasico = esBasico;
     this.esIdentificador = esIdentificador;
     this.defineProceso = defineProceso;

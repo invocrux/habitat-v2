@@ -56,6 +56,7 @@ export class DuplicarProyectoUseCase {
         fase: campo.fase,
         nombre: campo.nombre,
         tipoDato: campo.tipoDato,
+        opciones: campo.opciones,
         esBasico: campo.esBasico,
         esIdentificador: campo.esIdentificador,
         defineProceso: campo.defineProceso,

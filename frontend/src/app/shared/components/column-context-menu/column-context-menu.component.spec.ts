@@ -14,6 +14,7 @@ describe('ColumnContextMenuComponent', () => {
     key: 'nombre',
     label: 'Nombre',
     esIdentificador: false,
+    esBasico: false,
     definesProcess: false,
     processType: null,
     stageNumber: null,

@@ -33,6 +33,7 @@ enum TipoDatoCampo {
   NUMERO
   FECHA
   BOOLEAN
+  LIST
 
   @@map("tipo_dato_campo")
 }
@@ -152,6 +153,7 @@ model CampoPersonalizado {
   fase                FaseBeneficiario?
   nombre              String
   tipo_dato           TipoDatoCampo @default(TEXTO)
+  opciones            String[]  @default([])
   es_basico           Boolean   @default(false)
   es_identificador    Boolean   @default(false)
   define_proceso      Boolean   @default(false)

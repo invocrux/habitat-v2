@@ -44,6 +44,9 @@ export class FilterModalComponent {
   // Estado temporal de filtros (antes de aplicar)
   tempFilters = signal<AppliedFilters>({});
 
+  // Columnas cuyos chips están activos (el usuario las seleccionó para filtrar)
+  selectedColumns = signal<Set<string>>(new Set());
+
   // Estado de animación
   isVisible = signal(false);
   isAnimating = signal(false);
@@ -112,6 +115,12 @@ export class FilterModalComponent {
     return filters;
   });
 
+  // Solo los filtros de columnas que el usuario seleccionó (chips activos)
+  activeFilters = computed<ColumnFilter[]>(() => {
+    const selected = this.selectedColumns();
+    return this.availableFilters().filter(f => selected.has(f.key));
+  });
+
   // Cuenta total de filtros seleccionados
   totalSelectedFilters = computed(() => {
     const filters = this.tempFilters();
@@ -147,6 +156,33 @@ export class FilterModalComponent {
     });
     
     this.tempFilters.set(cloned);
+
+    // Pre-seleccionar chips de columnas que ya tienen filtros activos
+    const preSelected = new Set<string>(
+      Object.entries(current)
+        .filter(([, set]) => set.size > 0)
+        .map(([key]) => key)
+    );
+    this.selectedColumns.set(preSelected);
+  }
+
+  // Activa/desactiva un chip de columna
+  toggleColumn(key: string): void {
+    this.selectedColumns.update(current => {
+      const next = new Set(current);
+      if (next.has(key)) {
+        next.delete(key);
+        // Limpiar los valores de filtro de esa columna al deseleccionar
+        this.tempFilters.update(filters => {
+          const updated = { ...filters };
+          delete updated[key];
+          return updated;
+        });
+      } else {
+        next.add(key);
+      }
+      return next;
+    });
   }
 
   // Toggle un valor de filtro
@@ -175,9 +211,10 @@ export class FilterModalComponent {
     return this.tempFilters()[filterKey]?.has(value) ?? false;
   }
 
-  // Limpiar todos los filtros
+  // Limpiar todos los filtros y deseleccionar todos los chips
   clearAllFilters(): void {
     this.tempFilters.set({});
+    this.selectedColumns.set(new Set());
   }
 
   // Aplicar filtros y cerrar

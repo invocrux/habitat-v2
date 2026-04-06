@@ -163,20 +163,20 @@
       <!-- Stage Number Select (shows when processType is 'ETAPA') -->
       @if (showStageNumber()) {
         <div class="animate-slide-up">
-          @if (stageNumberOptions().length > 0) {
-            <app-form-select
-              [control]="stageNumberControl()"
-              [options]="stageNumberOptions()"
-              label="Numero de etapa"
-              placeholder="Seleccionar etapa..."
-            />
-          } @else {
+          @if (stageNumberOptions().length === 0) {
             <div class="p-3 bg-amber-50 border border-amber-200 rounded-lg">
               <p class="text-xs text-amber-700 flex items-center gap-2">
                 <ng-icon name="lucideTriangleAlert" size="14" />
                 <span>Primero debe definir un "Inicio" para agregar etapas.</span>
               </p>
             </div>
+          } @else {
+            <app-form-select
+              [control]="stageNumberControl()"
+              [options]="stageNumberOptions()"
+              label="Numero de etapa"
+              placeholder="Seleccionar etapa..."
+            />
           }
         </div>
       }

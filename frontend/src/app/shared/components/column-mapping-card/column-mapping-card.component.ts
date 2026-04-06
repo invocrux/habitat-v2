@@ -246,6 +246,27 @@ export class ColumnMappingCardComponent {
       isEnabled ? ctrl.enable({ emitEvent: false }) : ctrl.disable({ emitEvent: false });
     });
 
+    // Auto-select when only one stage number is available
+    effect(() => {
+      const options = this.stageNumberOptions();
+      const currentStageNumber = this.stageNumber();
+      const ctrl = this.stageNumberControl();
+
+      if (options.length === 1 && this.showStageNumber()) {
+        // Siempre mostrar el valor en el control y deshabilitarlo
+        ctrl.setValue(options[0].value, { emitEvent: false });
+        ctrl.disable({ emitEvent: false });
+        // Emitir al padre solo si todavía no tiene el valor asignado
+        if (currentStageNumber === null) {
+          const onlyOption = this.processConfigService.parseStageNumber(options[0].value);
+          this.emitChange({ stageNumber: onlyOption });
+        }
+      } else {
+        const isEnabled = this.enabled() && !this.locked();
+        isEnabled ? ctrl.enable({ emitEvent: false }) : ctrl.disable({ emitEvent: false });
+      }
+    });
+
     this.stageNumberControl()
       .valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((value) => {

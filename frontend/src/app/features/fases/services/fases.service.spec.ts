@@ -78,6 +78,7 @@ describe('FasesService', () => {
       processType: null,
       stageNumber: null,
       displacedField: null,
+      listOptions: [],
     };
 
     service.agregarCampo(proyectoId, body).subscribe();
@@ -141,6 +142,7 @@ describe('FasesService', () => {
       processType: null,
       stageNumber: null,
       displacedField: null,
+      listOptions: [],
     };
 
     service.actualizarCampo(proyectoId, campoId, body).subscribe();

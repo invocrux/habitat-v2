@@ -1,4 +1,4 @@
-import { TipoProceso } from "../../domain/entities/campo-personalizado.entity.js";
+import { TipoDato, TipoProceso } from "../../domain/entities/campo-personalizado.entity.js";
 
 export interface ActualizarCampoResponse {
   id: string;
@@ -9,6 +9,7 @@ export class ActualizarCampoDTO {
   proyectoId: string;
   campoId: string;
   fieldName: string;
+  listOptions: string[] | null;
   definesProcess: boolean;
   processType: TipoProceso | null;
   stageNumber: number | null;
@@ -18,6 +19,7 @@ export class ActualizarCampoDTO {
     proyectoId: string,
     campoId: string,
     fieldName: string,
+    listOptions: string[] | null,
     definesProcess: boolean,
     processType: TipoProceso | null,
     stageNumber: number | null,
@@ -26,6 +28,7 @@ export class ActualizarCampoDTO {
     this.proyectoId = proyectoId;
     this.campoId = campoId;
     this.fieldName = fieldName;
+    this.listOptions = listOptions;
     this.definesProcess = definesProcess;
     this.processType = processType;
     this.stageNumber = stageNumber;
@@ -41,6 +44,7 @@ export class ActualizarCampoDTO {
       proyectoId,
       campoId,
       fieldName,
+      listOptions,
       definesProcess,
       processType,
       stageNumber,
@@ -64,6 +68,21 @@ export class ActualizarCampoDTO {
 
     if (fieldName.trim().length === 0) {
       throw new Error("fieldName no puede estar vacío");
+    }
+
+    // Validar listOptions (opcional en actualización — solo si viene, se valida)
+    let listOptionsFinal: string[] | null = null;
+    if (listOptions !== undefined && listOptions !== null) {
+      if (!Array.isArray(listOptions) || listOptions.length === 0) {
+        throw new Error("listOptions debe ser un array con al menos una opción");
+      }
+      const items = (listOptions as unknown[]).map((o, i) => {
+        if (typeof o !== "string" || o.trim().length === 0) {
+          throw new Error(`listOptions[${i}] debe ser un string no vacío`);
+        }
+        return o.trim();
+      });
+      listOptionsFinal = items;
     }
 
     // Validar definesProcess
@@ -110,6 +129,7 @@ export class ActualizarCampoDTO {
       proyectoId,
       campoId,
       fieldName.trim(),
+      listOptionsFinal,
       definesProcessFinal,
       processTypeFinal,
       stageNumberFinal,

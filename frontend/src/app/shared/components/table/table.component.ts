@@ -4,6 +4,7 @@ import { FormBuilder, FormControl, FormGroup, ReactiveFormsModule } from '@angul
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideChevronLeft, lucideChevronRight, lucideFlag, lucideArrowLeftRight } from '@ng-icons/lucide';
 import { TableReorderService } from '../../services/table-reorder.service';
+import { CellSelectComponent } from '../cell-select/cell-select.component';
 
 export interface ActionColumnConfig {
   /** Header label for the action column */
@@ -27,6 +28,9 @@ export interface TableHeader {
   // Field metadata (for column operations like delete)
   id?: string;
   esIdentificador?: boolean;
+  // Tipo de dato y opciones para campos LIST
+  dataType?: string;
+  opciones?: string[];
 }
 
 export interface TableRow {
@@ -35,7 +39,7 @@ export interface TableRow {
 
 @Component({
   selector: 'app-table',
-  imports: [CommonModule, ReactiveFormsModule, NgIcon],
+  imports: [CommonModule, ReactiveFormsModule, NgIcon, CellSelectComponent],
   viewProviders: [provideIcons({ lucideChevronLeft, lucideChevronRight, lucideFlag, lucideArrowLeftRight })],
   templateUrl: './table.component.html',
   styleUrl: './table.component.scss'

@@ -10,6 +10,7 @@ export interface ColumnaProyectoResponse {
   esBasico: boolean;
   esIdentificador: boolean;
   orden: number;
+  opciones: string[];
   definesProcess: boolean;
   processType: string | null;
   stageNumber: number | null;
@@ -49,6 +50,7 @@ export class ObtenerColumnasProyectoUseCase {
         esBasico: campo.esBasico,
         esIdentificador: campo.esIdentificador,
         orden: campo.orden,
+        opciones: campo.opciones,
         definesProcess: campo.defineProceso,
         processType: campo.tipoProceso,
         stageNumber: campo.numeroEtapa,

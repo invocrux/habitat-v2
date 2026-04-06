@@ -7,6 +7,7 @@ export class AgregarCampoDTO {
   fieldName: string;
   dataType: TipoDato;
   defaultValue: string | null;
+  listOptions: string[] | null;
   definesProcess: boolean;
   processType: TipoProceso | null;
   stageNumber: number | null;
@@ -18,6 +19,7 @@ export class AgregarCampoDTO {
     fieldName: string,
     dataType: TipoDato,
     defaultValue: string | null,
+    listOptions: string[] | null,
     definesProcess: boolean,
     processType: TipoProceso | null,
     stageNumber: number | null,
@@ -28,6 +30,7 @@ export class AgregarCampoDTO {
     this.fieldName = fieldName;
     this.dataType = dataType;
     this.defaultValue = defaultValue;
+    this.listOptions = listOptions;
     this.definesProcess = definesProcess;
     this.processType = processType;
     this.stageNumber = stageNumber;
@@ -45,6 +48,7 @@ export class AgregarCampoDTO {
       fieldName,
       dataType,
       defaultValue,
+      listOptions,
       definesProcess,
       processType,
       stageNumber,
@@ -89,6 +93,21 @@ export class AgregarCampoDTO {
     const defaultValueFinal = defaultValue !== undefined && defaultValue !== null
       ? String(defaultValue)
       : null;
+
+    // Validar listOptions (requerido y no vacío si dataType === LIST)
+    let listOptionsFinal: string[] | null = null;
+    if (dataType === TipoDato.LIST) {
+      if (!Array.isArray(listOptions) || listOptions.length === 0) {
+        throw new Error("listOptions es requerido y debe tener al menos una opción cuando dataType es LIST");
+      }
+      const items = (listOptions as unknown[]).map((o, i) => {
+        if (typeof o !== "string" || o.trim().length === 0) {
+          throw new Error(`listOptions[${i}] debe ser un string no vacío`);
+        }
+        return o.trim();
+      });
+      listOptionsFinal = items;
+    }
 
     // Validar definesProcess
     const definesProcessFinal = definesProcess === true;
@@ -136,6 +155,7 @@ export class AgregarCampoDTO {
       fieldName.trim(),
       dataType as TipoDato,
       defaultValueFinal,
+      listOptionsFinal,
       definesProcessFinal,
       processTypeFinal,
       stageNumberFinal,

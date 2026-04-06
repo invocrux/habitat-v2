@@ -36,6 +36,7 @@ export interface AddFieldData {
   fieldName: string;
   dataType: DataType;
   defaultValue: string | null;
+  listOptions: string[];
   definesProcess: boolean;
   processType: ProcessType;
   stageNumber: number | null;
@@ -95,7 +96,8 @@ export class AddFieldModalComponent {
     { value: DataType.TEXTO, label: 'Texto corto' },
     { value: DataType.NUMERO, label: 'Número' },
     { value: DataType.FECHA, label: 'Fecha' },
-    { value: DataType.BOOLEAN, label: 'Lista de selección' },
+    { value: DataType.BOOLEAN, label: 'Sí / No' },
+    { value: DataType.LIST, label: 'Lista de selección' },
   ];
 
   // Steps configuration
@@ -111,12 +113,18 @@ export class AddFieldModalComponent {
   definesProcessControl = new FormControl(false, { nonNullable: true });
   processTypeControl = new FormControl<string>('', { nonNullable: true });
   stageNumberControl = new FormControl<string>('', { nonNullable: true });
+  newListOptionControl = new FormControl('', { nonNullable: true });
 
   // Internal state
   currentStep = signal(1);
   definesProcess = signal(false);
   processType = signal<ProcessType>(null);
   isSaving = signal(false);
+  selectedDataType = signal<string>('');
+  listOptions = signal<string[]>([]);
+
+  // Computed: whether selected type is LIST
+  isListType = computed(() => this.selectedDataType() === DataType.LIST);
   
   // Form validity signals (updated via subscriptions)
   private formValiditySignal = signal(false);
@@ -162,7 +170,10 @@ export class AddFieldModalComponent {
     if (step === 1) {
       const nameOk = this.fieldNameValid();
       const typeOk = this.mode() === 'create' ? this.dataTypeValid() : true;
-      return nameOk && typeOk;
+      if (!nameOk || !typeOk) return false;
+      // LIST type requires at least one option
+      if (this.isListType() && this.listOptions().length === 0) return false;
+      return true;
     }
 
     if (step === 2) {
@@ -269,8 +280,14 @@ export class AddFieldModalComponent {
     
     this.dataTypeControl.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => {
+      .subscribe((value) => {
         this.dataTypeValid.set(this.dataTypeControl.valid);
+        this.selectedDataType.set(value);
+        // Limpiar opciones si el usuario cambia a un tipo diferente de LIST
+        if (value !== DataType.LIST) {
+          this.listOptions.set([]);
+          this.newListOptionControl.reset('');
+        }
         this.updateFormValidity();
       });
     
@@ -305,6 +322,12 @@ export class AddFieldModalComponent {
     const hasType = this.mode() === 'create' ? this.dataTypeControl.valid : true;
     
     if (!hasName || !hasType) {
+      this.formValiditySignal.set(false);
+      return;
+    }
+
+    // LIST type requires at least one option
+    if (this.mode() === 'create' && this.isListType() && this.listOptions().length === 0) {
       this.formValiditySignal.set(false);
       return;
     }
@@ -388,6 +411,7 @@ export class AddFieldModalComponent {
       fieldName: this.fieldNameControl.value,
       dataType: this.dataTypeControl.value as DataType,
       defaultValue: this.defaultValueControl.value || null,
+      listOptions: this.isListType() ? this.listOptions() : [],
       definesProcess: this.definesProcess(),
       processType: this.processType(),
       stageNumber: this.processConfigService.parseStageNumber(this.stageNumberControl.value),
@@ -397,6 +421,30 @@ export class AddFieldModalComponent {
     };
 
     this.saved.emit(data);
+  }
+
+  // List options management
+  addListOption(): void {
+    const raw = this.newListOptionControl.value.trim();
+    if (!raw) return;
+    // Evitar duplicados (case-insensitive)
+    const exists = this.listOptions().some(o => o.toLowerCase() === raw.toLowerCase());
+    if (exists) return;
+    this.listOptions.update(opts => [...opts, raw]);
+    this.newListOptionControl.reset('');
+    this.updateFormValidity();
+  }
+
+  removeListOption(index: number): void {
+    this.listOptions.update(opts => opts.filter((_, i) => i !== index));
+    this.updateFormValidity();
+  }
+
+  onListOptionKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      this.addListOption();
+    }
   }
 
   /** Called by parent when save completes (success or error) */
@@ -437,8 +485,11 @@ export class AddFieldModalComponent {
     this.definesProcessControl.reset(false);
     this.processTypeControl.reset('');
     this.stageNumberControl.reset('');
+    this.newListOptionControl.reset('');
     this.definesProcess.set(false);
     this.processType.set(null);
+    this.selectedDataType.set('');
+    this.listOptions.set([]);
     this.currentStep.set(1);
     this.isSaving.set(false);
     

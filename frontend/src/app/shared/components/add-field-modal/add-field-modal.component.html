@@ -79,8 +79,62 @@
                   [errors]="{ required: 'Selecciona un tipo de campo' }"
                 />
 
+                <!-- List options (only when LIST type is selected) -->
+                @if (isListType()) {
+                  <div class="space-y-3 animate-fade-in">
+                    <label class="block text-sm font-medium text-slate-700">
+                      Opciones de la lista
+                      <span class="text-red-500 ml-0.5">*</span>
+                    </label>
+
+                    <!-- Input + Add button -->
+                    <div class="flex gap-2">
+                      <input
+                        type="text"
+                        [formControl]="newListOptionControl"
+                        placeholder="Ej. Aprobado"
+                        (keydown)="onListOptionKeydown($event)"
+                        class="flex-1 px-4 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm outline-none transition-all focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500"
+                      />
+                      <button
+                        type="button"
+                        (click)="addListOption()"
+                        [disabled]="!newListOptionControl.value.trim()"
+                        class="px-3 py-2.5 rounded-lg bg-primary-500 text-white text-sm font-medium transition-all hover:bg-primary-600 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1"
+                      >
+                        <ng-icon name="lucidePlus" size="16" />
+                        Agregar
+                      </button>
+                    </div>
+
+                    <!-- Chips de opciones -->
+                    @if (listOptions().length > 0) {
+                      <div class="flex flex-wrap gap-2">
+                        @for (option of listOptions(); track option; let i = $index) {
+                          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary-50 border border-primary-200 text-primary-800 text-xs font-medium">
+                            {{ option }}
+                            <button
+                              type="button"
+                              (click)="removeListOption(i)"
+                              class="text-primary-400 hover:text-primary-700 transition-colors leading-none"
+                              [attr.aria-label]="'Eliminar opción ' + option"
+                            >
+                              <ng-icon name="lucideX" size="12" />
+                            </button>
+                          </span>
+                        }
+                      </div>
+                    } @else {
+                      <p class="text-xs text-slate-400 flex items-center gap-1">
+                        <ng-icon name="lucideInfo" size="12" />
+                        Agregá al menos una opción para continuar.
+                      </p>
+                    }
+                  </div>
+                }
+
                 <!-- Default Value -->
-                 <div class="mt-5"></div>
+                <div class="mt-5"></div>
                 <app-form-field
                   [control]="defaultValueControl"
                   label="Valor por defecto (opcional)"

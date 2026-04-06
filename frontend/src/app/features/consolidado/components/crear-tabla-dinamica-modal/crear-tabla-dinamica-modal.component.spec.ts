@@ -28,6 +28,7 @@ describe('CrearTablaDinamicaModalComponent', () => {
             definesProcess: false,
             processType: null,
             stageNumber: null,
+            opciones: [],
           },
           {
             id: 'c2',
@@ -40,6 +41,7 @@ describe('CrearTablaDinamicaModalComponent', () => {
             definesProcess: false,
             processType: null,
             stageNumber: null,
+            opciones: [],
           },
         ],
       }),

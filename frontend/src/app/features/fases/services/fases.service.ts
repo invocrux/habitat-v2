@@ -23,6 +23,7 @@ export interface AgregarCampoRequest {
   fieldName: string;
   dataType: string;
   defaultValue: string | null;
+  listOptions: string[] | null;
   definesProcess: boolean;
   processType: string | null;
   stageNumber: number | null;
@@ -36,6 +37,7 @@ export interface AgregarCampoResponse {
 
 export interface ActualizarCampoRequest {
   fieldName: string;
+  listOptions: string[] | null;
   definesProcess: boolean;
   processType: string | null;
   stageNumber: number | null;
@@ -69,6 +71,7 @@ export interface ColumnaProyectoResponse {
   esBasico: boolean;
   esIdentificador: boolean;
   orden: number;
+  opciones: string[];
   definesProcess: boolean;
   processType: 'INICIO' | 'ETAPA' | 'FIN' | null;
   stageNumber: number | null;

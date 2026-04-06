@@ -45,6 +45,7 @@ export interface ICampoPersonalizadoRepository {
    */
   actualizarCampo(id: string, data: {
     nombre?: string;
+    opciones?: string[];
     defineProceso?: boolean;
     tipoProceso?: TipoProceso | null;
     numeroEtapa?: number | null;

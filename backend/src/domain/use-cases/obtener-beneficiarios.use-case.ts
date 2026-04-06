@@ -40,6 +40,7 @@ export class ObtenerBeneficiariosUseCase {
       esBasico: campo.esBasico,
       orden: campo.orden,
       esIdentificador: campo.esIdentificador,
+      opciones: campo.opciones,
       definesProcess: campo.defineProceso,
       processType: campo.tipoProceso,
       stageNumber: campo.numeroEtapa,

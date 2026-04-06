@@ -1,0 +1,49 @@
+<!-- Trigger button -->
+<button
+  type="button"
+  (click)="toggleDropdown()"
+  class="w-full px-3 py-1.5 rounded border border-primary-500 ring-2 ring-primary-500/20 bg-white text-sm text-left outline-none cursor-pointer flex items-center justify-between gap-2"
+>
+  <span [class]="selectedLabel() ? 'text-slate-900' : 'text-slate-400'">
+    {{ selectedLabel() || '— Sin valor —' }}
+  </span>
+  <ng-icon
+    name="lucideChevronDown"
+    size="16"
+    class="text-slate-400 transition-transform duration-200 shrink-0"
+    [class.rotate-180]="isOpen()"
+  />
+</button>
+
+<!-- Dropdown panel (renderizado via CDK Overlay fuera del DOM de la tabla) -->
+<ng-template #dropdownPanel>
+  <div class="bg-white border border-slate-200 rounded-lg shadow-lg overflow-hidden animate-dropdown-in origin-top">
+    <ul class="max-h-48 overflow-auto py-1">
+      <!-- Opción vacía -->
+      <li>
+        <button
+          type="button"
+          (mousedown)="clearOption()"
+          class="w-full px-3 py-2 text-left text-sm transition-all duration-150 flex items-center justify-between text-slate-400 hover:bg-slate-50"
+        >
+          <span>— Sin valor —</span>
+        </button>
+      </li>
+      @for (opt of options(); track opt) {
+        <li>
+          <button
+            type="button"
+            (mousedown)="selectOption(opt)"
+            class="w-full px-3 py-2 text-left text-sm transition-all duration-150 flex items-center justify-between"
+            [class]="getOptionClasses(opt)"
+          >
+            <span>{{ opt }}</span>
+            @if (selectedLabel() === opt) {
+              <ng-icon name="lucideCheck" size="14" class="text-primary-500 shrink-0" />
+            }
+          </button>
+        </li>
+      }
+    </ul>
+  </div>
+</ng-template>

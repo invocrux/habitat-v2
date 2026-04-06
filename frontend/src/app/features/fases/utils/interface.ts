@@ -26,6 +26,7 @@ export interface Header {
     esBasico:  boolean;
     orden:     number;
     esIdentificador: boolean;
+    opciones: string[];
     // Campos de proceso
     definesProcess: boolean;
     processType: 'INICIO' | 'ETAPA' | 'FIN' | null;
@@ -36,6 +37,8 @@ export enum DataType {
     Fecha = "FECHA",
     Numero = "NUMERO",
     Texto = "TEXTO",
+    Boolean = "BOOLEAN",
+    List = "LIST",
 }
 
 export interface Row {
