@@ -11,18 +11,75 @@ export interface ColumnaConsolidada {
   fase: string;
 }
 
+export interface ConfigTablaAgregacion {
+  campoAgrupadorId: string;
+  campoAgrupadorLabel: string;
+  campoAgrupadorOpciones: string[];
+}
+
+export interface FiltroResponsableConfig {
+  columnaId: string;
+  columnaLabel: string;
+  valor: string;
+}
+
+export interface CondicionFilaFiltro {
+  columnaId: string;
+  columnaLabel: string;
+  valores: string[];
+}
+
+export interface FilaTablaFiltro {
+  nombre: string;
+  condiciones: CondicionFilaFiltro[];
+}
+
+export interface ConfigTablaFiltros {
+  modoConstruccion: 'RESPONSABLE' | 'PROYECTO';
+  filtroResponsable?: FiltroResponsableConfig;
+  filas: FilaTablaFiltro[];
+}
+
+export type ConfigTablaConsolidada = ConfigTablaAgregacion | ConfigTablaFiltros;
+
 export interface TablaConsolidada {
   id: string;
   nombre: string;
+  tipo: 'DATOS' | 'AGREGACION';
   columnas: ColumnaConsolidada[];
+  config: ConfigTablaConsolidada | null;
   autoCharts: boolean;
   fechaCreacion: string;
 }
 
 export interface CrearTablaRequest {
   nombre: string;
+  tipo: 'DATOS' | 'AGREGACION';
   columnas: ColumnaConsolidada[];
+  config?: ConfigTablaConsolidada;
   autoCharts: boolean;
+}
+
+export interface CalcularCantidadRequest {
+  condiciones: {
+    columnaId: string;
+    valores: string[];
+  }[];
+  filtroResponsable?: {
+    columnaId: string;
+    valor: string;
+  };
+}
+
+export interface DatosTablaResponse {
+  tipo: 'DATOS' | 'AGREGACION';
+  headers: { key: string; label: string }[];
+  rows: Record<string, any>[];
+  total: number;
+}
+
+export interface ValoresUnicosCampoResponse {
+  valores: string[];
 }
 
 @Injectable({
@@ -46,12 +103,18 @@ export class ConsolidadoService {
     return this.http.delete<void>(url);
   }
 
-  obtenerDatos(proyectoId: string, tablaId: string): Observable<{
-    headers: { key: string; label: string }[];
-    rows: Record<string, any>[];
-    total: number;
-  }> {
+  obtenerDatos(proyectoId: string, tablaId: string): Observable<DatosTablaResponse> {
     const url = `${API}/proyectos/${proyectoId}/tablas-consolidadas/${tablaId}/datos`;
-    return this.http.get(url) as Observable<any>;
+    return this.http.get<DatosTablaResponse>(url);
+  }
+
+  obtenerValoresUnicosCampo(proyectoId: string, columnaId: string): Observable<ValoresUnicosCampoResponse> {
+    const url = `${API}/proyectos/${proyectoId}/tablas-consolidadas/columnas/${columnaId}/valores-unicos`;
+    return this.http.get<ValoresUnicosCampoResponse>(url);
+  }
+
+  calcularCantidad(proyectoId: string, body: CalcularCantidadRequest): Observable<{ cantidad: number }> {
+    const url = `${API}/proyectos/${proyectoId}/tablas-consolidadas/calcular-cantidad`;
+    return this.http.post<{ cantidad: number }>(url, body);
   }
 }

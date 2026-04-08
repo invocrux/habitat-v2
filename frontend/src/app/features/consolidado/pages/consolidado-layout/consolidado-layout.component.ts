@@ -192,7 +192,9 @@ export class ConsolidadoLayoutComponent implements OnInit {
     this.consolidadoService
       .crearTabla(proyectoId, {
         nombre: payload.tableName,
+        tipo: payload.tipo,
         columnas: payload.selectedColumns,
+        config: payload.config,
         autoCharts: payload.autoCharts,
       })
       .pipe(

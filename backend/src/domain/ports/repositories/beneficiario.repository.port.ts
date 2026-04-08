@@ -61,4 +61,30 @@ export interface IBeneficiarioRepository {
     nuevaFase: FaseBeneficiario,
     usuarioId: string,
   ): Promise<number>;
+
+  /**
+   * Cuenta cuántos beneficiarios tienen cada valor para un campo dado.
+   * Ignora beneficiarios sin valor para ese campo.
+   */
+  contarPorValorCampo(
+    proyectoId: string,
+    campoId: string,
+  ): Promise<{ valor: string; count: number }[]>;
+
+  /**
+   * Obtiene valores únicos reales de un campo para beneficiarios del proyecto.
+   */
+  obtenerValoresUnicosCampo(
+    proyectoId: string,
+    campoId: string,
+  ): Promise<string[]>;
+
+  /**
+   * Cuenta beneficiarios aplicando múltiples condiciones (AND) y filtro opcional por responsable.
+   */
+  contarConCondiciones(
+    proyectoId: string,
+    condiciones: { columnaId: string; valores: string[] }[],
+    filtroResponsable?: { columnaId: string; valor: string },
+  ): Promise<number>;
 }

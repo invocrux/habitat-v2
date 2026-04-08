@@ -237,7 +237,9 @@ model TablaConsolidada {
   id                  String   @id @default(uuid())
   nombre              String
   proyecto_id         String
+  tipo                String   @default("DATOS")
   columnas            Json
+  config              Json?
   auto_charts         Boolean  @default(true)
   creado_by           String
   fecha_creacion      DateTime @default(now())

@@ -1,12 +1,14 @@
 import { IProyectoRepository } from "../ports/repositories/proyecto.repository.port.js";
 import { ITablaConsolidadaRepository } from "../ports/repositories/tabla-consolidada.repository.port.js";
 import { CrearTablaConsolidadaDTO } from "../../application/dtos/crear-tabla-consolidada.dto.js";
-import { TablaConsolidada } from "../entities/tabla-consolidada.entity.js";
+import { ConfigTablaConsolidada, TablaConsolidada } from "../entities/tabla-consolidada.entity.js";
 
 export interface CrearTablaConsolidadaResponse {
   id: string;
   nombre: string;
+  tipo: "DATOS" | "AGREGACION";
   columnas: { id: string; label: string; fase: string }[];
+  config: ConfigTablaConsolidada | null;
   autoCharts: boolean;
   fechaCreacion: Date;
 }
@@ -30,7 +32,9 @@ export class CrearTablaConsolidadaUseCase {
       id: "",
       nombre: dto.nombre,
       proyectoId: dto.proyectoId,
+      tipo: dto.tipo ?? "DATOS",
       columnas: dto.columnas,
+      config: dto.config ?? null,
       autoCharts: dto.autoCharts,
       creadoBy: usuarioId,
       fechaCreacion: new Date(),
@@ -42,7 +46,9 @@ export class CrearTablaConsolidadaUseCase {
     return {
       id: tablaCreada.id,
       nombre: tablaCreada.nombre,
+      tipo: tablaCreada.tipo,
       columnas: tablaCreada.columnas,
+      config: tablaCreada.config,
       autoCharts: tablaCreada.autoCharts,
       fechaCreacion: tablaCreada.fechaCreacion,
     };

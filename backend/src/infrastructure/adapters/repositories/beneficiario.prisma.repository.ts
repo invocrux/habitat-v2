@@ -219,6 +219,85 @@ export class BeneficiarioPrismaRepository implements IBeneficiarioRepository {
     return result.count;
   }
 
+  async contarPorValorCampo(
+    proyectoId: string,
+    campoId: string,
+  ): Promise<{ valor: string; count: number }[]> {
+    const resultado = await this.prisma.valorCampoBeneficiario.groupBy({
+      by: ["valor"],
+      where: {
+        campo_id: campoId,
+        beneficiario: { proyecto_id: proyectoId },
+        valor: { not: null },
+      },
+      _count: { valor: true },
+    });
+
+    return resultado
+      .filter((r: any) => r.valor !== null)
+      .map((r: any) => ({
+        valor: r.valor as string,
+        count: r._count.valor,
+      }));
+  }
+
+  async obtenerValoresUnicosCampo(
+    proyectoId: string,
+    campoId: string,
+  ): Promise<string[]> {
+    const resultado = await this.prisma.valorCampoBeneficiario.groupBy({
+      by: ["valor"],
+      where: {
+        campo_id: campoId,
+        beneficiario: { proyecto_id: proyectoId },
+        valor: { not: null },
+      },
+      orderBy: { valor: "asc" },
+      _count: { valor: true },
+    });
+
+    return resultado
+      .map((item) => item.valor)
+      .filter((valor): valor is string => typeof valor === "string" && valor.trim().length > 0);
+  }
+
+  async contarConCondiciones(
+    proyectoId: string,
+    condiciones: { columnaId: string; valores: string[] }[],
+    filtroResponsable?: { columnaId: string; valor: string },
+  ): Promise<number> {
+    const condicionesValidas = condiciones.filter(
+      (c) => c.columnaId && Array.isArray(c.valores) && c.valores.length > 0,
+    );
+
+    const whereAnd: Prisma.BeneficiarioWhereInput[] = condicionesValidas.map((condicion) => ({
+      valores_campos: {
+        some: {
+          campo_id: condicion.columnaId,
+          valor: { in: condicion.valores },
+        },
+      },
+    }));
+
+    if (filtroResponsable?.columnaId && filtroResponsable.valor) {
+      whereAnd.push({
+        valores_campos: {
+          some: {
+            campo_id: filtroResponsable.columnaId,
+            valor: filtroResponsable.valor,
+          },
+        },
+      });
+    }
+
+    const where: Prisma.BeneficiarioWhereInput = {
+      proyecto_id: proyectoId,
+      ...(whereAnd.length > 0 ? { AND: whereAnd } : {}),
+    };
+
+    return this.prisma.beneficiario.count({ where });
+  }
+
   private mapearDb(beneficiario: any): Beneficiario {
     return new Beneficiario({
       id: beneficiario.id,

@@ -1,7 +1,8 @@
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, Prisma } from "@prisma/client";
 import {
   TablaConsolidada,
   ColumnaConsolidada,
+  ConfigTablaConsolidada,
 } from "../../../domain/entities/tabla-consolidada.entity.js";
 import { ITablaConsolidadaRepository } from "../../../domain/ports/repositories/tabla-consolidada.repository.port.js";
 
@@ -14,7 +15,11 @@ export class TablaConsolidadaPrismaRepository implements ITablaConsolidadaReposi
         ...(tabla.id && { id: tabla.id }),
         nombre: tabla.nombre,
         proyecto_id: tabla.proyectoId,
-        columnas: tabla.columnas as unknown as import("@prisma/client").Prisma.InputJsonValue,
+        tipo: tabla.tipo,
+        columnas: tabla.columnas as unknown as Prisma.InputJsonValue,
+        config: tabla.config
+          ? (tabla.config as unknown as Prisma.InputJsonValue)
+          : Prisma.DbNull,
         auto_charts: tabla.autoCharts,
         creado_by: tabla.creadoBy,
         fecha_creacion: tabla.fechaCreacion,
@@ -39,7 +44,9 @@ export class TablaConsolidadaPrismaRepository implements ITablaConsolidadaReposi
       id: tablaDB.id,
       nombre: tablaDB.nombre,
       proyectoId: tablaDB.proyecto_id,
+      tipo: (tablaDB.tipo as "DATOS" | "AGREGACION") ?? "DATOS",
       columnas: tablaDB.columnas as ColumnaConsolidada[],
+      config: tablaDB.config ? (tablaDB.config as ConfigTablaConsolidada) : null,
       autoCharts: tablaDB.auto_charts,
       creadoBy: tablaDB.creado_by,
       fechaCreacion: tablaDB.fecha_creacion,

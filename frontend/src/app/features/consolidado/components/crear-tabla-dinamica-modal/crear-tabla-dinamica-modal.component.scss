@@ -2,58 +2,24 @@
   display: contents;
 }
 
-// --- Search ---
-.search-toggle {
-  @apply p-0.5 rounded transition-colors;
+.mode-card {
+  @apply p-4 rounded-xl border-2 border-slate-200 bg-white text-left text-slate-700 transition-all;
 
   &:hover {
-    @apply text-primary-600;
+    @apply border-primary-300 text-primary-700;
   }
 }
 
-.search-toggle--active {
-  @apply text-primary-600;
+.mode-card--selected {
+  @apply border-primary-500 bg-primary-50 text-primary-700;
 }
 
-.search-input {
-  @apply w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-sm text-slate-900 placeholder-slate-400 outline-none transition-all;
-
-  &:focus {
-    @apply border-primary-400 ring-2 ring-primary-100;
-  }
+.chips-board {
+  @apply p-3 rounded-xl border border-slate-200 bg-slate-50/40 flex flex-wrap gap-2;
 }
 
-// --- Group header (collapse) ---
-.group-header {
-  @apply flex items-center justify-between w-full;
-}
-
-.chevron-icon {
-  transition: transform 200ms ease;
-}
-
-.chevron-icon--collapsed {
-  transform: rotate(-90deg);
-}
-
-// --- Accordion ---
-.accordion {
-  display: grid;
-  grid-template-rows: 1fr;
-  transition: grid-template-rows 250ms ease;
-}
-
-.accordion--collapsed {
-  grid-template-rows: 0fr;
-}
-
-.accordion__content {
-  overflow: hidden;
-}
-
-// --- Chips ---
 .chip {
-  @apply inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm border border-slate-200 bg-white text-slate-700 transition-all;
+  @apply inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs border border-slate-200 bg-white text-slate-700 transition-all;
 
   &:hover {
     @apply border-primary-300 text-primary-700;
@@ -61,47 +27,49 @@
 }
 
 .chip--selected {
-  @apply bg-primary-50 border-primary-300 text-primary-700;
+  @apply bg-primary-50 border-primary-400 text-primary-700;
 }
 
-// --- Badge ---
-.badge-count {
-  @apply px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wide bg-primary-500 text-white;
+.table-head {
+  @apply px-4 py-3 text-[11px] font-bold tracking-[0.12em] text-slate-500 text-left;
 }
 
-// --- Selected items ---
-.selected-item {
-  @apply flex items-center gap-3 p-3 rounded-xl bg-slate-100/80 border border-transparent transition-all;
+.table-cell {
+  @apply px-4 py-3 border-t border-slate-100;
+}
 
-  &:hover {
-    @apply border-slate-200;
+.pill {
+  @apply inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-medium border border-slate-200 bg-slate-50 text-slate-700;
+}
+
+.draft-input {
+  @apply w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-sm text-slate-900 outline-none transition-all placeholder:text-slate-400;
+
+  &:focus {
+    @apply border-primary-400 ring-2 ring-primary-100;
   }
 }
 
-// --- Drag & Drop ---
-.drag-placeholder {
-  @apply rounded-xl border-2 border-dashed border-primary-300 bg-primary-50/50;
-  min-height: 60px;
+.value-chip {
+  @apply inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-medium border border-slate-200 bg-slate-50 text-slate-600 transition-all cursor-pointer;
+
+  &:hover {
+    @apply border-primary-300 text-primary-700;
+  }
+
+  &--selected {
+    @apply bg-primary-50 border-primary-400 text-primary-700 font-semibold;
+  }
 }
 
-.cdk-drag-preview {
-  @apply flex items-center gap-3 p-3 rounded-xl bg-white border border-primary-300 shadow-lg;
+.add-row-btn {
+  @apply inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-500 text-white text-sm font-semibold transition-all hover:bg-primary-600;
+
+  &:disabled {
+    @apply opacity-50 cursor-not-allowed hover:bg-primary-500;
+  }
 }
 
-.cdk-drag-animating {
-  transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
-}
-
-.cdk-drop-list-dragging .selected-item:not(.cdk-drag-placeholder) {
-  transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
-}
-
-// --- Empty slot ---
-.empty-slot {
-  @apply border border-dashed border-slate-200 rounded-xl py-10 flex flex-col items-center justify-center gap-2 text-sm text-slate-500;
-}
-
-// --- State messages ---
 .state-message {
   @apply border border-dashed border-slate-200 rounded-xl px-4 py-8 text-sm text-slate-600 text-center bg-white;
 }
@@ -110,7 +78,6 @@
   @apply border-red-200 text-red-600 bg-red-50;
 }
 
-// --- Toggle switch ---
 .switch {
   width: 44px;
   height: 24px;

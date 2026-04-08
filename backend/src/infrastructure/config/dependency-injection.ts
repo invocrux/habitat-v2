@@ -50,6 +50,8 @@ import { CrearTablaConsolidadaUseCase } from "../../domain/use-cases/crear-tabla
 import { ListarTablasConsolidadasUseCase } from "../../domain/use-cases/listar-tablas-consolidadas.use-case.js";
 import { EliminarTablaConsolidadaUseCase } from "../../domain/use-cases/eliminar-tabla-consolidada.use-case.js";
 import { ObtenerDatosTablaConsolidadaUseCase } from "../../domain/use-cases/obtener-datos-tabla-consolidada.use-case.js";
+import { ObtenerValoresUnicosCampoUseCase } from "../../domain/use-cases/obtener-valores-unicos-campo.use-case.js";
+import { CalcularCantidadTablaConsolidadaUseCase } from "../../domain/use-cases/calcular-cantidad-tabla-consolidada.use-case.js";
 import { Server } from "socket.io";
 
 /**
@@ -445,12 +447,28 @@ export class DependencyInjectionContainer {
     );
   }
 
+  static obtenerValoresUnicosCampoUseCase() {
+    return new ObtenerValoresUnicosCampoUseCase(
+      this.obtenerProyectoRepository(),
+      this.obtenerBeneficiarioRepository(),
+    );
+  }
+
+  static obtenerCalcularCantidadTablaConsolidadaUseCase() {
+    return new CalcularCantidadTablaConsolidadaUseCase(
+      this.obtenerProyectoRepository(),
+      this.obtenerBeneficiarioRepository(),
+    );
+  }
+
   static obtenerConsolidadoController() {
     return new ConsolidadoController(
       this.obtenerCrearTablaConsolidadaUseCase(),
       this.obtenerListarTablasConsolidadasUseCase(),
       this.obtenerEliminarTablaConsolidadaUseCase(),
       this.obtenerDatosTablaConsolidadaUseCase(),
+      this.obtenerValoresUnicosCampoUseCase(),
+      this.obtenerCalcularCantidadTablaConsolidadaUseCase(),
     );
   }
 

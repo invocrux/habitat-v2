@@ -45,6 +45,20 @@ export class ConsolidadoRoutes {
       this.autenticacionMiddleware.ejecutar,
       this.consolidadoController.obtenerDatos.bind(this.consolidadoController),
     );
+
+    // GET /api/proyectos/:proyectoId/tablas-consolidadas/columnas/:columnaId/valores-unicos
+    this.router.get(
+      "/:proyectoId/tablas-consolidadas/columnas/:columnaId/valores-unicos",
+      this.autenticacionMiddleware.ejecutar,
+      this.consolidadoController.obtenerValoresUnicosCampo.bind(this.consolidadoController),
+    );
+
+    // POST /api/proyectos/:proyectoId/tablas-consolidadas/calcular-cantidad
+    this.router.post(
+      "/:proyectoId/tablas-consolidadas/calcular-cantidad",
+      this.autenticacionMiddleware.ejecutar,
+      this.consolidadoController.calcularCantidad.bind(this.consolidadoController),
+    );
   }
 
   obtenerRouter(): Router {

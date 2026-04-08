@@ -1,14 +1,16 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { of } from 'rxjs';
 import { SelectedProjectService } from '@core/services/selected-project.service';
 import { FasesService } from '@features/fases/services/fases.service';
+import { ConsolidadoService } from '../../services/consolidado.service';
 
 import { CrearTablaDinamicaModalComponent } from './crear-tabla-dinamica-modal.component';
 
 describe('CrearTablaDinamicaModalComponent', () => {
   let component: CrearTablaDinamicaModalComponent;
   let fixture: ComponentFixture<CrearTablaDinamicaModalComponent>;
+  let consolidadoServiceMock: jasmine.SpyObj<ConsolidadoService>;
 
   beforeEach(async () => {
     const fasesServiceMock = jasmine.createSpyObj<FasesService>('FasesService', ['obtenerColumnasProyecto']);
@@ -19,7 +21,7 @@ describe('CrearTablaDinamicaModalComponent', () => {
         columns: [
           {
             id: 'c1',
-            fieldName: 'Nombre Proyecto',
+            fieldName: 'Formulador',
             dataType: 'TEXTO',
             fase: 'FORMULACION',
             esBasico: false,
@@ -32,26 +34,40 @@ describe('CrearTablaDinamicaModalComponent', () => {
           },
           {
             id: 'c2',
-            fieldName: 'Monto Facturado',
-            dataType: 'NUMERO',
-            fase: 'FACTURACION',
+            fieldName: 'Estado',
+            dataType: 'LIST',
+            fase: 'FORMULACION',
             esBasico: false,
             esIdentificador: false,
             orden: 2,
             definesProcess: false,
             processType: null,
             stageNumber: null,
-            opciones: [],
+            opciones: ['APTA', 'NO APTA'],
           },
         ],
       }),
     );
+
+    consolidadoServiceMock = jasmine.createSpyObj<ConsolidadoService>(
+      'ConsolidadoService',
+      ['obtenerValoresUnicosCampo', 'calcularCantidad'],
+    );
+
+    consolidadoServiceMock.obtenerValoresUnicosCampo.and.callFake((_, columnaId: string) => {
+      if (columnaId === 'c1') {
+        return of({ valores: ['Camilo R', 'Kevin B'] });
+      }
+      return of({ valores: ['APTA', 'NO APTA'] });
+    });
+    consolidadoServiceMock.calcularCantidad.and.returnValue(of({ cantidad: 5 }));
 
     await TestBed.configureTestingModule({
       imports: [CrearTablaDinamicaModalComponent],
       providers: [
         provideNoopAnimations(),
         { provide: FasesService, useValue: fasesServiceMock },
+        { provide: ConsolidadoService, useValue: consolidadoServiceMock },
         { provide: SelectedProjectService, useValue: { projectId: () => 'p1' } },
       ],
     }).compileComponents();
@@ -64,59 +80,53 @@ describe('CrearTablaDinamicaModalComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+    expect(component.availableColumns().length).toBe(2);
   });
 
-  it('should start with empty selection', () => {
-    expect(component.selectedColumns().length).toBe(0);
-  });
+  it('should require responsible column and value in step 2', fakeAsync(() => {
+    component.seleccionarModo('RESPONSABLE');
+    component.nextStep();
 
-  it('should add and remove columns', () => {
-    const group = component.availableGroups()[0];
-    const column = group.columns[0];
+    expect(component.currentStep()).toBe(2);
+    expect(component.canContinue()).toBeFalse();
 
-    component.addColumn(group, column);
-    expect(component.selectedColumns().some((item) => item.id === column.id)).toBeTrue();
+    component.seleccionarColumnaResponsable('c1');
+    tick();
 
-    component.removeColumn(column.id);
-    expect(component.selectedColumns().some((item) => item.id === column.id)).toBeFalse();
-  });
+    expect(component.responsableValues().length).toBe(2);
 
-  it('should not emit confirmed without valid name', () => {
+    component.seleccionarValorResponsable('Camilo R');
+    expect(component.canContinue()).toBeTrue();
+  }));
+
+  it('should add row and emit payload for project mode', fakeAsync(() => {
     const emitSpy = spyOn(component.confirmed, 'emit');
-    component.selectedColumns.set([{ id: 'c1', label: 'Nombre Proyecto', fase: 'FORMULACION' }]);
 
-    component.onConfirm();
+    component.seleccionarModo('PROYECTO');
+    component.nextStep();
 
-    expect(emitSpy).not.toHaveBeenCalled();
-  });
+    component.tableNameControl.setValue('Tabla General');
+    component.draftNameControl.setValue('Habilitados');
 
-  it('should emit confirmed with tableName when form is valid', () => {
-    const emitSpy = spyOn(component.confirmed, 'emit');
-    component.nameControl.setValue('Mi Tabla');
-    component.selectedColumns.set([{ id: 'c1', label: 'Nombre Proyecto', fase: 'FORMULACION' }]);
+    component.toggleColumnaBorrador('c2');
+    tick();
+
+    component.selectedValuesByColumn.set({ c2: ['APTA'] });
+    component.draftCantidad.set(5);
+
+    component.agregarNuevaFila();
+    expect(component.filasConstruidas().length).toBe(1);
 
     component.onConfirm();
 
     expect(emitSpy).toHaveBeenCalledWith(
-      jasmine.objectContaining({ tableName: 'Mi Tabla' }),
+      jasmine.objectContaining({
+        tableName: 'Tabla General',
+        tipo: 'AGREGACION',
+        config: jasmine.objectContaining({
+          modoConstruccion: 'PROYECTO',
+        }),
+      }),
     );
-  });
-
-  it('should filter groups by search term', () => {
-    component.searchTerm.set('monto');
-    const filtered = component.filteredGroups();
-
-    expect(filtered.length).toBe(1);
-    expect(filtered[0].key).toBe('FACTURACION');
-  });
-
-  it('should toggle group collapse', () => {
-    expect(component.isGroupCollapsed('FORMULACION')).toBeFalse();
-
-    component.toggleGroup('FORMULACION');
-    expect(component.isGroupCollapsed('FORMULACION')).toBeTrue();
-
-    component.toggleGroup('FORMULACION');
-    expect(component.isGroupCollapsed('FORMULACION')).toBeFalse();
-  });
+  }));
 });
