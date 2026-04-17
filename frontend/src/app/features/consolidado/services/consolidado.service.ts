@@ -80,6 +80,7 @@ export interface DatosTablaResponse {
 
 export interface ValoresUnicosCampoResponse {
   valores: string[];
+  tieneVacios: boolean;
 }
 
 @Injectable({

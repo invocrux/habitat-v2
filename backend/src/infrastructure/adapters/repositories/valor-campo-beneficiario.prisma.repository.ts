@@ -3,6 +3,8 @@ import { ValorCampoBeneficiario } from "../../../domain/entities/valor-campo-ben
 import { IValorCampoBeneficiarioRepository } from "../../../domain/ports/repositories/valor-campo-beneficiario.repository.port.js";
 
 export class ValorCampoBeneficiarioPrismaRepository implements IValorCampoBeneficiarioRepository {
+  private static readonly CREATE_MANY_BATCH_SIZE = 2000;
+
   constructor(private readonly prisma: PrismaClient) {}
 
   async crearValor(valor: ValorCampoBeneficiario): Promise<ValorCampoBeneficiario> {
@@ -20,15 +22,22 @@ export class ValorCampoBeneficiarioPrismaRepository implements IValorCampoBenefi
   }
 
   async crearMuchosValores(valores: ValorCampoBeneficiario[]): Promise<ValorCampoBeneficiario[]> {
-    // Un solo INSERT con todos los registros (mucho más rápido)
-    await this.prisma.valorCampoBeneficiario.createMany({
-      data: valores.map((v) => ({
-        campo_id: v.campoId,
-        beneficiario_id: v.beneficiarioId,
-        valor: v.valor,
-        modificado_by: v.modificadoBy,
-        fecha_creacion: v.fechaCreacion,
-      })),
+    if (valores.length === 0) return [];
+
+    await this.prisma.$transaction(async (tx) => {
+      for (let i = 0; i < valores.length; i += ValorCampoBeneficiarioPrismaRepository.CREATE_MANY_BATCH_SIZE) {
+        const batch = valores.slice(i, i + ValorCampoBeneficiarioPrismaRepository.CREATE_MANY_BATCH_SIZE);
+
+        await tx.valorCampoBeneficiario.createMany({
+          data: batch.map((v) => ({
+            campo_id: v.campoId,
+            beneficiario_id: v.beneficiarioId,
+            valor: v.valor,
+            modificado_by: v.modificadoBy,
+            fecha_creacion: v.fechaCreacion,
+          })),
+        });
+      }
     });
 
     // createMany no retorna los registros, pero para import no necesitamos los IDs

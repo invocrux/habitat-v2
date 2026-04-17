@@ -73,11 +73,12 @@ export interface IBeneficiarioRepository {
 
   /**
    * Obtiene valores únicos reales de un campo para beneficiarios del proyecto.
+   * También indica si existen registros con el campo vacío o nulo.
    */
   obtenerValoresUnicosCampo(
     proyectoId: string,
     campoId: string,
-  ): Promise<string[]>;
+  ): Promise<{ valores: string[]; tieneVacios: boolean }>;
 
   /**
    * Cuenta beneficiarios aplicando múltiples condiciones (AND) y filtro opcional por responsable.

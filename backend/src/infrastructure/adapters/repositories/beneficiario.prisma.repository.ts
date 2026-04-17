@@ -11,6 +11,8 @@ import {
 } from "../../../domain/ports/repositories/beneficiario.repository.port.js";
 
 export class BeneficiarioPrismaRepository implements IBeneficiarioRepository {
+  private static readonly CREATE_MANY_BATCH_SIZE = 2000;
+
   constructor(private readonly prisma: PrismaClient) {}
 
   async crearBeneficiario(beneficiario: Beneficiario): Promise<Beneficiario> {
@@ -31,6 +33,8 @@ export class BeneficiarioPrismaRepository implements IBeneficiarioRepository {
   async crearMuchosBeneficiarios(
     beneficiarios: Beneficiario[],
   ): Promise<Beneficiario[]> {
+    if (beneficiarios.length === 0) return [];
+
     // Generar UUIDs antes del insert para poder retornarlos
     const { randomUUID } = await import("crypto");
     const beneficiariosConId = beneficiarios.map((b) => ({
@@ -42,9 +46,14 @@ export class BeneficiarioPrismaRepository implements IBeneficiarioRepository {
       fecha_actualizacion: b.fechaActualizacion,
     }));
 
-    // Un solo INSERT con todos los registros
-    await this.prisma.beneficiario.createMany({
-      data: beneficiariosConId,
+    await this.prisma.$transaction(async (tx) => {
+      for (let i = 0; i < beneficiariosConId.length; i += BeneficiarioPrismaRepository.CREATE_MANY_BATCH_SIZE) {
+        const batch = beneficiariosConId.slice(i, i + BeneficiarioPrismaRepository.CREATE_MANY_BATCH_SIZE);
+
+        await tx.beneficiario.createMany({
+          data: batch,
+        });
+      }
     });
 
     // Retornar las entidades con los IDs generados
@@ -244,21 +253,38 @@ export class BeneficiarioPrismaRepository implements IBeneficiarioRepository {
   async obtenerValoresUnicosCampo(
     proyectoId: string,
     campoId: string,
-  ): Promise<string[]> {
-    const resultado = await this.prisma.valorCampoBeneficiario.groupBy({
-      by: ["valor"],
-      where: {
-        campo_id: campoId,
-        beneficiario: { proyecto_id: proyectoId },
-        valor: { not: null },
-      },
-      orderBy: { valor: "asc" },
-      _count: { valor: true },
-    });
+  ): Promise<{ valores: string[]; tieneVacios: boolean }> {
+    const [resultado, countVacios] = await Promise.all([
+      this.prisma.valorCampoBeneficiario.groupBy({
+        by: ["valor"],
+        where: {
+          campo_id: campoId,
+          beneficiario: { proyecto_id: proyectoId },
+          valor: { not: null },
+        },
+        orderBy: { valor: "asc" },
+        _count: { valor: true },
+      }),
+      this.prisma.beneficiario.count({
+        where: {
+          proyecto_id: proyectoId,
+          NOT: {
+            valores_campos: {
+              some: {
+                campo_id: campoId,
+                valor: { not: null, gt: "" },
+              },
+            },
+          },
+        },
+      }),
+    ]);
 
-    return resultado
+    const valores = resultado
       .map((item) => item.valor)
       .filter((valor): valor is string => typeof valor === "string" && valor.trim().length > 0);
+
+    return { valores, tieneVacios: countVacios > 0 };
   }
 
   async contarConCondiciones(
@@ -266,18 +292,66 @@ export class BeneficiarioPrismaRepository implements IBeneficiarioRepository {
     condiciones: { columnaId: string; valores: string[] }[],
     filtroResponsable?: { columnaId: string; valor: string },
   ): Promise<number> {
+    const EMPTY_SENTINEL = "__EMPTY__";
+
     const condicionesValidas = condiciones.filter(
       (c) => c.columnaId && Array.isArray(c.valores) && c.valores.length > 0,
     );
 
-    const whereAnd: Prisma.BeneficiarioWhereInput[] = condicionesValidas.map((condicion) => ({
-      valores_campos: {
-        some: {
-          campo_id: condicion.columnaId,
-          valor: { in: condicion.valores },
+    const whereAnd: Prisma.BeneficiarioWhereInput[] = condicionesValidas.map((condicion) => {
+      const tieneVacios = condicion.valores.includes(EMPTY_SENTINEL);
+      const valoresReales = condicion.valores.filter((v) => v !== EMPTY_SENTINEL);
+
+      if (tieneVacios && valoresReales.length === 0) {
+        // Solo vacíos: beneficiarios sin valor para ese campo
+        return {
+          NOT: {
+            valores_campos: {
+              some: {
+                campo_id: condicion.columnaId,
+                valor: { not: null, gt: "" },
+              },
+            },
+          },
+        };
+      }
+
+      if (tieneVacios && valoresReales.length > 0) {
+        // Vacíos + valores reales: OR entre ambos
+        return {
+          OR: [
+            {
+              valores_campos: {
+                some: {
+                  campo_id: condicion.columnaId,
+                  valor: { in: valoresReales },
+                },
+              },
+            },
+            {
+              NOT: {
+                valores_campos: {
+                  some: {
+                    campo_id: condicion.columnaId,
+                    valor: { not: null, gt: "" },
+                  },
+                },
+              },
+            },
+          ],
+        };
+      }
+
+      // Solo valores reales
+      return {
+        valores_campos: {
+          some: {
+            campo_id: condicion.columnaId,
+            valor: { in: valoresReales },
+          },
         },
-      },
-    }));
+      };
+    });
 
     if (filtroResponsable?.columnaId && filtroResponsable.valor) {
       whereAnd.push({

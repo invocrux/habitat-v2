@@ -12,7 +12,6 @@ import { FormFieldComponent } from '@shared/components/form-field/form-field.com
 import { FormSelectComponent, SelectOption } from '@shared/components/form-select/form-select.component';
 import { SelectedProjectService } from '@core/services/selected-project.service';
 import { ColumnaProyectoResponse, FasesService } from '@features/fases/services/fases.service';
-import { ToastService } from '@shared/services/toast.service';
 import { ConsolidadoService } from '../../services/consolidado.service';
 
 interface AvailableColumn {
@@ -67,7 +66,6 @@ export class CrearTablaDinamicaModalComponent {
   private readonly fasesService = inject(FasesService);
   private readonly consolidadoService = inject(ConsolidadoService);
   private readonly selectedProjectService = inject(SelectedProjectService);
-  private readonly toastService = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
 
   private debounceTimer: ReturnType<typeof setTimeout> | null = null;
@@ -101,6 +99,7 @@ export class CrearTablaDinamicaModalComponent {
 
   readonly selectedColumnIds = signal<string[]>([]);
   readonly columnValuesCache = signal<Record<string, string[]>>({});
+  readonly columnHasEmptyCache = signal<Record<string, boolean>>({});
   readonly selectedValuesByColumn = signal<Record<string, string[]>>({});
   readonly loadingValuesByColumn = signal<Record<string, boolean>>({});
 
@@ -144,31 +143,20 @@ export class CrearTablaDinamicaModalComponent {
 
     return this.columnasBorrador()
       .map((col) => {
-        const opciones = this.columnValuesCache()[col.id] ?? [];
         const valores = selectedValues[col.id] ?? [];
-        const valoresNormalizados = valores.length > 0
-          ? valores
-          : opciones.length === 1
-            ? [opciones[0]]
-            : [];
-
-        if (valoresNormalizados.length === 0) {
-          return null;
-        }
-
         return {
           columnaId: col.id,
           columnaLabel: col.label,
-          valores: valoresNormalizados,
+          valores,
         };
-      })
-      .filter((item): item is CondicionFila => !!item);
+      });
   });
 
   readonly canAddRow = computed(() => {
     return this.isDraftNameValid()
       && this.columnasBorrador().length > 0
       && this.condicionesBorrador().length === this.columnasBorrador().length
+      && this.condicionesBorrador().every((c) => c.valores.length > 0)
       && this.draftCantidad() !== null
       && !this.calculandoCantidad();
   });
@@ -291,6 +279,10 @@ export class CrearTablaDinamicaModalComponent {
       const selectedValues = { ...this.selectedValuesByColumn() };
       delete selectedValues[columnaId];
       this.selectedValuesByColumn.set(selectedValues);
+
+      const hasEmptyCache = { ...this.columnHasEmptyCache() };
+      delete hasEmptyCache[columnaId];
+      this.columnHasEmptyCache.set(hasEmptyCache);
       return;
     }
 
@@ -300,10 +292,39 @@ export class CrearTablaDinamicaModalComponent {
 
   toggleValueChip(columnaId: string, valor: string): void {
     const current = this.selectedValuesByColumn()[columnaId] ?? [];
-    const updated = current.includes(valor)
-      ? current.filter((v) => v !== valor)
-      : [...current, valor];
+
+    // "Vacíos" es exclusivo: al activarse deselecciona los demás
+    if (valor === '__EMPTY__') {
+      const next = current.includes('__EMPTY__') ? [] : ['__EMPTY__'];
+      this.selectedValuesByColumn.update((prev) => ({ ...prev, [columnaId]: next }));
+      return;
+    }
+
+    // Valor real: toggle estándar. Si "__EMPTY__" estaba activo, lo quitamos
+    const sinVacios = current.filter((v) => v !== '__EMPTY__');
+    const updated = sinVacios.includes(valor)
+      ? sinVacios.filter((v) => v !== valor)
+      : [...sinVacios, valor];
     this.selectedValuesByColumn.update((prev) => ({ ...prev, [columnaId]: updated }));
+  }
+
+  selectAllValues(columnaId: string): void {
+    if (this.areAllValuesSelected(columnaId)) {
+      this.selectedValuesByColumn.update((prev) => ({ ...prev, [columnaId]: [] }));
+      return;
+    }
+    const opciones = this.columnValuesCache()[columnaId] ?? [];
+    const tieneVacios = this.columnHasEmptyCache()[columnaId] === true;
+    const todos = tieneVacios ? [...opciones, '__EMPTY__'] : [...opciones];
+    this.selectedValuesByColumn.update((prev) => ({ ...prev, [columnaId]: todos }));
+  }
+
+  areAllValuesSelected(columnaId: string): boolean {
+    const opciones = this.columnValuesCache()[columnaId] ?? [];
+    const tieneVacios = this.columnHasEmptyCache()[columnaId] === true;
+    const seleccionados = this.selectedValuesByColumn()[columnaId] ?? [];
+    const totalEsperado = opciones.length + (tieneVacios ? 1 : 0);
+    return totalEsperado > 0 && seleccionados.length === totalEsperado;
   }
 
   isColumnSelected(columnaId: string): boolean {
@@ -316,6 +337,10 @@ export class CrearTablaDinamicaModalComponent {
 
   getColumnValues(columnaId: string): string[] {
     return this.columnValuesCache()[columnaId] ?? [];
+  }
+
+  columnTieneVacios(columnaId: string): boolean {
+    return this.columnHasEmptyCache()[columnaId] === true;
   }
 
   isLoadingColumnValues(columnaId: string): boolean {
@@ -525,19 +550,9 @@ export class CrearTablaDinamicaModalComponent {
         }),
       )
       .subscribe((response) => {
-        const valores = response.valores;
+        const { valores, tieneVacios } = response;
         this.columnValuesCache.update((current) => ({ ...current, [columnaId]: valores }));
-
-        if (valores.length === 0) {
-          const col = this.availableColumns().find((c) => c.id === columnaId);
-          this.toastService.warning({
-            title: 'Columna sin datos',
-            message: `"${col?.label ?? columnaId}" no tiene valores registrados y no fue agregada.`,
-          });
-          // Desseleccionar la columna
-          this.selectedColumnIds.set(this.selectedColumnIds().filter((id) => id !== columnaId));
-          return;
-        }
+        this.columnHasEmptyCache.update((current) => ({ ...current, [columnaId]: tieneVacios }));
 
         if (valores.length === 1) {
           this.selectedValuesByColumn.update((current) => ({
@@ -576,6 +591,10 @@ export class CrearTablaDinamicaModalComponent {
     }
 
     if (this.condicionesBorrador().length !== this.columnasBorrador().length) {
+      return false;
+    }
+
+    if (this.condicionesBorrador().some((c) => c.valores.length === 0)) {
       return false;
     }
 
@@ -660,6 +679,7 @@ export class CrearTablaDinamicaModalComponent {
 
     this.selectedColumnIds.set([]);
     this.columnValuesCache.set({});
+    this.columnHasEmptyCache.set({});
     this.selectedValuesByColumn.set({});
     this.loadingValuesByColumn.set({});
 

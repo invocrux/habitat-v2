@@ -60,6 +60,26 @@
   &--selected {
     @apply bg-primary-50 border-primary-400 text-primary-700 font-semibold;
   }
+
+  &--all {
+    &:hover {
+      @apply border-emerald-300 text-emerald-700;
+    }
+
+    &.value-chip--selected {
+      @apply bg-emerald-100 border-emerald-400 text-emerald-700 font-semibold;
+    }
+  }
+
+  &--empty {
+    &:hover {
+      @apply border-amber-300 text-amber-700;
+    }
+
+    &.value-chip--selected {
+      @apply bg-amber-100 border-amber-400 text-amber-700 font-semibold;
+    }
+  }
 }
 
 .add-row-btn {

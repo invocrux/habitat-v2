@@ -3,6 +3,7 @@ import { IBeneficiarioRepository } from "../ports/repositories/beneficiario.repo
 
 export interface ObtenerValoresUnicosCampoResponse {
   valores: string[];
+  tieneVacios: boolean;
 }
 
 export class ObtenerValoresUnicosCampoUseCase {
@@ -20,11 +21,11 @@ export class ObtenerValoresUnicosCampoUseCase {
       throw new Error("Proyecto no encontrado");
     }
 
-    const valores = await this.beneficiarioRepository.obtenerValoresUnicosCampo(
+    const resultado = await this.beneficiarioRepository.obtenerValoresUnicosCampo(
       proyectoId,
       columnaId,
     );
 
-    return { valores };
+    return resultado;
   }
 }

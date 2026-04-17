@@ -70,6 +70,7 @@ export class App {
     const allowedOrigins = process.env.ALLOWED_ORIGINS?.split(",") || [
       "http://localhost:4200",
     ];
+    const requestBodyLimit = process.env.REQUEST_BODY_LIMIT || "15mb";
 
     this.app.use(
       cors({
@@ -78,8 +79,8 @@ export class App {
       }),
     );
 
-    this.app.use(express.json());
-    this.app.use(express.urlencoded({ extended: true }));
+    this.app.use(express.json({ limit: requestBodyLimit }));
+    this.app.use(express.urlencoded({ extended: true, limit: requestBodyLimit }));
   }
 
   obtenerApp(): Express {

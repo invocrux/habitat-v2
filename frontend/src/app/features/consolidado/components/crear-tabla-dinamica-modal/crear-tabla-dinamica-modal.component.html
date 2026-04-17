@@ -214,10 +214,20 @@
                                     <span class="inline-block w-3 h-3 border-2 border-slate-300 border-t-primary-500 rounded-full animate-spin"></span>
                                     Cargando...
                                   </span>
-                                } @else if (getColumnValues(col.id).length === 1) {
+                                } @else if (getColumnValues(col.id).length === 0 && !columnTieneVacios(col.id)) {
+                                  <span class="text-xs text-amber-500 font-medium">Sin datos registrados</span>
+                                } @else if (getColumnValues(col.id).length === 1 && !columnTieneVacios(col.id)) {
                                   <span class="pill">{{ getColumnValues(col.id)[0] }}</span>
                                 } @else {
                                   <div class="flex flex-wrap gap-1.5">
+                                    @if ((getColumnValues(col.id).length + (columnTieneVacios(col.id) ? 1 : 0)) > 2) {
+                                      <button
+                                        type="button"
+                                        class="value-chip value-chip--all"
+                                        [class.value-chip--selected]="areAllValuesSelected(col.id)"
+                                        (click)="selectAllValues(col.id)"
+                                      >Todos</button>
+                                    }
                                     @for (valor of getColumnValues(col.id); track valor) {
                                       <button
                                         type="button"
@@ -225,6 +235,14 @@
                                         [class.value-chip--selected]="isValueSelected(col.id, valor)"
                                         (click)="toggleValueChip(col.id, valor)"
                                       >{{ valor }}</button>
+                                    }
+                                    @if (columnTieneVacios(col.id)) {
+                                      <button
+                                        type="button"
+                                        class="value-chip value-chip--empty"
+                                        [class.value-chip--selected]="isValueSelected(col.id, '__EMPTY__')"
+                                        (click)="toggleValueChip(col.id, '__EMPTY__')"
+                                      >Vacíos</button>
                                     }
                                   </div>
                                 }
@@ -263,7 +281,7 @@
                             <div class="flex flex-wrap gap-1.5">
                               @for (cond of fila.condiciones; track cond.columnaId) {
                                 @for (valor of cond.valores; track valor) {
-                                  <span class="pill">{{ valor }}</span>
+                                  <span class="pill">{{ valor === '__EMPTY__' ? 'Vacíos' : valor }}</span>
                                 }
                               }
                             </div>
