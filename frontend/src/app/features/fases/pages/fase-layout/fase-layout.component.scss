@@ -1,9 +1,59 @@
 .fase-layout {
   @apply flex flex-col h-full;
+  padding: 1.5rem 1.5rem 0;
+}
+
+.fase-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin-bottom: 1rem;
+}
+
+// Summary row — micro-stats below header
+.summary-row {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.summary-stat {
+  display: flex;
+  align-items: baseline;
+  gap: 0.375rem;
+
+  &__value {
+    font-family: 'Source Code Pro', monospace;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #0f172a;
+  }
+
+  &__label {
+    font-family: 'Source Code Pro', monospace;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  &--pending &__value {
+    color: #F97415;
+  }
+}
+
+.summary-dot {
+  width: 0.25rem;
+  height: 0.25rem;
+  border-radius: 9999px;
+  background: #e2e8f0;
+  flex-shrink: 0;
 }
 
 .toolbar-container {
-  @apply border-b border-gray-100 bg-white;
+  // No extra wrapper needed — toolbar has its own border
 }
 
 .table-container {
@@ -12,20 +62,24 @@
 
 .empty-state {
   @apply flex flex-col items-center justify-center py-16 text-gray-400;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.5rem;
+  margin-top: 0.25rem;
 
   &__icon {
     @apply mb-4 text-gray-300;
   }
 
   &__title {
-    @apply text-lg font-medium text-gray-600 mb-1;
+    font-family: 'Manrope', sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    @apply text-gray-600 mb-1;
   }
 
   &__subtitle {
-    @apply text-sm text-gray-400;
+    font-size: 0.875rem;
+    @apply text-gray-400;
   }
-}
-
-.info-footer {
-  @apply px-6 py-3 border-t border-gray-100 bg-gray-50;
 }

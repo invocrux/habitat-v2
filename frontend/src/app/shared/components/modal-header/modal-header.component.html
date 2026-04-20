@@ -1,21 +1,27 @@
-<header class="flex items-start justify-between px-6 py-4 border-b border-slate-100">
+<header class="flex items-start justify-between px-6 py-4 border-b border-slate-200">
   <div class="flex items-start gap-3">
     @if (icon()) {
-      <ng-icon [name]="icon()!" class="text-primary-500 mt-0.5" size="22" />
+      <div class="mt-0.5 p-1.5 rounded-md bg-primary-50">
+        <ng-icon [name]="icon()!" class="text-primary-600" size="18" />
+      </div>
     }
     <div>
-      <h2 class="text-slate-900 text-lg font-semibold tracking-tight">{{ title() }}</h2>
+      @if (label()) {
+        <p class="font-mono-label text-slate-400 mb-0.5">{{ label() }}</p>
+      }
+      <h2 class="text-slate-900 text-base font-semibold tracking-tight leading-snug">{{ title() }}</h2>
       @if (subtitle()) {
-        <p class="text-sm text-slate-600 mt-1">{{ subtitle() }}</p>
+        <p class="text-sm text-slate-500 mt-0.5 leading-snug">{{ subtitle() }}</p>
       }
     </div>
   </div>
   
   <button 
     type="button"
-    class="p-2 hover:bg-slate-100 rounded-full transition-colors group"
+    class="p-1.5 hover:bg-slate-100 rounded-md transition-colors group flex-shrink-0 ml-4"
     (click)="onClose()"
+    aria-label="Cerrar"
   >
-    <ng-icon name="lucideX" class="text-slate-400 group-hover:text-slate-600" size="20" />
+    <ng-icon name="lucideX" class="text-slate-400 group-hover:text-slate-600" size="18" />
   </button>
 </header>

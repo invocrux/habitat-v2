@@ -1,12 +1,13 @@
-<div class="space-y-6 pb-8">
-  <!-- Table card -->
-  <div class="w-full bg-white rounded-xl shadow-[0_10px_30px_-5px_rgba(20,27,43,0.04)] border border-slate-200/60 overflow-hidden flex flex-col">
-    <!-- Header -->
-    <div class="p-6 border-b border-slate-100 flex justify-between items-center">
-      <div class="flex items-center gap-3">
-        <h3 class="font-semibold text-lg text-slate-900 uppercase">{{ tabla().nombre }}</h3>
+<div class="view-shell">
+  <!-- Card: main table -->
+  <div class="table-card">
+    <!-- Card header -->
+    <div class="table-card__header">
+      <div class="table-card__title">
+        <span class="table-card__name">{{ tabla().nombre }}</span>
+        <span class="table-card__type">{{ tabla().tipo }}</span>
       </div>
-      <span class="text-sm text-slate-400">{{ rowCount() }} registros</span>
+      <span class="table-card__meta">{{ rowCount() }} registros</span>
     </div>
 
     <!-- Loading state -->
@@ -25,29 +26,29 @@
       @if (tabla().tipo === 'AGREGACION') {
         <!-- ══ Vista AGREGACION ══ -->
         @if (itemsAgregacion().length === 0) {
-          <div class="p-12 text-center text-sm text-slate-500">
-            No hay datos para mostrar. Verifica que las filas configuradas tengan condiciones válidas.
+          <div class="table-card__empty">
+            No hay datos para mostrar. Verificá que las filas configuradas tengan condiciones válidas.
           </div>
         } @else {
-          <div class="divide-y divide-slate-100">
-            <!-- Encabezado de la tabla -->
-            <div class="grid grid-cols-[1fr_120px] px-6 py-3 bg-slate-50">
-              <span class="text-xs font-bold tracking-[0.12em] uppercase text-slate-500">{{ campoLabel() }}</span>
-              <span class="text-xs font-bold tracking-[0.12em] uppercase text-slate-500 text-right">CANTIDAD</span>
+          <div class="agr-list">
+            <!-- Header -->
+            <div class="agr-list__header">
+              <span class="agr-list__col-label">{{ campoLabel() }}</span>
+              <span class="agr-list__col-count">CANTIDAD</span>
             </div>
-            <!-- Filas -->
-            @for (item of itemsAgregacion(); track item.valor) {              <div class="grid grid-cols-[1fr_120px] px-6 py-4 hover:bg-slate-50/60 transition-colors">
-                <div class="flex items-center gap-3">
-                  <!-- Barra proporcional -->
-                  <div class="flex-1 max-w-[200px] h-1.5 rounded-full bg-slate-100 overflow-hidden">
+            <!-- Rows -->
+            @for (item of itemsAgregacion(); track item.valor) {
+              <div class="agr-list__row">
+                <div class="agr-list__bar-wrap">
+                  <div class="agr-list__bar-track">
                     <div
-                      class="h-full rounded-full bg-primary-400 transition-all"
+                      class="agr-list__bar-fill"
                       [style.width.%]="totalAgregacion() > 0 ? (item.count / totalAgregacion()) * 100 : 0"
                     ></div>
                   </div>
-                  <span class="text-sm font-medium text-slate-800">{{ item.valor }}</span>
+                  <span class="agr-list__val">{{ item.valor }}</span>
                 </div>
-                <span class="text-sm font-semibold text-slate-900 text-right tabular-nums">{{ item.count }}</span>
+                <span class="agr-list__count">{{ item.count }}</span>
               </div>
             }
           </div>
@@ -71,9 +72,8 @@
   <!-- Charts row (only if autoCharts) -->
   @if (tabla().autoCharts && !isLoading()) {
     @if (tabla().tipo === 'AGREGACION' && itemsAgregacion().length > 0) {
-      <!-- Donut dinámico con datos reales para AGREGACION -->
-      <div class="bg-white p-6 rounded-xl shadow-[0_10px_30px_-5px_rgba(20,27,43,0.04)] border border-slate-200/60">
-        <h4 class="text-sm font-semibold text-slate-700 mb-4">Distribución por {{ campoLabel() }}</h4>
+      <div class="chart-card">
+        <h4 class="chart-card__title">Distribución por {{ campoLabel() }}</h4>
         <apx-chart
           [series]="donutSeries()"
           [chart]="donutChartOptions.chart"
@@ -85,10 +85,9 @@
         />
       </div>
     } @else if (tabla().tipo === 'DATOS') {
-      <div class="grid grid-cols-12 gap-6">
-        <!-- Donut (5/12) -->
-        <div class="col-span-12 lg:col-span-5 bg-white p-6 rounded-xl shadow-[0_10px_30px_-5px_rgba(20,27,43,0.04)] border border-slate-200/60">
-          <h4 class="text-sm font-semibold text-slate-700 mb-4">Distribución</h4>
+      <div class="charts-grid">
+        <div class="chart-card">
+          <h4 class="chart-card__title">Distribución</h4>
           <apx-chart
             [series]="[65, 25, 10]"
             [chart]="donutChartOptions.chart"
@@ -99,10 +98,8 @@
             [plotOptions]="donutChartOptions.plotOptions"
           />
         </div>
-
-        <!-- Bar (7/12) -->
-        <div class="col-span-12 lg:col-span-7 bg-white p-6 rounded-xl shadow-[0_10px_30px_-5px_rgba(20,27,43,0.04)] border border-slate-200/60">
-          <h4 class="text-sm font-semibold text-slate-700 mb-4">Registros por período</h4>
+        <div class="chart-card chart-card--wide">
+          <h4 class="chart-card__title">Registros por período</h4>
           <apx-chart
             [series]="barSeries"
             [chart]="barChartOptions.chart"

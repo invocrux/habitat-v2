@@ -1,8 +1,8 @@
-<div class="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
+<div class="hp-table-shell">
   <!-- Scrollable Table Container -->
   <div class="overflow-x-auto">
     <table class="w-full text-left text-sm border-collapse">
-      <thead class="bg-gray-50 border-b border-gray-200 sticky top-0">
+      <thead class="bg-slate-50 border-b border-slate-200 sticky top-0">
         <tr>
           @for (header of displayHeaders(); track header.key; let idx = $index) {
             <th
@@ -16,10 +16,9 @@
               [class.drag-over]="dragOverIndex() === idx"
               [style.width]="getColumnWidth(header)"
               [style.min-width]="getColumnWidth(header)"
-              class="px-4 py-3 font-bold text-gray-500 uppercase text-xs tracking-wider transition-colors select-none whitespace-nowrap"
+              class="px-4 py-2.5 text-slate-500 select-none whitespace-nowrap table-th-label"
               [class.cursor-move]="enableColumnReorder()"
               [class.cursor-pointer]="enableSorting() && !enableColumnReorder()"
-              [class.hover:bg-gray-100]="enableSorting() || enableColumnReorder()"
             >
               <div class="flex items-center justify-center gap-1.5">
                 <span>{{ header.label }}</span>
@@ -50,7 +49,7 @@
             <th
               [style.width]="actionColumn()!.width || '80px'"
               [style.min-width]="actionColumn()!.width || '80px'"
-              class="px-4 py-3 font-bold text-gray-500 uppercase text-xs tracking-wider select-none whitespace-nowrap text-center"
+              class="px-4 py-2.5 text-slate-500 select-none whitespace-nowrap text-center table-th-label"
             >
               {{ actionColumn()!.headerLabel }}
             </th>
@@ -58,13 +57,13 @@
         </tr>
       </thead>
       <tbody
-        class="divide-y divide-gray-100 transition-all duration-300 ease-out"
+        class="divide-y divide-slate-100 transition-all duration-300 ease-out"
         [formGroup]="formGroup!"
         [class.opacity-50]="isUpdating()"
       >
         @for (row of paginatedRows(); track row['id'] ?? $index; let rowIdx = $index) {
           <tr
-            class="hover:bg-primary-50/50 transition-colors animate-row-in"
+            class="table-row-hp animate-row-in"
             [style.animation-delay]="(rowIdx * 30) + 'ms'"
             (contextmenu)="onRowContextMenu($event, row)"
           >
@@ -74,7 +73,7 @@
                 [style.min-width]="getColumnWidth(header)"
                 [class.editing-cell]="isEditingCell(getAbsoluteRowIndex(rowIdx), header.key)"
                 (click)="onCellDoubleClick(getAbsoluteRowIndex(rowIdx), header.key)"
-                class="px-4 py-3 text-gray-600 whitespace-nowrap overflow-hidden text-overflow-ellipsis text-center"
+                class="px-4 py-2.5 text-slate-600 whitespace-nowrap overflow-hidden text-overflow-ellipsis text-center"
                 [class.cursor-text]="canEdit()"
               >
                 @if (isEditingCell(getAbsoluteRowIndex(rowIdx), header.key) && canEdit() && formGroup) {
@@ -129,31 +128,31 @@
 
   <!-- Pagination & Actions Footer -->
   @if (showFooter()) {
-    <div class="px-4 py-4 border-t border-gray-100 flex items-center justify-between bg-gray-50/30">
-      <div class="flex items-center gap-4">
-        <p class="text-xs text-gray-500 font-medium">
-          Mostrando {{ displayedItems().start }} a {{ displayedItems().end }} de {{ totalItems() }} registros
+    <div class="px-4 py-3 border-t border-slate-100 flex items-center justify-between bg-slate-50">
+      <div class="flex items-center gap-3">
+        <p class="table-footer-meta">
+          Mostrando {{ displayedItems().start }}–{{ displayedItems().end }} de {{ totalItems() }} registros
         </p>
 
         <!-- Save Status Badge -->
         @if (editable()) {
           <div class="flex items-center gap-2">
             @if (saveStatus() === 'saving') {
-              <span class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium text-blue-600 bg-blue-50">
-                <span class="inline-block w-2 h-2 rounded-full bg-blue-600 animate-pulse"></span>
-                Guardando...
+              <span class="save-badge save-badge--saving">
+                <span class="inline-block w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse"></span>
+                Guardando…
               </span>
             } @else if (saveStatus() === 'success') {
-              <span class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium text-emerald-600 bg-emerald-50">
+              <span class="save-badge save-badge--success">
                 ✓ Guardado
               </span>
             } @else if (saveStatus() === 'error') {
-              <span class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium text-primary-600 bg-primary-50">
+              <span class="save-badge save-badge--error">
                 ⚠ {{ lastError() }}
               </span>
             } @else if (isDirty()) {
-              <span class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium text-amber-600 bg-amber-50">
-                ⚫ Cambios sin guardar
+              <span class="save-badge save-badge--dirty">
+                ● Cambios sin guardar
               </span>
             }
           </div>
@@ -161,31 +160,29 @@
       </div>
 
       @if (showPagination()) {
-        <div class="flex items-center gap-2">
-          <!-- Pagination Buttons -->
+        <div class="flex items-center gap-1.5">
           <button
             (click)="previousPage()"
             [disabled]="currentPage() === 1"
-            class="p-2 text-gray-400 hover:bg-gray-100 rounded disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            class="table-pager-btn"
             aria-label="Página anterior"
           >
-            <ng-icon name="lucideChevronLeft" size="16"></ng-icon>
+            <ng-icon name="lucideChevronLeft" size="15"></ng-icon>
           </button>
           <button
             (click)="nextPage()"
             [disabled]="currentPage() === totalPages()"
-            class="p-2 text-gray-400 hover:bg-gray-100 rounded disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            class="table-pager-btn"
             aria-label="Página siguiente"
           >
-            <ng-icon name="lucideChevronRight" size="16"></ng-icon>
+            <ng-icon name="lucideChevronRight" size="15"></ng-icon>
           </button>
 
-          <!-- Save Button (only if editable and has changes) -->
           @if (editable() && isDirty()) {
             <button
               (click)="onManualSave()"
               [disabled]="saveStatus() === 'saving'"
-              class="px-4 py-2 text-sm font-medium text-white bg-primary-500 hover:bg-primary-600 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              class="table-save-btn"
               aria-label="Guardar cambios"
             >
               Guardar

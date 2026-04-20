@@ -1,44 +1,71 @@
-<app-page-header class="mb-6">
-  <app-icon-button left icon="lucideListFilter" tooltip="Filtrar proyectos" />
-  <app-icon-button left icon="lucideLayoutGrid" tooltip="Cambiar vista" />
-  <app-primary-button right label="Nuevo Proyecto" (clicked)="onNuevoProyecto()" />
-</app-page-header>
+<div class="proyectos-layout">
+  <!-- Compact header -->
+  <div class="proyectos-header">
+    <app-page-title
+      [breadcrumbs]="[{ label: 'Inicio', route: '/' }, { label: 'Proyectos' }]"
+      title="Proyectos"
+      subtitle="Gestión de mejoras habitacionales"
+    />
+  </div>
 
+  <!-- Summary row + actions -->
+  @if (!isLoading()) {
+    <div class="proyectos-meta-bar">
+      <div class="summary-row">
+        <div class="summary-stat">
+          <span class="summary-stat__value">{{ proyectos().length }}</span>
+          <span class="summary-stat__label">proyectos</span>
+        </div>
+        <span class="summary-dot"></span>
+        <div class="summary-stat">
+          <span class="summary-stat__value">{{ proyectosActivos() }}</span>
+          <span class="summary-stat__label">activos</span>
+        </div>
+      </div>
 
-
-@if (isLoading()) {
-  <app-loading-state
-    title="Cargando proyectos"
-    subtitle="Preparando tu espacio de trabajo..."
-    animationPath="assets/animations/loading-habitat.json"
-  />
-} @else {
-  @if (proyectos().length === 0) {
-    <div class="flex flex-col items-center justify-center h-[calc(100vh-200px)] -mt-12">
-      <img
-        src="assets/nuevo-proyecto.svg"
-        alt="No hay proyectos"
-        class="w-full max-w-md mb-8 opacity-80"
-      />
-      <h2 class="text-2xl font-semibold text-gray-700 mb-2">
-        No tenés proyectos todavía
-      </h2>
-      <p class="text-gray-500 mb-6 text-center max-w-sm">
-        Creá tu primer proyecto para comenzar a gestionar mejoras habitacionales
-      </p>
-    </div>
-  } @else {
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      @for (proyecto of proyectos(); track proyecto.id) {
-        <app-project-card
-          [proyecto]="proyecto"
-          (verDetalles)="onVerDetalles($event)"
-          (menuAction)="onMenuAction($event)"
-        />
-      }
+      <div class="actions-group">
+        <app-icon-button icon="lucideListFilter" tooltip="Filtrar proyectos" />
+        <app-icon-button icon="lucideLayoutGrid" tooltip="Cambiar vista" />
+        <app-primary-button label="Nuevo Proyecto" (clicked)="onNuevoProyecto()" />
+      </div>
     </div>
   }
-}
+
+  <!-- Loading State -->
+  @if (isLoading()) {
+    <app-loading-state
+      title="Cargando proyectos"
+      subtitle="Preparando tu espacio de trabajo..."
+      animationPath="assets/animations/loading-habitat.json"
+    />
+  } @else {
+    @if (proyectos().length === 0) {
+      <!-- Empty state -->
+      <div class="proyectos-empty">
+        <img
+          src="assets/nuevo-proyecto.svg"
+          alt="No hay proyectos"
+          class="proyectos-empty__image"
+        />
+        <h2 class="proyectos-empty__title">No tenés proyectos todavía</h2>
+        <p class="proyectos-empty__subtitle">
+          Creá tu primer proyecto para comenzar a gestionar mejoras habitacionales
+        </p>
+        <app-primary-button label="Crear primer proyecto" (clicked)="onNuevoProyecto()" />
+      </div>
+    } @else {
+      <div class="proyectos-grid">
+        @for (proyecto of proyectos(); track proyecto.id) {
+          <app-project-card
+            [proyecto]="proyecto"
+            (verDetalles)="onVerDetalles($event)"
+            (menuAction)="onMenuAction($event)"
+          />
+        }
+      </div>
+    }
+  }
+</div>
 
 @if (showImportModal()) {
   <app-import-projects-modal

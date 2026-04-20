@@ -7,6 +7,8 @@ type HttpLikeError = Error & {
   statusCode?: number;
   type?: string;
   limit?: number;
+  code?: string;
+  meta?: unknown;
 };
 
 export class ErrorHandlerMiddleware {
@@ -14,6 +16,15 @@ export class ErrorHandlerMiddleware {
     console.error('Error:', err.message);
 
     const httpError = err as HttpLikeError;
+    console.error('[ErrorHandlerMiddleware] Error detail:', {
+      message: httpError.message,
+      code: httpError.code,
+      meta: httpError.meta,
+      stack: httpError.stack,
+      path: req.originalUrl,
+      method: req.method,
+    });
+
     if (
       httpError.type === 'entity.too.large' ||
       httpError.status === 413 ||
@@ -50,6 +61,19 @@ export class ErrorHandlerMiddleware {
 
       res.status(413).json({
         error: `${objetivo} es demasiado grande para procesarlo.${detalles ? ` ${detalles}` : ''} Reducí el tamaño del archivo o aumentá REQUEST_BODY_LIMIT en el backend.`,
+      });
+      return;
+    }
+
+    if (
+      httpError.code === 'P2028' ||
+      /transaction already closed|interactive transaction|timed out/i.test(
+        httpError.message ?? '',
+      )
+    ) {
+      res.status(500).json({
+        error:
+          'La importación falló porque el servidor agotó el tiempo al guardar un lote grande de registros. Reducí el tamaño del archivo o ajustá el batching/timeout del backend.',
       });
       return;
     }

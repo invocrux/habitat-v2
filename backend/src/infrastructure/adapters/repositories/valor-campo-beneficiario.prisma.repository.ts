@@ -24,21 +24,26 @@ export class ValorCampoBeneficiarioPrismaRepository implements IValorCampoBenefi
   async crearMuchosValores(valores: ValorCampoBeneficiario[]): Promise<ValorCampoBeneficiario[]> {
     if (valores.length === 0) return [];
 
-    await this.prisma.$transaction(async (tx) => {
-      for (let i = 0; i < valores.length; i += ValorCampoBeneficiarioPrismaRepository.CREATE_MANY_BATCH_SIZE) {
-        const batch = valores.slice(i, i + ValorCampoBeneficiarioPrismaRepository.CREATE_MANY_BATCH_SIZE);
+    for (
+      let i = 0;
+      i < valores.length;
+      i += ValorCampoBeneficiarioPrismaRepository.CREATE_MANY_BATCH_SIZE
+    ) {
+      const batch = valores.slice(
+        i,
+        i + ValorCampoBeneficiarioPrismaRepository.CREATE_MANY_BATCH_SIZE,
+      );
 
-        await tx.valorCampoBeneficiario.createMany({
-          data: batch.map((v) => ({
-            campo_id: v.campoId,
-            beneficiario_id: v.beneficiarioId,
-            valor: v.valor,
-            modificado_by: v.modificadoBy,
-            fecha_creacion: v.fechaCreacion,
-          })),
-        });
-      }
-    });
+      await this.prisma.valorCampoBeneficiario.createMany({
+        data: batch.map((v) => ({
+          campo_id: v.campoId,
+          beneficiario_id: v.beneficiarioId,
+          valor: v.valor,
+          modificado_by: v.modificadoBy,
+          fecha_creacion: v.fechaCreacion,
+        })),
+      });
+    }
 
     // createMany no retorna los registros, pero para import no necesitamos los IDs
     return [];

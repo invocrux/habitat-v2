@@ -1,0 +1,38 @@
+.tabs-nav {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  border-bottom: 1px solid #e2e8f0;
+  flex-wrap: wrap;
+}
+
+.tab-item {
+  padding: 0.625rem 1.25rem;
+  font-family: 'Manrope', sans-serif;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: #64748b;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  cursor: pointer;
+  transition: color 150ms ease, border-color 150ms ease;
+  white-space: nowrap;
+
+  &:hover {
+    color: #0f172a;
+    background: #f8fafc;
+  }
+
+  &--active {
+    font-weight: 700;
+    color: #ea580c;
+    border-bottom-color: #ea580c;
+    background: transparent;
+
+    &:hover {
+      background: transparent;
+    }
+  }
+}

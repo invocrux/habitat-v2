@@ -66,32 +66,32 @@ export class ProjectCardComponent {
       {
         label: string;
         badgeClass: string;
-        borderClass: string;
+        borderAccentClass: string;
         progressClass: string;
       }
     > = {
       FORMULACION: {
         label: 'Formulación',
         badgeClass: 'bg-slate-100 text-slate-500',
-        borderClass: 'border-b-slate-200',
+        borderAccentClass: 'border-accent-slate',
         progressClass: 'bg-primary-500 opacity-40',
       },
       EJECUCION: {
         label: 'Ejecución',
         badgeClass: 'bg-primary-100 text-primary-600',
-        borderClass: 'border-b-primary-400',
+        borderAccentClass: 'border-accent-orange',
         progressClass: 'bg-primary-500',
       },
       FACTURACION: {
         label: 'Facturación',
         badgeClass: 'bg-blue-100 text-blue-600',
-        borderClass: 'border-b-blue-400',
+        borderAccentClass: 'border-accent-blue',
         progressClass: 'bg-blue-500',
       },
       TERMINADO: {
         label: 'Terminado',
         badgeClass: 'bg-emerald-100 text-emerald-600',
-        borderClass: 'border-b-emerald-400',
+        borderAccentClass: 'border-accent-emerald',
         progressClass: 'bg-emerald-500',
       },
     };

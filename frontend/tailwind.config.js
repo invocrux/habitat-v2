@@ -3,6 +3,10 @@ module.exports = {
   content: ["./src/**/*.{html,ts}"],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['Manrope', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        mono: ['Source Code Pro', 'ui-monospace', 'monospace'],
+      },
       colors: {
         primary: {
           50: '#FFF7ED',

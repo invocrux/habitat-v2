@@ -13,14 +13,6 @@ export class ConsolidadoTablaTabsComponent {
   activeTabId = input.required<string>();
   tabChanged = output<string>();
 
-  getTabClass(tablaId: string): string {
-    const base = 'px-5 py-2 rounded-lg text-sm transition-all';
-    if (tablaId === this.activeTabId()) {
-      return `${base} font-bold bg-primary-500 text-white shadow-sm`;
-    }
-    return `${base} font-medium text-slate-500 hover:bg-white`;
-  }
-
   selectTab(tablaId: string): void {
     this.tabChanged.emit(tablaId);
   }

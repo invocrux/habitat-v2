@@ -1,0 +1,199 @@
+$primary: #F97415;
+$primary-50: #FFF7ED;
+$primary-100: #FFEDD5;
+$primary-600: #EA5A0C;
+
+.toolbar-hp {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.5rem;
+  padding: 0.625rem 0.875rem;
+  margin-bottom: 0.75rem;
+
+  &__main {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  // === Search ===
+  &__search {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__search-icon {
+    position: absolute;
+    left: 0.625rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #94a3b8;
+    pointer-events: none;
+  }
+
+  &__search-input {
+    width: 100%;
+    padding: 0.5rem 2rem 0.5rem 2.125rem;
+    font-family: 'Manrope', sans-serif;
+    font-size: 0.875rem;
+    font-weight: 400;
+    color: #0f172a;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.375rem;
+    outline: none;
+    transition: border-color 150ms, box-shadow 150ms;
+
+    &::placeholder {
+      color: #94a3b8;
+    }
+
+    &:focus {
+      background: #ffffff;
+      border-color: $primary;
+      box-shadow: 0 0 0 3px rgba($primary, 0.12);
+    }
+  }
+
+  &__search-clear {
+    position: absolute;
+    right: 0.5rem;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.125rem;
+    color: #94a3b8;
+    border-radius: 0.25rem;
+    transition: color 150ms;
+
+    &:hover { color: #475569; }
+  }
+
+  // === Secondary utility buttons ===
+  &__secondary {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    flex-shrink: 0;
+  }
+
+  &__icon-btn {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 0.375rem;
+    border: 1px solid transparent;
+    color: #64748b;
+    transition: color 150ms, background 150ms, border-color 150ms;
+
+    &:hover {
+      background: #f1f5f9;
+      color: #334155;
+    }
+
+    &--active {
+      color: $primary-600;
+      background: $primary-50;
+      border-color: rgba($primary, 0.25);
+    }
+
+    &--pending {
+      color: $primary-600;
+      background: $primary-50;
+      border-color: rgba($primary, 0.3);
+    }
+  }
+
+  &__badge {
+    position: absolute;
+    top: -0.25rem;
+    right: -0.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.125rem;
+    height: 1.125rem;
+    background: $primary;
+    color: #ffffff;
+    font-family: 'Source Code Pro', monospace;
+    font-size: 0.625rem;
+    font-weight: 600;
+    border-radius: 9999px;
+  }
+
+  &__pulse-dot {
+    position: absolute;
+    top: -0.1875rem;
+    right: -0.1875rem;
+    display: flex;
+    width: 0.625rem;
+    height: 0.625rem;
+  }
+
+  // === Separator ===
+  &__sep {
+    width: 1px;
+    height: 1.5rem;
+    background: #e2e8f0;
+    flex-shrink: 0;
+    margin: 0 0.25rem;
+  }
+
+  // === Primary CTA ===
+  &__btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.4375rem 0.875rem;
+    font-family: 'Manrope', sans-serif;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #ffffff;
+    background: $primary;
+    border: 1px solid $primary-600;
+    border-radius: 0.375rem;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background 150ms, border-color 150ms;
+
+    &:hover {
+      background: $primary-600;
+      border-color: darken($primary-600, 5%);
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+
+  // === Secondary CTA ===
+  &__btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.4375rem 0.875rem;
+    font-family: 'Manrope', sans-serif;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #334155;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.375rem;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background 150ms, border-color 150ms, color 150ms;
+
+    &:hover {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+      color: #0f172a;
+    }
+  }
+}

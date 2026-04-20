@@ -11,8 +11,15 @@ import {
   effect,
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
-import { NgIcon } from '@ng-icons/core';
+import { NgIcon, provideIcons } from '@ng-icons/core';
 import { NgTemplateOutlet } from '@angular/common';
+import {
+  lucideChevronRight,
+  lucideClipboardList,
+  lucideFileSpreadsheet,
+  lucideUpload,
+  lucideX,
+} from '@ng-icons/lucide';
 import {
   ColumnMappingCardComponent,
   ColumnMappingChange,
@@ -59,6 +66,15 @@ type WorkbookCache = XLSX.WorkBook | null;
     ProgressOverlayComponent,
     TableComponent,
     ReactiveFormsModule,
+  ],
+  viewProviders: [
+    provideIcons({
+      lucideX,
+      lucideChevronRight,
+      lucideUpload,
+      lucideFileSpreadsheet,
+      lucideClipboardList,
+    }),
   ],
   templateUrl: './import-projects-modal.component.html',
   styleUrl: './import-projects-modal.component.scss',

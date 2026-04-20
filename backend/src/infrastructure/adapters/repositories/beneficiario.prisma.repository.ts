@@ -46,15 +46,20 @@ export class BeneficiarioPrismaRepository implements IBeneficiarioRepository {
       fecha_actualizacion: b.fechaActualizacion,
     }));
 
-    await this.prisma.$transaction(async (tx) => {
-      for (let i = 0; i < beneficiariosConId.length; i += BeneficiarioPrismaRepository.CREATE_MANY_BATCH_SIZE) {
-        const batch = beneficiariosConId.slice(i, i + BeneficiarioPrismaRepository.CREATE_MANY_BATCH_SIZE);
+    for (
+      let i = 0;
+      i < beneficiariosConId.length;
+      i += BeneficiarioPrismaRepository.CREATE_MANY_BATCH_SIZE
+    ) {
+      const batch = beneficiariosConId.slice(
+        i,
+        i + BeneficiarioPrismaRepository.CREATE_MANY_BATCH_SIZE,
+      );
 
-        await tx.beneficiario.createMany({
-          data: batch,
-        });
-      }
-    });
+      await this.prisma.beneficiario.createMany({
+        data: batch,
+      });
+    }
 
     // Retornar las entidades con los IDs generados
     return beneficiariosConId.map(

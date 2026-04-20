@@ -1,103 +1,121 @@
-<div class="bg-white rounded-xl border border-gray-200 p-4 mb-4 shadow-sm">
-  <div class="flex items-center gap-3">
-    
-    <!-- Buscador inteligente -->
-    <div class="relative flex-1">
-      <ng-icon name="lucideSearch" size="20" class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></ng-icon>
+<div class="toolbar-hp">
+  <!-- Row: Search + Primary actions -->
+  <div class="toolbar-hp__main">
+
+    <!-- Search — dominant width -->
+    <div class="toolbar-hp__search">
+      <ng-icon name="lucideSearch" size="16" class="toolbar-hp__search-icon"></ng-icon>
       <input
         type="text"
         [ngModel]="searchTerm()"
         (ngModelChange)="onSearchChange($event)"
-        placeholder="Buscar... (separar por comas para búsqueda múltiple)"
-        class="w-full pl-10 pr-4 py-2.5 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all"
+        placeholder="Buscar beneficiarios… (separá por comas para búsqueda múltiple)"
+        class="toolbar-hp__search-input"
       />
       @if (searchTerm()) {
         <button
           (click)="onSearchChange('')"
-          class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+          class="toolbar-hp__search-clear"
+          title="Limpiar búsqueda"
         >
-          <ng-icon name="lucideX" size="18"></ng-icon>
+          <ng-icon name="lucideX" size="14"></ng-icon>
         </button>
       }
     </div>
 
-    <!-- Boton Filtros -->
-    <button
-      (click)="openFilterModal()"
-      [class.ring-2]="activeFiltersCount() > 0"
-      [class.ring-primary-500]="activeFiltersCount() > 0"
-      [class.bg-primary-50]="activeFiltersCount() > 0"
-      class="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-gray-600 bg-gray-50 hover:bg-gray-100 rounded-lg border border-gray-200 transition-all"
-    >
-      <ng-icon name="lucideFilter" size="18"></ng-icon>
-      Filtros
-      @if (activeFiltersCount() > 0) {
-        <span class="flex items-center justify-center w-5 h-5 text-xs font-bold text-white bg-primary-500 rounded-full">
-          {{ activeFiltersCount() }}
-        </span>
+    <!-- Secondary utility actions (left of separator) -->
+    <div class="toolbar-hp__secondary">
+
+      <!-- Filters -->
+      <button
+        (click)="openFilterModal()"
+        class="toolbar-hp__icon-btn"
+        [class.toolbar-hp__icon-btn--active]="activeFiltersCount() > 0"
+        [title]="activeFiltersCount() > 0 ? 'Filtros activos: ' + activeFiltersCount() : 'Filtrar'"
+      >
+        <ng-icon name="lucideFilter" size="16"></ng-icon>
+        @if (activeFiltersCount() > 0) {
+          <span class="toolbar-hp__badge">{{ activeFiltersCount() }}</span>
+        }
+      </button>
+
+      <!-- Clear filters (only when active) -->
+      @if (hasActiveFilters()) {
+        <button
+          (click)="clearAll()"
+          class="toolbar-hp__icon-btn"
+          title="Limpiar filtros"
+        >
+          <ng-icon name="lucideFilterX" size="16"></ng-icon>
+        </button>
       }
+
+      <!-- Refresh -->
+      <div class="relative">
+        <button
+          (click)="onRefresh()"
+          class="toolbar-hp__icon-btn"
+          [class.toolbar-hp__icon-btn--pending]="hasPendingChanges()"
+          [title]="hasPendingChanges() ? 'Cambios nuevos — click para actualizar' : 'Refrescar'"
+        >
+          <ng-icon
+            name="lucideRefreshCw"
+            size="16"
+            [class.animate-pulse]="hasPendingChanges()"
+          ></ng-icon>
+        </button>
+        @if (hasPendingChanges()) {
+          <span class="toolbar-hp__pulse-dot">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary-400 opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary-500"></span>
+          </span>
+        }
+      </div>
+
+      <!-- More options -->
+      <div class="relative">
+        <button
+          (click)="toggleActionsMenu()"
+          class="toolbar-hp__icon-btn"
+          title="Más opciones"
+        >
+          <ng-icon name="lucideEllipsisVertical" size="16"></ng-icon>
+        </button>
+        @if (isActionsMenuOpen()) {
+          <app-toolbar-actions-menu
+            (action)="onMenuAction($event)"
+            (close)="closeActionsMenu()"
+          />
+        }
+      </div>
+
+    </div>
+
+    <!-- Separator -->
+    <div class="toolbar-hp__sep"></div>
+
+    <!-- Primary CTA: Agregar campo -->
+    <button
+      (click)="addFieldRequested.emit()"
+      class="toolbar-hp__btn-primary"
+    >
+      <ng-icon name="lucidePlus" size="15"></ng-icon>
+      Agregar campo
     </button>
 
-    <!-- Limpiar todo (si hay filtros activos) -->
-    @if (hasActiveFilters()) {
-      <button
-        (click)="clearAll()"
-        class="flex items-center justify-center w-10 h-10 text-primary-600 hover:text-primary-700 hover:bg-primary-50 rounded-lg transition-colors"
-        title="Limpiar todos los filtros"
-      >
-        <ng-icon name="lucideFilterX" size="20"></ng-icon>
-      </button>
-    }
-
-    <!-- Botón Refrescar -->
-    <div class="relative">
-      <button
-        (click)="onRefresh()"
-        [class]="hasPendingChanges() 
-          ? 'flex items-center justify-center w-10 h-10 text-primary-600 bg-primary-50 hover:bg-primary-100 rounded-lg border border-primary-200 transition-all'
-          : 'flex items-center justify-center w-10 h-10 text-gray-600 bg-gray-50 hover:bg-gray-100 rounded-lg border border-gray-200 transition-all'"
-        [title]="hasPendingChanges() ? 'Hay cambios nuevos - Click para actualizar' : 'Refrescar datos'"
-      >
-        <ng-icon 
-          name="lucideRefreshCw" 
-          size="18"
-          [class]="hasPendingChanges() ? 'animate-pulse' : ''"
-        ></ng-icon>
-      </button>
-      @if (hasPendingChanges()) {
-        <span class="absolute -top-1 -right-1 flex h-3 w-3">
-          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary-400 opacity-75"></span>
-          <span class="relative inline-flex rounded-full h-3 w-3 bg-primary-500"></span>
-        </span>
-      }
-    </div>
-
-    <!-- Separador -->
-    <div class="w-px h-8 bg-gray-200"></div>
-
-    <!-- Boton Más opciones -->
-    <div class="relative">
-      <button
-        (click)="toggleActionsMenu()"
-        class="flex items-center justify-center w-10 h-10 text-gray-600 bg-gray-50 hover:bg-gray-100 rounded-lg border border-gray-200 transition-all"
-        title="Más opciones"
-      >
-        <ng-icon name="lucideEllipsisVertical" size="20"></ng-icon>
-      </button>
-
-      <!-- Actions Menu -->
-      @if (isActionsMenuOpen()) {
-        <app-toolbar-actions-menu
-          (action)="onMenuAction($event)"
-          (close)="closeActionsMenu()"
-        />
-      }
-    </div>
+    <!-- Secondary CTA: Importar -->
+    <button
+      (click)="importRequested.emit()"
+      class="toolbar-hp__btn-secondary"
+    >
+      <ng-icon name="lucideUpload" size="15"></ng-icon>
+      Importar
+    </button>
 
   </div>
 </div>
 
-<!-- Modal de Filtros -->
+<!-- Filter Modal -->
 <app-filter-modal
   [isOpen]="isFilterModalOpen()"
   [headers]="headers()"

@@ -56,9 +56,9 @@ describe('CrearTablaDinamicaModalComponent', () => {
 
     consolidadoServiceMock.obtenerValoresUnicosCampo.and.callFake((_, columnaId: string) => {
       if (columnaId === 'c1') {
-        return of({ valores: ['Camilo R', 'Kevin B'] });
+        return of({ valores: ['Camilo R', 'Kevin B'], tieneVacios: false });
       }
-      return of({ valores: ['APTA', 'NO APTA'] });
+      return of({ valores: ['APTA', 'NO APTA'], tieneVacios: false });
     });
     consolidadoServiceMock.calcularCantidad.and.returnValue(of({ cantidad: 5 }));
 

@@ -32,6 +32,11 @@ import { ToggleEsBasicoUseCase } from "../../../domain/use-cases/toggle-es-basic
 import { EliminarBeneficiarioUseCase } from "../../../domain/use-cases/eliminar-beneficiario.use-case.js";
 import { EliminarBeneficiarioDTO } from "../../../application/dtos/eliminar-beneficiario.dto.js";
 
+type PrismaLikeError = Error & {
+  code?: string;
+  meta?: unknown;
+};
+
 export class ProyectoController {
   constructor(
     private importarProyectoUseCase: ImportarProyectoUseCase,
@@ -64,7 +69,31 @@ export class ProyectoController {
 
       res.status(201).json(resultado);
     } catch (error) {
-      res.status(400).json({ error: (error as Error).message });
+      const importError = error as PrismaLikeError;
+
+      console.error("[ProyectoController.importar] Error real:", {
+        message: importError.message,
+        code: importError.code,
+        meta: importError.meta,
+        stack: importError.stack,
+      });
+
+      if (
+        importError.code === "P2028" ||
+        /transaction already closed|interactive transaction|timed out/i.test(
+          importError.message ?? "",
+        )
+      ) {
+        res.status(500).json({
+          error:
+            "La importación falló mientras el servidor guardaba un lote grande de registros. El proceso agotó el tiempo disponible en base de datos.",
+        });
+        return;
+      }
+
+      res.status(400).json({
+        error: importError.message || "Error validando la importación",
+      });
     }
   }
 

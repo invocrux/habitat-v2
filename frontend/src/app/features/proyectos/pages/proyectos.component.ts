@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import {
   ErrorHandlerService,
   HeaderService,
@@ -10,6 +10,7 @@ import {
   PrimaryButtonComponent,
   LoadingStateComponent,
   AlertDialogComponent,
+  PageTitleComponent,
 } from '../../../shared/components';
 import {
   ProjectCardComponent,
@@ -28,6 +29,7 @@ import { ProjectCardAction } from '../components/project-card-menu/project-card-
   imports: [
     ProjectCardComponent,
     PageHeaderComponent,
+    PageTitleComponent,
     IconButtonComponent,
     PrimaryButtonComponent,
     ImportProjectsModalComponent,
@@ -71,6 +73,13 @@ export class ProyectosComponent implements OnInit {
   //   },
   // },
   proyectos = signal<ListarProyectos[]>([]);
+
+  readonly proyectosActivos = computed(() =>
+    this.proyectos().filter(p => {
+      const e = p.estado?.toUpperCase();
+      return e === 'EJECUCION' || e === 'FACTURACION';
+    }).length
+  );
 
   ngOnInit(): void {
     this.headerService.set({

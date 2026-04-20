@@ -1,12 +1,15 @@
-<section class="consolidado-layout">
-  <div class="flex items-start justify-between">
-    <app-page-title
-      [breadcrumbs]="breadcrumbs"
-      title="Consolidado"
-      subtitle="Gestion centralizada de vistas y reportes"
-    />
+<div class="consolidado-layout">
+  <!-- Compact header -->
+  <div class="consolidado-header">
+    <div class="consolidado-header__title">
+      <app-page-title
+        [breadcrumbs]="breadcrumbs"
+        title="Consolidado"
+        subtitle="Gestión centralizada de vistas y reportes"
+      />
+    </div>
     @if (hasTables() && !isLoading()) {
-      <div class="flex items-center gap-2">
+      <div class="consolidado-header__actions">
         <app-icon-button
           icon="lucideDownload"
           tooltip="Exportar tabla"
@@ -22,46 +25,63 @@
     }
   </div>
 
-  <div class="consolidado-layout__content">
-    @if (isLoading()) {
-      <div class="relative flex-1">
-        <app-loading-state
-          animationPath="assets/animations/loading-habitat.json"
-          title="Cargando tablas"
-          subtitle="Obteniendo información..."
-          size="sm"
-        />
+  <!-- Summary row -->
+  @if (!isLoading() && hasTables()) {
+    <div class="summary-row">
+      <div class="summary-stat">
+        <span class="summary-stat__value">{{ tables().length }}</span>
+        <span class="summary-stat__label">tablas</span>
       </div>
-    }
+      <span class="summary-dot"></span>
+      <div class="summary-stat">
+        <span class="summary-stat__value">{{ activeTableName() }}</span>
+        <span class="summary-stat__label">activa</span>
+      </div>
+    </div>
+  }
 
-    @if (!hasTables() && !isLoading()) {
+  <!-- Loading state -->
+  @if (isLoading()) {
+    <app-loading-state
+      animationPath="assets/animations/loading-habitat.json"
+      title="Cargando tablas"
+      subtitle="Obteniendo información..."
+      size="sm"
+    />
+  }
+
+  <!-- Empty / welcome state -->
+  @if (!hasTables() && !isLoading()) {
+    <div class="consolidado-layout__welcome">
       <app-welcome-consolidado (createTableRequested)="onCreateTable()" />
-    }
+    </div>
+  }
 
-    @if (hasTables() && !isLoading()) {
-      <div class="space-y-6">
-        <app-consolidado-tabla-tabs
-          [tables]="tables()"
-          [activeTabId]="activeTabId()"
-          (tabChanged)="onTabChanged($event)"
-        />
+  <!-- Content with tabs and table -->
+  @if (hasTables() && !isLoading()) {
+    <div class="consolidado-layout__content">
+      <app-consolidado-tabla-tabs
+        [tables]="tables()"
+        [activeTabId]="activeTabId()"
+        (tabChanged)="onTabChanged($event)"
+      />
 
-        <div class="h-2"></div>
-
-        @if (activeTabId()) {
-          @for (table of tables(); track table.id) {
-            @if (table.id === activeTabId()) {
+      @if (activeTabId()) {
+        @for (table of tables(); track table.id) {
+          @if (table.id === activeTabId()) {
+            <div class="table-container">
               <app-consolidado-tabla-view
                 [tabla]="table"
                 [proyectoId]="proyectoId() ?? ''"
               />
-            }
+            </div>
           }
         }
-      </div>
-    }
-  </div>
-</section>
+      }
+    </div>
+  }
+</div>
+
 
 <app-alert-dialog
   [open]="isDeleteDialogOpen()"

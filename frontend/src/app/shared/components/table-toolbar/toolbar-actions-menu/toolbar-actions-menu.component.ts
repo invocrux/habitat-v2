@@ -1,11 +1,13 @@
 import { ChangeDetectionStrategy, Component, output } from '@angular/core';
-import { NgIcon } from '@ng-icons/core';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideClipboardList, lucideFileSpreadsheet, lucidePlus, lucideUpload } from '@ng-icons/lucide';
 
 export type ToolbarAction = 'addField' | 'bulkEdit' | 'exportCsv' | 'exportExcel' | 'import';
 
 @Component({
   selector: 'app-toolbar-actions-menu',
   imports: [NgIcon],
+  viewProviders: [provideIcons({ lucidePlus, lucideClipboardList, lucideFileSpreadsheet, lucideUpload })],
   templateUrl: './toolbar-actions-menu.component.html',
   styleUrl: './toolbar-actions-menu.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

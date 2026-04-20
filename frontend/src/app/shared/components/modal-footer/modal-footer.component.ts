@@ -1,9 +1,11 @@
 import { Component, input, output, computed } from '@angular/core';
-import { NgIcon } from '@ng-icons/core';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideChevronRight, lucideChevronLeft, lucideSave } from '@ng-icons/lucide';
 
 @Component({
   selector: 'app-modal-footer',
   imports: [NgIcon],
+  viewProviders: [provideIcons({ lucideChevronRight, lucideChevronLeft, lucideSave })],
   templateUrl: './modal-footer.component.html',
   styleUrl: './modal-footer.component.scss',
 })

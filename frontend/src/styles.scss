@@ -1,6 +1,35 @@
-@use "tailwindcss";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
-@theme {
+// ===== GLOBAL TYPOGRAPHY =====
+// Apply Manrope as the default sans-serif via Tailwind's font-sans utility
+// (configured in tailwind.config.js). Force it on body for full coverage.
+body {
+  font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+// ===== DESIGN TOKENS =====
+:root {
+  // Surfaces
+  --surface-base: #ffffff;
+  --surface-subtle: #f8fafc;
+  --surface-muted: #f1f5f9;
+
+  // Borders
+  --border-default: #e2e8f0;
+  --border-subtle: #f1f5f9;
+  --border-strong: #cbd5e1;
+
+  // Typography
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #94a3b8;
+  --text-label: #334155;
+
+  // Primary (orange palette — keep existing)
   --color-primary-50: #FFF7ED;
   --color-primary-100: #FFEDD5;
   --color-primary-200: #FED8AA;
@@ -13,40 +42,55 @@
   --color-primary-900: #7C2E12;
   --color-primary-950: #431407;
 
+  // Legacy token aliases (keep for backward compat)
   --color-title: #111827;
   --color-subtitle: #6B7280;
   --color-inputPlaceholder: #94A3B8;
   --color-inputBorder: #CBD5E1;
   --color-inputLabel: #334155;
+
+  // Radii
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+
+  // Spacing unit (8px grid)
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+}
+
+// ===== PREMIUM TABLE SHELL =====
+// Shared class used by table.component
+.hp-table-shell {
+  background: var(--surface-base);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+// ===== MONO LABEL =====
+// Source Code Pro for technical labels, breadcrumbs, table headers
+.font-mono-label {
+  font-family: 'Source Code Pro', ui-monospace, monospace;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 // ===== ANIMATIONS =====
 @keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes fadeInScale {
-  from {
-    opacity: 0;
-    transform: scale(0.95);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
+  from { opacity: 0; transform: scale(0.95); }
+  to   { opacity: 1; transform: scale(1); }
 }
 
-.animate-fade-in {
-  animation: fadeIn 0.8s ease-out forwards;
-}
-
-.animate-fade-in-scale {
-  animation: fadeInScale 0.8s ease-out forwards;
-}
+.animate-fade-in       { animation: fadeIn 0.8s ease-out forwards; }
+.animate-fade-in-scale { animation: fadeInScale 0.8s ease-out forwards; }

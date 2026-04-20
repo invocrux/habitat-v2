@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { NgIcon } from '@ng-icons/core';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideChevronRight } from '@ng-icons/lucide';
 
 export interface BreadcrumbItem {
   label: string;
@@ -11,6 +12,7 @@ export interface BreadcrumbItem {
   selector: 'app-page-title',
   standalone: true,
   imports: [RouterLink, NgIcon],
+  viewProviders: [provideIcons({ lucideChevronRight })],
   templateUrl: './page-title.component.html',
   styleUrl: './page-title.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -4,56 +4,41 @@
   (click)="onBackdropClick($event)"
 ></div>
 
-<!-- Menu Container - positioned relative to parent button -->
-<div class="absolute top-full right-0 z-50 animate-fade-in mt-1">
-  <div class="w-48 bg-white rounded-lg border border-slate-200 shadow-xl overflow-hidden py-1">
+<!-- Menu Container -->
+<div class="absolute top-full right-0 z-50 animate-fade-in-scale mt-1">
+  <div class="pcm-menu">
 
     <!-- Editar -->
-    <button
-      (click)="onAction('edit')"
-      class="w-full flex items-center gap-3 px-3 py-2 hover:bg-slate-50 group transition-colors text-left"
-    >
-      <ng-icon name="lucidePencil" class="text-slate-400 group-hover:text-primary-500 transition-colors" size="16" />
-      <span class="text-slate-600 text-sm">Editar</span>
+    <button (click)="onAction('edit')" class="pcm-item">
+      <ng-icon name="lucidePencil" class="pcm-item__icon" size="14" />
+      <span class="pcm-item__label">Editar</span>
     </button>
 
     <!-- Duplicar -->
-    <button
-      (click)="onAction('duplicate')"
-      class="w-full flex items-center gap-3 px-3 py-2 hover:bg-slate-50 group transition-colors text-left"
-    >
-      <ng-icon name="lucideCopy" class="text-slate-400 group-hover:text-primary-500 transition-colors" size="16" />
-      <span class="text-slate-600 text-sm">Duplicar</span>
+    <button (click)="onAction('duplicate')" class="pcm-item">
+      <ng-icon name="lucideCopy" class="pcm-item__icon" size="14" />
+      <span class="pcm-item__label">Duplicar</span>
     </button>
 
     <!-- Ver historial -->
-    <button
-      (click)="onAction('history')"
-      class="w-full flex items-center gap-3 px-3 py-2 hover:bg-slate-50 group transition-colors text-left"
-    >
-      <ng-icon name="lucideHistory" class="text-slate-400 group-hover:text-primary-500 transition-colors" size="16" />
-      <span class="text-slate-600 text-sm">Ver historial</span>
+    <button (click)="onAction('history')" class="pcm-item">
+      <ng-icon name="lucideHistory" class="pcm-item__icon" size="14" />
+      <span class="pcm-item__label">Ver historial</span>
     </button>
 
     <!-- Exportar -->
-    <button
-      (click)="onAction('export')"
-      class="w-full flex items-center gap-3 px-3 py-2 hover:bg-slate-50 group transition-colors text-left"
-    >
-      <ng-icon name="lucideDownload" class="text-slate-400 group-hover:text-primary-500 transition-colors" size="16" />
-      <span class="text-slate-600 text-sm">Exportar</span>
+    <button (click)="onAction('export')" class="pcm-item">
+      <ng-icon name="lucideDownload" class="pcm-item__icon" size="14" />
+      <span class="pcm-item__label">Exportar</span>
     </button>
 
     <!-- Separator -->
-    <div class="my-1 border-t border-slate-100"></div>
+    <div class="pcm-separator"></div>
 
-    <!-- Eliminar (red) -->
-    <button
-      (click)="onAction('delete')"
-      class="w-full flex items-center gap-3 px-3 py-2 hover:bg-red-50 group transition-colors text-left"
-    >
-      <ng-icon name="lucideTrash2" class="text-slate-400 group-hover:text-red-500 transition-colors" size="16" />
-      <span class="text-slate-600 group-hover:text-red-600 text-sm">Eliminar</span>
+    <!-- Eliminar (danger) -->
+    <button (click)="onAction('delete')" class="pcm-item pcm-item--danger">
+      <ng-icon name="lucideTrash2" class="pcm-item__icon" size="14" />
+      <span class="pcm-item__label">Eliminar</span>
     </button>
 
   </div>

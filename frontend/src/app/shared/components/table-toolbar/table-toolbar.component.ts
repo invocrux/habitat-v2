@@ -16,6 +16,8 @@ import {
   lucideFilterX,
   lucideEllipsisVertical,
   lucideRefreshCw,
+  lucidePlus,
+  lucideUpload,
 } from '@ng-icons/lucide';
 import { TableHeader, TableRow } from '../table/table.component';
 import {
@@ -44,6 +46,8 @@ import {
       lucideFilterX,
       lucideEllipsisVertical,
       lucideRefreshCw,
+      lucidePlus,
+      lucideUpload,
     }),
   ],
   templateUrl: './table-toolbar.component.html',

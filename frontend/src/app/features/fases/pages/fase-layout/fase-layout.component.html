@@ -1,10 +1,38 @@
 <div class="fase-layout">
-  <!-- Page Title -->
-  <app-page-title
-    [breadcrumbs]="breadcrumbs()"
-    [title]="nombreProyecto() || 'Sin proyecto'"
-    [subtitle]="faseConfig().subtitle"
-  />
+  <!-- Compact header -->
+  <div class="fase-header">
+    <app-page-title
+      [breadcrumbs]="breadcrumbs()"
+      [title]="nombreProyecto() || 'Sin proyecto'"
+      [subtitle]="faseConfig().subtitle"
+    />
+  </div>
+
+  <!-- Summary row -->
+  @if (!isLoading() && !error()) {
+    <div class="summary-row">
+      <div class="summary-stat">
+        <span class="summary-stat__value">{{ totalItems() }}</span>
+        <span class="summary-stat__label">beneficiarios</span>
+      </div>
+      <span class="summary-dot"></span>
+      <div class="summary-stat">
+        <span class="summary-stat__value">{{ headers().length }}</span>
+        <span class="summary-stat__label">campos</span>
+      </div>
+      <span class="summary-dot"></span>
+      @if (hasPendingChanges()) {
+        <div class="summary-stat summary-stat--pending">
+          <span class="summary-stat__value">● cambios pendientes</span>
+        </div>
+      } @else {
+        <div class="summary-stat">
+          <span class="summary-stat__value">✓</span>
+          <span class="summary-stat__label">sincronizado</span>
+        </div>
+      }
+    </div>
+  }
 
   <!-- Loading State -->
   @if (isLoading()) {

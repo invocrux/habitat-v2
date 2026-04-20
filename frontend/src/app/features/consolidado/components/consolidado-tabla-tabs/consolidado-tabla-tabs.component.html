@@ -1,8 +1,9 @@
-<nav class="flex items-center gap-1 bg-slate-100 p-1.5 rounded-xl flex-wrap">
+<nav class="tabs-nav">
   @for (table of tables(); track table.id) {
     <button
       type="button"
-      [class]="getTabClass(table.id)"
+      class="tab-item"
+      [class.tab-item--active]="table.id === activeTabId()"
       (click)="selectTab(table.id)"
     >
       {{ table.nombre }}
