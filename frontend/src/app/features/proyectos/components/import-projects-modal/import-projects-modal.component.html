@@ -5,11 +5,11 @@
 >
   <!-- Modal Content -->
   <div
-    class="relative w-full max-w-5xl max-h-[90vh] overflow-auto bg-white rounded-xl border border-slate-200 shadow-xl animate-fade-in-scale mx-4"
+    class="relative flex flex-col w-full max-w-5xl max-h-[90vh] min-h-0 overflow-hidden bg-white rounded-xl border border-slate-200 shadow-xl animate-fade-in-scale mx-4"
     (click)="$event.stopPropagation()"
   >
     <!-- Modal Header Row -->
-    <div class="flex items-center justify-between px-8 pt-6 pb-0">
+    <div class="flex flex-shrink-0 items-center justify-between px-8 pt-6 pb-0">
       <div>
         <p class="font-mono-label text-slate-400 mb-0.5">proyectos / importar</p>
         <h1 class="text-base font-semibold text-slate-900 leading-snug">
@@ -27,7 +27,7 @@
 
     <!-- Step Indicator (solo si hay más de un paso) -->
     @if (steps().length > 1) {
-      <div class="px-8 pt-5 pb-5">
+      <div class="flex-shrink-0 px-8 pt-5 pb-5">
         <div class="relative flex items-center justify-between max-w-lg mx-auto">
           <!-- Progress Line Background -->
           <div
@@ -58,8 +58,8 @@
       </div>
     }
 
-    <!-- Step Content -->
-    <div class="px-8 pt-6 pb-6">
+    <!-- Step Content (solo esta zona hace scroll; header y pie quedan visibles) -->
+    <div class="min-h-0 flex-1 overflow-y-auto px-8 pt-6 pb-6">
       @switch (currentStep()) {
         @case (1) {
           <ng-container *ngTemplateOutlet="step1Template" />
@@ -75,7 +75,7 @@
 
     <!-- Footer Actions -->
     <div
-      class="px-8 py-3.5 border-t border-slate-200 flex items-center justify-between bg-white"
+      class="flex flex-shrink-0 items-center justify-between border-t border-slate-200 bg-white px-8 py-3.5"
     >
       @if (currentStep() > 1) {
         <button
