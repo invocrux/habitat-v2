@@ -14,6 +14,7 @@ export interface ColumnaProyectoResponse {
   definesProcess: boolean;
   processType: string | null;
   stageNumber: number | null;
+  faseConfigurada: boolean;
 }
 
 export interface ObtenerColumnasProyectoResponse {
@@ -54,6 +55,7 @@ export class ObtenerColumnasProyectoUseCase {
         definesProcess: campo.defineProceso,
         processType: campo.tipoProceso,
         stageNumber: campo.numeroEtapa,
+        faseConfigurada: campo.faseConfigurada,
       }));
 
     return {

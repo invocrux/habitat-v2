@@ -15,6 +15,17 @@ import { environment } from '../../../../environments/environment';
 
 const API = environment.CONNECTIOS[0].API;
 
+export interface ConfigurarCampoPayload {
+  id: string;
+  esBasico: boolean;
+  esIdentificador: boolean;
+  definesProcess: boolean;
+  processType: 'INICIO' | 'ETAPA' | 'FIN' | null;
+  stageNumber: number | null;
+  fase: string | null;
+  orden: number;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -55,4 +66,10 @@ export class ProyectoService {
     const url = `${API}/proyectos/${proyectoId}/columnas`;
     return this.http.get<ObtenerColumnasProyectoResponse>(url);
   }
+
+  configurarCamposFase(proyectoId: string, faseActual: string, campos: ConfigurarCampoPayload[]): Observable<{ message: string }> {
+    const url = `${API}/proyectos/${proyectoId}/campos/configurar-fase`;
+    return this.http.patch<{ message: string }>(url, { faseActual, campos });
+  }
 }
+

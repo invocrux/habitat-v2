@@ -230,6 +230,7 @@ export class FilterModalComponent {
 
   // Cerrar al hacer click en el backdrop
   onBackdropClick(event: MouseEvent): void {
+    if (this.totalSelectedFilters() > 0) return;
     if (event.target === event.currentTarget) {
       this.close();
     }

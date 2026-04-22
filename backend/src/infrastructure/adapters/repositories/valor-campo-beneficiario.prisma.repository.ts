@@ -70,6 +70,24 @@ export class ValorCampoBeneficiarioPrismaRepository implements IValorCampoBenefi
       .map((v: string) => v.toLowerCase().trim());
   }
 
+  async obtenerValoresConFasePorCampo(campoId: string): Promise<Array<{ value: string; fase: string }>> {
+    const valoresDB = await this.prisma.valorCampoBeneficiario.findMany({
+      where: { campo_id: campoId },
+      select: {
+        valor: true,
+        beneficiario: {
+          select: { fase: true },
+        },
+      },
+    });
+    return valoresDB
+      .filter((v: any) => v.valor !== null && v.valor !== "")
+      .map((v: any) => ({
+        value: v.valor.toLowerCase().trim(),
+        fase: v.beneficiario?.fase ?? "FORMULACION",
+      }));
+  }
+
   async actualizarValor(id: string, valor: string): Promise<ValorCampoBeneficiario> {
     const valorDB = await this.prisma.valorCampoBeneficiario.update({
       where: { id },

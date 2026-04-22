@@ -3,7 +3,7 @@ import { IValorCampoBeneficiarioRepository } from "../ports/repositories/valor-c
 
 export interface ValoresIdentificadorResponse {
   identifierFieldName: string | null;
-  values: string[];
+  values: Array<{ value: string; fase: string }>;
 }
 
 export class ObtenerValoresIdentificadorUseCase {
@@ -19,7 +19,7 @@ export class ObtenerValoresIdentificadorUseCase {
       return { identifierFieldName: null, values: [] };
     }
 
-    const values = await this.valorCampoRepository.obtenerValoresPorCampo(campo.id);
+    const values = await this.valorCampoRepository.obtenerValoresConFasePorCampo(campo.id);
 
     return {
       identifierFieldName: campo.nombre,

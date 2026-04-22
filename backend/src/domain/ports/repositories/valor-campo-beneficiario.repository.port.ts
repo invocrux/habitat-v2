@@ -10,6 +10,11 @@ export interface IValorCampoBeneficiarioRepository {
    */
   obtenerValoresPorCampo(campoId: string): Promise<string[]>;
   /**
+   * Obtiene todos los valores de un campo junto con la fase del beneficiario asociado.
+   * Útil para mostrar en qué fase existe cada valor identificador en la UI de duplicados.
+   */
+  obtenerValoresConFasePorCampo(campoId: string): Promise<Array<{ value: string; fase: string }>>;
+  /**
    * Obtiene beneficiarioIds por valores de un campo (para bulk edit).
    * Retorna mapa de valor -> beneficiarioId
    */

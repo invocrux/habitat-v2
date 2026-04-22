@@ -65,6 +65,7 @@ export class DuplicarProyectoUseCase {
         orden: campo.orden,
         creadoBy: usuarioId,
         fechaCreacion: new Date(),
+        faseConfigurada: campo.faseConfigurada,
       });
     });
 

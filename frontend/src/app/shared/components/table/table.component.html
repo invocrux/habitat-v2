@@ -1,8 +1,8 @@
 <div class="hp-table-shell">
-  <!-- Scrollable Table Container -->
-  <div class="overflow-x-auto">
-    <table class="w-full text-left text-sm border-collapse">
-      <thead class="bg-slate-50 border-b border-slate-200 sticky top-0">
+  <!-- Scrollable Table Viewport -->
+  <div class="table-viewport">
+    <table class="table-grid text-left text-sm border-collapse">
+      <thead class="bg-slate-50 border-b border-slate-200 sticky top-0 z-10">
         <tr>
           @for (header of displayHeaders(); track header.key; let idx = $index) {
             <th

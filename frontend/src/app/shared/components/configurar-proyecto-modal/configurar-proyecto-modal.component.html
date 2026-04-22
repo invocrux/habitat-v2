@@ -1,0 +1,275 @@
+<!-- Modal Overlay -->
+<div
+  class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm"
+  (click)="cerrarDesdeBackdrop()"
+>
+  <!-- Modal Content -->
+  <div
+    class="relative w-[96vw] max-w-[1600px] max-h-[90vh] overflow-hidden bg-white rounded-xl border border-slate-200 shadow-xl mx-4 animate-fade-in-scale flex flex-col"
+    (click)="$event.stopPropagation()"
+  >
+    <!-- Header -->
+    <div class="px-8 pt-6 pb-4 border-b border-slate-100">
+      <div>
+        <p class="font-mono-label text-slate-400 mb-0.5">fases / configurar</p>
+        <h1 class="text-base font-semibold text-slate-900 leading-snug">
+          Organizar columnas — <span class="text-primary-500 font-mono">{{ fase() }}</span>
+        </h1>
+      </div>
+    </div>
+
+    <!-- Body -->
+    <div class="px-8 py-6 flex-1 overflow-y-auto min-h-0">
+
+      @if (isLoading()) {
+        <div class="relative min-h-[300px]">
+          <app-loading-state
+            title="Cargando columnas"
+            subtitle="Obteniendo estructura del proyecto..."
+            animationPath="assets/animations/loading-habitat.json"
+            size="sm"
+          />
+        </div>
+      } @else {
+
+        <!-- Instrucción -->
+        <p class="text-sm text-slate-500 mb-6">
+          Arrastrá las columnas hacia los buckets correspondientes. El orden dentro de cada bucket define el orden de render.
+        </p>
+
+        <!-- Validation error -->
+        @if (validationError()) {
+          <div class="mb-5 flex items-center gap-2 p-3 bg-red-50 border border-red-200 rounded-lg">
+            <ng-icon name="lucideCircleAlert" size="16" class="text-red-500 flex-shrink-0" />
+            <p class="text-sm text-red-700">{{ validationError() }}</p>
+          </div>
+        }
+
+        <div class="config-workspace">
+
+          <!-- Columna 1: sin clasificar -->
+          <section class="config-lane config-lane--divider">
+            <div class="config-lane__header">
+              <ng-icon name="lucideList" size="14" class="config-lane__icon" />
+              <h3 class="config-lane__title">Sin clasificar</h3>
+            </div>
+
+            <div
+              cdkDropList
+              id="izquierda"
+              [cdkDropListData]="listaIzquierda()"
+              [cdkDropListConnectedTo]="['basicos', 'identificador', 'inicio', 'fin', 'etapas']"
+              class="config-dropzone config-dropzone--column"
+              (cdkDropListDropped)="onDropListaIzquierda($event)"
+            >
+              @for (item of listaIzquierda(); track item.columnaId) {
+                <div cdkDrag class="bucket-item" [cdkDragData]="item">
+                  <ng-icon name="lucideGripVertical" size="14" class="bucket-item__grip" />
+                  <span class="bucket-item__label truncate">{{ item.displayName }}</span>
+                </div>
+              }
+              @if (listaIzquierda().length === 0) {
+                <p class="config-empty">Arrastrá columnas acá</p>
+              }
+            </div>
+          </section>
+
+          <!-- Columna 2: visibles en todas las fases -->
+          <section class="config-lane config-lane--divider">
+            <div class="config-lane__header">
+              <ng-icon name="lucideStar" size="14" class="config-lane__icon" />
+              <h3 class="config-lane__title">Visible en todas las fases</h3>
+            </div>
+
+            <div
+              cdkDropList
+              id="basicos"
+              [cdkDropListData]="basicos()"
+              [cdkDropListConnectedTo]="['izquierda', 'identificador', 'inicio', 'fin', 'etapas']"
+              class="config-dropzone config-dropzone--column"
+              (cdkDropListDropped)="onDropBasicos($event)"
+            >
+              @for (item of basicos(); track item.columnaId) {
+                <div cdkDrag class="bucket-item" [cdkDragData]="item">
+                  <ng-icon name="lucideGripVertical" size="14" class="bucket-item__grip" />
+                  <span class="bucket-item__label truncate">{{ item.displayName }}</span>
+                </div>
+              }
+              @if (basicos().length === 0) {
+                <p class="config-empty">Arrastrá columnas acá</p>
+              }
+            </div>
+          </section>
+
+          <!-- Panel derecho -->
+          <section class="config-main">
+
+            <!-- Identificador -->
+            <div class="config-panel" [class.config-panel--required-missing]="!hasIdentifier()">
+              <div class="config-panel__header">
+                <ng-icon name="lucideFingerprint" size="14" class="config-panel__icon" />
+                <h3 class="config-panel__title">Identificador</h3>
+              </div>
+
+              <div
+                cdkDropList
+                id="identificador"
+                [cdkDropListData]="identificador()"
+                [cdkDropListConnectedTo]="['izquierda', 'basicos', 'inicio', 'fin', 'etapas']"
+                class="config-dropzone config-dropzone--single"
+                (cdkDropListDropped)="onDropIdentificador($event)"
+              >
+                @for (item of identificador(); track item.columnaId) {
+                  <div cdkDrag class="bucket-item" [cdkDragData]="item">
+                    <ng-icon name="lucideGripVertical" size="14" class="bucket-item__grip" />
+                    <span class="bucket-item__label truncate">{{ item.displayName }}</span>
+                  </div>
+                }
+                @if (identificador().length === 0) {
+                  <p class="config-empty">Requerido — soltá una columna</p>
+                }
+              </div>
+            </div>
+
+            <div class="config-main__split">
+              <!-- Inicio -->
+              <div class="config-panel">
+                <div class="config-panel__header">
+                  <ng-icon name="lucidePlay" size="14" class="config-panel__icon" />
+                  <h3 class="config-panel__title">Inicio de proceso</h3>
+                </div>
+
+                <div
+                  cdkDropList
+                  id="inicio"
+                  [cdkDropListData]="inicioProyecto()"
+                  [cdkDropListConnectedTo]="['izquierda', 'basicos', 'identificador', 'fin', 'etapas']"
+                  class="config-dropzone config-dropzone--box"
+                  (cdkDropListDropped)="onDropInicio($event)"
+                >
+                  @for (item of inicioProyecto(); track item.columnaId) {
+                    <div cdkDrag class="bucket-item" [cdkDragData]="item">
+                      <ng-icon name="lucideGripVertical" size="14" class="bucket-item__grip" />
+                      <span class="bucket-item__label truncate">{{ item.displayName }}</span>
+                    </div>
+                  }
+                  @if (inicioProyecto().length === 0) {
+                    <p class="config-empty">Opcional — soltá una columna</p>
+                  }
+                </div>
+              </div>
+
+              <!-- Fin -->
+              <div class="config-panel">
+                <div class="config-panel__header">
+                  <ng-icon name="lucideSquareCheck" size="14" class="config-panel__icon" />
+                  <h3 class="config-panel__title">Fin del proceso</h3>
+                </div>
+
+                <div
+                  cdkDropList
+                  id="fin"
+                  [cdkDropListData]="finProyecto()"
+                  [cdkDropListConnectedTo]="['izquierda', 'basicos', 'identificador', 'inicio', 'etapas']"
+                  class="config-dropzone config-dropzone--box"
+                  (cdkDropListDropped)="onDropFin($event)"
+                >
+                  @for (item of finProyecto(); track item.columnaId) {
+                    <div cdkDrag class="bucket-item" [cdkDragData]="item">
+                      <ng-icon name="lucideGripVertical" size="14" class="bucket-item__grip" />
+                      <span class="bucket-item__label truncate">{{ item.displayName }}</span>
+                    </div>
+                  }
+                  @if (finProyecto().length === 0) {
+                    <p class="config-empty">Opcional — soltá una columna</p>
+                  }
+                </div>
+              </div>
+            </div>
+
+            <!-- Etapas -->
+            <div class="config-panel config-panel--tall">
+              <div class="config-panel__header">
+                <ng-icon name="lucideList" size="14" class="config-panel__icon" />
+                <h3 class="config-panel__title">Etapas</h3>
+              </div>
+              <p class="config-panel__helper">Los números de etapa se asignan automáticamente según el orden.</p>
+
+              <div
+                cdkDropList
+                id="etapas"
+                [cdkDropListData]="etapas()"
+                [cdkDropListConnectedTo]="['izquierda', 'basicos', 'identificador', 'inicio', 'fin']"
+                class="config-dropzone config-dropzone--tall"
+                (cdkDropListDropped)="onDropEtapas($event)"
+              >
+                @for (item of etapas(); track item.columnaId; let i = $index) {
+                  <div cdkDrag class="bucket-item" [cdkDragData]="item">
+                    <span class="bucket-item__index">{{ i + 1 }}</span>
+                    <ng-icon name="lucideGripVertical" size="14" class="bucket-item__grip" />
+                    <span class="bucket-item__label truncate">{{ item.displayName }}</span>
+                  </div>
+                }
+                @if (etapas().length === 0) {
+                  <p class="config-empty">Arrastrá columnas acá</p>
+                }
+              </div>
+            </div>
+
+          </section>
+
+        </div>
+
+        <!-- Error guardar -->
+        @if (errorMessage()) {
+          <div class="mt-4 flex items-center gap-2 p-3 bg-red-50 border border-red-200 rounded-lg">
+            <ng-icon name="lucideCircleAlert" size="16" class="text-red-500 flex-shrink-0" />
+            <p class="text-sm text-red-700">{{ errorMessage() }}</p>
+          </div>
+        }
+
+      }
+
+    </div>
+
+    <!-- Footer -->
+    <div class="px-8 py-3.5 border-t border-slate-200 flex items-center justify-between bg-white">
+      @if (!bloqueante()) {
+        <button
+          class="px-3 py-2 text-sm font-medium text-slate-400 hover:text-slate-700 transition-colors"
+          (click)="cerrar()"
+        >
+          Cancelar
+        </button>
+        } @else {
+          <p class="text-xs text-slate-500 font-medium">
+            @if (hasUnsavedChanges()) {
+              Tenés cambios pendientes por guardar.
+            } @else {
+              Configurá las columnas para continuar usando la fase.
+            }
+          </p>
+        }
+
+      <button
+        class="px-5 py-2 rounded-md text-sm font-semibold flex items-center gap-2 transition-all"
+        [class]="
+          canSave()
+            ? 'bg-primary-500 text-white hover:bg-primary-600 shadow-sm'
+            : 'bg-primary-200 text-white/80 cursor-not-allowed'
+        "
+        [disabled]="!canSave()"
+        (click)="guardar()"
+      >
+        @if (isSaving()) {
+          <span class="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+          <span>Guardando...</span>
+        } @else {
+          <ng-icon name="lucideCheck" size="15" />
+          <span>Guardar configuración</span>
+        }
+      </button>
+    </div>
+
+  </div>
+</div>

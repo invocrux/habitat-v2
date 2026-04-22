@@ -103,6 +103,13 @@ export class EditarPilaComponent {
   // Is last step?
   isLastStep = computed(() => this.currentStep() === 3);
 
+  // Dirty: any data entered in any step
+  hasUnsavedChanges = computed(() =>
+    this.cedulasValue().trim().length > 0 ||
+    this.columnaValue().length > 0 ||
+    this.valorValue().trim().length > 0,
+  );
+
   constructor() {
     // Reset form when modal closes
     effect(() => {
@@ -208,6 +215,7 @@ export class EditarPilaComponent {
 
   onBackdropClick(event: MouseEvent): void {
     if (this.isSaving()) return;
+    if (this.hasUnsavedChanges()) return;
     if ((event.target as HTMLElement).classList.contains('modal-backdrop')) {
       this.onClose();
     }

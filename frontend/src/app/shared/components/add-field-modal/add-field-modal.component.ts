@@ -454,10 +454,19 @@ export class AddFieldModalComponent {
 
   onBackdropClick(event: MouseEvent): void {
     if (this.isSaving()) return;
+    if (this.hasUnsavedChanges()) return;
     if ((event.target as HTMLElement).classList.contains('modal-backdrop')) {
       this.onClose();
     }
   }
+
+  // Dirty: any field has been filled
+  hasUnsavedChanges = computed(() =>
+    this.fieldNameControl.value.trim().length > 0 ||
+    this.dataTypeControl.value.length > 0 ||
+    this.listOptions().length > 0 ||
+    this.definesProcess(),
+  );
 
   private prefillForEdit(data: FieldEditInitData): void {
     // Setear nombre

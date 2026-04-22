@@ -18,6 +18,7 @@ import {
   lucideRefreshCw,
   lucidePlus,
   lucideUpload,
+  lucideSettings2,
 } from '@ng-icons/lucide';
 import { TableHeader, TableRow } from '../table/table.component';
 import {
@@ -48,6 +49,7 @@ import {
       lucideRefreshCw,
       lucidePlus,
       lucideUpload,
+      lucideSettings2,
     }),
   ],
   templateUrl: './table-toolbar.component.html',
@@ -66,6 +68,7 @@ export class TableToolbarComponent {
   addFieldRequested = output<void>();
   bulkEditRequested = output<void>();
   refreshRequested = output<void>();
+  configRequested = output<void>();
 
   // State
   searchTerm = signal('');

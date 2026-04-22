@@ -31,6 +31,7 @@ export interface Header {
     definesProcess: boolean;
     processType: 'INICIO' | 'ETAPA' | 'FIN' | null;
     stageNumber: number | null;
+    faseConfigurada: boolean;
 }
 
 export enum DataType {

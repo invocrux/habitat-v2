@@ -10,6 +10,8 @@ export interface IColumnMappings {
     fase?: string | null,
 }
 
+export type DuplicateAction = 'MOVER' | 'OMITIR';
+
 export interface ImportarResponse {
     idProyecto: string
 }

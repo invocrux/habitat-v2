@@ -27,6 +27,7 @@ export class CampoPersonalizado {
   readonly tipoProceso: TipoProceso | null;
   readonly numeroEtapa: number | null;
   readonly orden: number;
+  readonly faseConfigurada: boolean;
   readonly creadoBy: string;
   readonly fechaCreacion: Date;
 
@@ -44,6 +45,7 @@ export class CampoPersonalizado {
       tipoProceso,
       numeroEtapa,
       orden = 0,
+      faseConfigurada = false,
       creadoBy,
       fechaCreacion = new Date(),
     } = input;
@@ -60,6 +62,7 @@ export class CampoPersonalizado {
     this.tipoProceso = tipoProceso;
     this.numeroEtapa = numeroEtapa;
     this.orden = orden;
+    this.faseConfigurada = faseConfigurada;
     this.creadoBy = creadoBy;
     this.fechaCreacion = fechaCreacion;
   }

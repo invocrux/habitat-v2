@@ -160,6 +160,7 @@ model CampoPersonalizado {
   tipo_proceso        TipoProceso?
   numero_etapa        Int?
   orden               Int       @default(0)
+  fase_configurada    Boolean   @default(false)
   creado_by           String
   fecha_creacion      DateTime  @default(now())
   

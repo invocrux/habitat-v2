@@ -103,6 +103,15 @@
       Agregar campo
     </button>
 
+    <!-- Secondary CTA: Configurar -->
+    <button
+      (click)="configRequested.emit()"
+      class="toolbar-hp__btn-secondary"
+    >
+      <ng-icon name="lucideSettings2" size="15"></ng-icon>
+      Configurar
+    </button>
+
     <!-- Secondary CTA: Importar -->
     <button
       (click)="importRequested.emit()"

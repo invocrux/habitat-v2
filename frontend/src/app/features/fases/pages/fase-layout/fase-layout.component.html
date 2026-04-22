@@ -69,6 +69,7 @@
         (addFieldRequested)="onAddField()"
         (bulkEditRequested)="onBulkEdit()"
         (refreshRequested)="onRefresh()"
+        (configRequested)="onConfigRequested()"
       />
     </div>
 
@@ -126,7 +127,7 @@
     [projectName]="nombreProyecto()"
     [fase]="fase()"
     (closed)="onImportModalClosed()"
-    (imported)="onImportCompleted()"
+    (imported)="onImportCompleted($event)"
   />
 }
 
@@ -215,5 +216,16 @@
     [faseActual]="fase()"
     (closed)="onFaseMenuClosed()"
     (faseSelected)="onFaseSelected($event)"
+  />
+}
+
+<!-- Modal de configuración de columnas -->
+@if (showConfigModal() && proyectoId()) {
+  <app-configurar-proyecto-modal
+    [proyectoId]="proyectoId()!"
+    [fase]="fase()"
+    [bloqueante]="configModalBloqueante()"
+    (saved)="onConfigSaved()"
+    (closed)="onConfigModalClosed()"
   />
 }

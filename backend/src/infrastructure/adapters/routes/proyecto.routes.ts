@@ -622,6 +622,13 @@ export class ProyectoRoutes {
       this.proyectoController.reordenarCampos.bind(this.proyectoController),
     );
 
+    // PATCH /api/proyectos/:id/campos/configurar-fase - Configurar clasificación de campos en bulk
+    this.router.patch(
+      "/:id/campos/configurar-fase",
+      this.autenticacionMiddleware.ejecutar,
+      this.proyectoController.configurarCamposFase.bind(this.proyectoController),
+    );
+
     // PATCH /api/proyectos/:id/campos/:campoId/es-basico - Toggle esBasico
     this.router.patch(
       "/:id/campos/:campoId/es-basico",

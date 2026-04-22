@@ -39,6 +39,8 @@ import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-m
 import { SelectOption } from '@shared/components/form-select/form-select.component';
 import { Process, ProcessTypeOption } from '@features/proyectos/utils/proyecto.interface';
 import { Header } from '@features/fases/utils';
+import { ConfigurarProyectoModalComponent } from '@shared/components/configurar-proyecto-modal/configurar-proyecto-modal.component';
+import { Router } from '@angular/router';
 
 @Component({
   selector: 'app-fase-layout',
@@ -57,12 +59,14 @@ import { Header } from '@features/fases/utils';
     FaseMenuComponent,
     ColumnContextMenuComponent,
     ConfirmDeleteModalComponent,
+    ConfigurarProyectoModalComponent,
   ],
   templateUrl: './fase-layout.component.html',
   styleUrl: './fase-layout.component.scss',
 })
 export class FaseLayoutComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly headerService = inject(HeaderService);
   private readonly fasesService = inject(FasesService);
@@ -87,6 +91,10 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
 
   // Modal de importación
   readonly showImportModal = signal(false);
+
+  // Modal de configuración
+  readonly showConfigModal = signal(false);
+  readonly configModalBloqueante = signal(false);
 
   // Modal de agregar campo
   readonly showAddFieldModal = signal(false);
@@ -306,6 +314,15 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
         this.filteredRows.set(mappedRows);
         this.totalItems.set(response.total || 0);
 
+        // Si es FORMULACION y ninguna columna tiene faseConfigurada, abrir modal como bloqueante
+        if (this.fase() === 'FORMULACION') {
+          const configurada = (response.headers || []).some((h: Header) => h.faseConfigurada);
+          if (!configurada) {
+            this.configModalBloqueante.set(true);
+            this.showConfigModal.set(true);
+          }
+        }
+
         // Suscribir a cambios de Realtime para este proyecto
         this.realtimeService.suscribirACambiosBeneficiarios(this.proyectoId()!);
       });
@@ -431,13 +448,48 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
     this.showImportModal.set(false);
   }
 
-  onImportCompleted(): void {
+  onImportCompleted(result: { id: string; nombre: string } | null): void {
     this.showImportModal.set(false);
-    this.toast.success({
-      title: 'Beneficiarios agregados',
-      message: 'Los beneficiarios se importaron correctamente.',
+
+    // Modo agregar a proyecto existente
+    if (!result) {
+      this.toast.success({
+        title: 'Beneficiarios agregados',
+        message: 'Los beneficiarios se importaron correctamente.',
+      });
+      this.loadBeneficiarios();
+      return;
+    }
+
+    // Modo nuevo proyecto: seleccionar el proyecto, navegar a formulación y auto-abrir config
+    this.selectedProjectService.select({ id: result.id, nombre: result.nombre });
+    this.router.navigate(['/fases/formulacion']).then(() => {
+      this.configModalBloqueante.set(true);
+      this.showConfigModal.set(true);
     });
-    // Refrescar la tabla
+    this.toast.success({
+      title: 'Proyecto importado',
+      message: 'Configurá las columnas para comenzar a trabajar.',
+    });
+  }
+
+  onConfigRequested(): void {
+    this.configModalBloqueante.set(false);
+    this.showConfigModal.set(true);
+  }
+
+  onConfigModalClosed(): void {
+    this.showConfigModal.set(false);
+    this.configModalBloqueante.set(false);
+  }
+
+  onConfigSaved(): void {
+    this.showConfigModal.set(false);
+    this.configModalBloqueante.set(false);
+    this.toast.success({
+      title: 'Configuración guardada',
+      message: 'La estructura de columnas se guardó correctamente.',
+    });
     this.loadBeneficiarios();
   }
 

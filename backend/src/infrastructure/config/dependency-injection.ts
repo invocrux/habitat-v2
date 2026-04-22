@@ -37,6 +37,7 @@ import { ReordenarCamposUseCase } from "../../domain/use-cases/reordenar-campos.
 import { ObtenerColumnasProyectoUseCase } from "../../domain/use-cases/obtener-columnas-proyecto.use-case.js";
 import { ToggleEsBasicoUseCase } from "../../domain/use-cases/toggle-es-basico.use-case.js";
 import { EliminarBeneficiarioUseCase } from "../../domain/use-cases/eliminar-beneficiario.use-case.js";
+import { ConfigurarCamposFaseUseCase } from "../../domain/use-cases/configurar-campos-fase.use-case.js";
 import { SocketEventEmitterService } from "../adapters/services/socket-event-emitter.service.js";
 import { HistorialBeneficiarioPrismaRepository } from "../adapters/repositories/historial-beneficiario.prisma.repository.js";
 import { HistorialService } from "../adapters/services/historial.service.js";
@@ -218,7 +219,8 @@ export class DependencyInjectionContainer {
       this.obtenerCampoPersonalizadoRepository(),
       this.obtenerBeneficiarioRepository(),
       this.obtenerValorCampoBeneficiarioRepository(),
-      this.obtenerEventEmitter()
+      this.obtenerEventEmitter(),
+      this.obtenerHistorialService(),
     );
   }
 
@@ -333,6 +335,13 @@ export class DependencyInjectionContainer {
     );
   }
 
+  static obtenerConfigurarCamposFaseUseCase() {
+    return new ConfigurarCamposFaseUseCase(
+      this.obtenerProyectoRepository(),
+      this.obtenerCampoPersonalizadoRepository(),
+    );
+  }
+
   // Controllers
   static obtenerUsuarioController() {
     return new UsuarioController(
@@ -365,6 +374,7 @@ export class DependencyInjectionContainer {
       this.obtenerColumnasProyectoUseCase(),
       this.obtenerToggleEsBasicoUseCase(),
       this.obtenerEliminarBeneficiarioUseCase(),
+      this.obtenerConfigurarCamposFaseUseCase(),
     );
   }
 

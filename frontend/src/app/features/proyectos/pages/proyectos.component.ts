@@ -110,7 +110,7 @@ export class ProyectosComponent implements OnInit {
     this.showImportModal.set(false);
   }
 
-  onImportCompleted(): void {
+  onImportCompleted(_result: { id: string; nombre: string } | null): void {
     this.showImportModal.set(false);
     this.toast.success({
       title: 'Proyectos importados',

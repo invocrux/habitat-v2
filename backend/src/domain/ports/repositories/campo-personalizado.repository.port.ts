@@ -57,4 +57,23 @@ export interface ICampoPersonalizadoRepository {
    * No permite modificar campos identificadores.
    */
   actualizarEsBasico(id: string, esBasico: boolean, faseActual: FaseBeneficiario | null): Promise<CampoPersonalizado>;
+  /**
+   * Configura en bulk un conjunto de campos de un proyecto.
+   * Actualiza esBasico, esIdentificador, defineProceso, tipoProceso, numeroEtapa, fase y orden.
+   * Usado por el modal de configuración de fases.
+   */
+  configurarCamposBulk(
+    proyectoId: string,
+    campos: Array<{
+      id: string;
+      esBasico: boolean;
+      esIdentificador: boolean;
+      defineProceso: boolean;
+      tipoProceso: TipoProceso | null;
+      numeroEtapa: number | null;
+      fase: FaseBeneficiario | null;
+      orden: number;
+      faseConfigurada: boolean;
+    }>,
+  ): Promise<void>;
 }

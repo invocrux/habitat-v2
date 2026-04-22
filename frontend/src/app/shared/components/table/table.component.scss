@@ -2,6 +2,24 @@ $primary-500: #F97415;
 $primary-600: #EA5A0C;
 $primary-50: #FFF7ED;
 
+.hp-table-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.table-viewport {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+.table-grid {
+  width: max-content;
+  min-width: 100%;
+}
+
 // === Table header labels — Source Code Pro style ===
 .table-th-label {
   font-family: 'Source Code Pro', ui-monospace, monospace;
@@ -10,6 +28,7 @@ $primary-50: #FFF7ED;
   letter-spacing: 0.07em;
   text-transform: uppercase;
   transition: background 150ms;
+  background: #f8fafc;
 }
 
 // === Row hover — subtle primary tint ===
@@ -25,6 +44,8 @@ $primary-50: #FFF7ED;
 
 // === Drag-over column indicator ===
 th {
+  background: #f8fafc;
+
   &.drag-over {
     background-color: rgba($primary-500, 0.08);
     border-left: 2px solid rgba($primary-500, 0.4);

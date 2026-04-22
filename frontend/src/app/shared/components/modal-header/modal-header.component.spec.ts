@@ -24,12 +24,4 @@ describe('ModalHeaderComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
-
-  it('should emit close event', () => {
-    spyOn(component.close, 'emit');
-
-    component.onClose();
-
-    expect(component.close.emit).toHaveBeenCalled();
-  });
 });

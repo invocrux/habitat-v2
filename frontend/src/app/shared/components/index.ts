@@ -25,3 +25,4 @@ export * from './modal-header/modal-header.component';
 export * from './row-context-menu/row-context-menu.component';
 export * from './historial-modal/historial-modal.component';
 export * from './fase-menu/fase-menu.component';
+export * from './configurar-proyecto-modal/configurar-proyecto-modal.component';

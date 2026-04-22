@@ -46,6 +46,8 @@ export interface ImportarExcel {
   nombre: string;
   columnMappings: IColumnMappings[];
   data: Record<string, unknown>[];
+  duplicateAction?: 'MOVER' | 'OMITIR';
+  fase?: string;
 }
 
 export interface FormBeforeSaveProyect {
@@ -103,6 +105,7 @@ export interface ColumnaProyectoExistente {
   definesProcess: boolean;
   processType: 'INICIO' | 'ETAPA' | 'FIN' | null;
   stageNumber: number | null;
+  faseConfigurada: boolean;
 }
 
 export interface ObtenerColumnasProyectoResponse {
@@ -142,11 +145,16 @@ export interface DuplicarProyectoResponse {
 
 export interface ValoresIdentificadorResponse {
   identifierFieldName: string | null;
-  values: string[];
+  values: Array<{ value: string; fase: string }>;
+}
+
+export interface DuplicateItem {
+  value: string;
+  fase: string;
 }
 
 export interface DuplicateCheckResult {
-  duplicates: string[];
+  duplicates: DuplicateItem[];
   newRecords: string[];
   totalExcel: number;
 }

@@ -402,7 +402,15 @@ export class CrearTablaDinamicaModalComponent {
     this.closed.emit();
   }
 
+  // Dirty: user has started configuring the table
+  readonly hasUnsavedChanges = computed(() =>
+    this.modoConstruccion() !== null ||
+    (this.tableNameControl.value ?? '').trim().length > 0 ||
+    this.filasConstruidas().length > 0,
+  );
+
   onBackdropClick(event: MouseEvent): void {
+    if (this.hasUnsavedChanges()) return;
     if ((event.target as HTMLElement).classList.contains('modal-backdrop')) {
       this.onClose();
     }

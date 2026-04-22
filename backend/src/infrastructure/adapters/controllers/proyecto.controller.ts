@@ -31,6 +31,7 @@ import { ObtenerColumnasProyectoDTO } from "../../../application/dtos/obtener-co
 import { ToggleEsBasicoUseCase } from "../../../domain/use-cases/toggle-es-basico.use-case.js";
 import { EliminarBeneficiarioUseCase } from "../../../domain/use-cases/eliminar-beneficiario.use-case.js";
 import { EliminarBeneficiarioDTO } from "../../../application/dtos/eliminar-beneficiario.dto.js";
+import { ConfigurarCamposFaseUseCase } from "../../../domain/use-cases/configurar-campos-fase.use-case.js";
 
 type PrismaLikeError = Error & {
   code?: string;
@@ -57,14 +58,15 @@ export class ProyectoController {
     private obtenerColumnasProyectoUseCase: ObtenerColumnasProyectoUseCase,
     private toggleEsBasicoUseCase: ToggleEsBasicoUseCase,
     private eliminarBeneficiarioUseCase: EliminarBeneficiarioUseCase,
+    private configurarCamposFaseUseCase: ConfigurarCamposFaseUseCase,
   ) {}
 
   async importar(req: Request, res: Response): Promise<void> {
     try {
-      const { proyectoId, nombre, columnMappings, data } = req.body;
+      const { proyectoId, nombre, columnMappings, data, duplicateAction, fase } = req.body;
       const usuarioId = (req as any).usuario?.userId;
 
-      const dto = new ImportarProyectoDTO(nombre, columnMappings, data, proyectoId);
+      const dto = new ImportarProyectoDTO(nombre, columnMappings, data, proyectoId, duplicateAction, fase);
       const resultado = await this.importarProyectoUseCase.ejecutar(dto, usuarioId);
 
       res.status(201).json(resultado);
@@ -356,6 +358,29 @@ export class ProyectoController {
       res.status(200).json({ message: "Beneficiario eliminado exitosamente" });
     } catch (error) {
       console.error("[eliminarBeneficiario] error:", error);
+      res.status(400).json({ error: (error as Error).message });
+    }
+  }
+
+  async configurarCamposFase(req: Request, res: Response): Promise<void> {
+    try {
+      const proyectoId = req.params.id as string;
+      const { campos, faseActual } = req.body;
+
+      if (!Array.isArray(campos) || campos.length === 0) {
+        res.status(400).json({ error: "campos debe ser un array con al menos un elemento" });
+        return;
+      }
+
+      if (!faseActual || typeof faseActual !== "string") {
+        res.status(400).json({ error: "faseActual es requerido" });
+        return;
+      }
+
+      const resultado = await this.configurarCamposFaseUseCase.ejecutar({ proyectoId, faseActual, campos });
+      res.status(200).json(resultado);
+    } catch (error) {
+      console.error("[configurarCamposFase] error:", error);
       res.status(400).json({ error: (error as Error).message });
     }
   }

@@ -16,6 +16,8 @@ import {
 } from "../entities/beneficiario.entity.js";
 import { ValorCampoBeneficiario } from "../entities/valor-campo-beneficiario.entity.js";
 import { IEventEmitterService } from "../ports/services/event-emitter.service.port.js";
+import { IHistorialService } from "../ports/services/historial.service.port.js";
+import { TipoEventoHistorial } from "../entities/historial-beneficiario.entity.js";
 
 export class ImportarProyectoUseCase {
   constructor(
@@ -24,6 +26,7 @@ export class ImportarProyectoUseCase {
     private readonly beneficiarioRepository: IBeneficiarioRepository,
     private readonly valorcampoRepository: IValorCampoBeneficiarioRepository,
     private readonly eventEmitter: IEventEmitterService,
+    private readonly historialService: IHistorialService,
   ) {}
 
   private normalizarNombreColumna(nombre: string): string {
@@ -45,10 +48,25 @@ export class ImportarProyectoUseCase {
     return t;
   }
 
+  private filaTieneDatos(row: Record<string, unknown>): boolean {
+    return Object.entries(row).some(([key, value]) => {
+      if (key === "_rowIndex") return false;
+      if (value === null || value === undefined) return false;
+      if (typeof value === "string") return value.trim().length > 0;
+      return true;
+    });
+  }
+
+  private filtrarFilasVacias(rows: Record<string, unknown>[]): Record<string, unknown>[] {
+    return rows.filter((row) => this.filaTieneDatos(row));
+  }
+
   async ejecutar(
     dto: ImportarProyectoDTO,
     usuarioId: string,
   ): Promise<ImportarResponse> {
+    dto.data = this.filtrarFilasVacias(dto.data);
+
     // Si viene proyectoId, agregar beneficiarios a proyecto existente
     if (dto.proyectoId) {
       return this.agregarBeneficiarios(dto, usuarioId);
@@ -62,7 +80,7 @@ export class ImportarProyectoUseCase {
    * Agrega beneficiarios a un proyecto existente.
    * Puede crear campos nuevos si vienen en el mapping y no existen aún.
    * Nunca modifica la configuración de columnas existentes.
-   * Valida duplicados usando el campo marcado como identificador.
+   * Maneja duplicados según duplicateAction: MOVER (mueve a fase actual y actualiza datos) o OMITIR (los salta).
    */
   private async agregarBeneficiarios(
     dto: ImportarProyectoDTO,
@@ -105,88 +123,14 @@ export class ImportarProyectoUseCase {
       );
     }
 
-    // Mapa de columnas existentes por nombre normalizado
-    const camposExistentesPorNombre = new Map(
-      camposExistentes.map((c) => [this.normalizarNombreColumna(c.nombre), c]),
+    // Mapa de columnas existentes por nombre literal (sin normalización para matching)
+    const camposExistentesPorNombreLiteral = new Map(
+      camposExistentes.map((c) => [c.nombre, c]),
     );
 
-    // Validación defensiva: si el mapping intenta "redefinir" una columna existente,
-    // rechazamos para evitar sobrescrituras silenciosas de tipo/configuración.
-    const conflictos = dto.columnMappings
-      .map((mapping) => {
-        const existente = camposExistentesPorNombre.get(
-          this.normalizarNombreColumna(mapping.fieldName),
-        );
-        if (!existente) return null;
-
-        const conflictosCampo: string[] = [];
-
-        if (this.normalizarTipoDato(mapping.dataType) !== existente.tipoDato) {
-          conflictosCampo.push(
-            `tipoDato esperado=${existente.tipoDato}, recibido=${mapping.dataType}`,
-          );
-        }
-
-        if ((mapping.esIdentificador ?? false) !== existente.esIdentificador) {
-          conflictosCampo.push(
-            `esIdentificador esperado=${existente.esIdentificador}, recibido=${mapping.esIdentificador ?? false}`,
-          );
-        }
-
-        if (mapping.definesProcess !== existente.defineProceso) {
-          conflictosCampo.push(
-            `defineProceso esperado=${existente.defineProceso}, recibido=${mapping.definesProcess}`,
-          );
-        }
-
-        if ((mapping.processType ?? null) !== (existente.tipoProceso ?? null)) {
-          conflictosCampo.push(
-            `tipoProceso esperado=${existente.tipoProceso ?? null}, recibido=${mapping.processType ?? null}`,
-          );
-        }
-
-        if ((mapping.stageNumber ?? null) !== (existente.numeroEtapa ?? null)) {
-          conflictosCampo.push(
-            `numeroEtapa esperado=${existente.numeroEtapa ?? null}, recibido=${mapping.stageNumber ?? null}`,
-          );
-        }
-
-        if (
-          mapping.esBasico !== undefined &&
-          mapping.esBasico !== existente.esBasico
-        ) {
-          conflictosCampo.push(
-            `esBasico esperado=${existente.esBasico}, recibido=${mapping.esBasico}`,
-          );
-        }
-
-        if (conflictosCampo.length === 0) return null;
-
-        return {
-          columna: existente.nombre,
-          detalle: conflictosCampo.join(" | "),
-        };
-      })
-      .filter((c): c is { columna: string; detalle: string } => c !== null);
-
-    if (conflictos.length > 0) {
-      const preview = conflictos
-        .slice(0, 3)
-        .map((c) => `${c.columna} (${c.detalle})`)
-        .join("; ");
-
-      throw new Error(
-        `La importación intenta modificar configuración de columnas existentes. ` +
-          `Ajuste el mapeo para respetar la estructura actual del proyecto. Conflictos: ${preview}`,
-      );
-    }
-
-    // Crear columnas nuevas (las que no existan aún en el proyecto)
+    // Crear columnas nuevas (las que no existan aún en el proyecto por nombre literal)
     const mappingsNuevos = dto.columnMappings.filter(
-      (mapping) =>
-        !camposExistentesPorNombre.has(
-          this.normalizarNombreColumna(mapping.fieldName),
-        ),
+      (mapping) => !camposExistentesPorNombreLiteral.has(mapping.fieldName),
     );
 
     let camposCreadosNuevos: CampoPersonalizado[] = [];
@@ -197,21 +141,19 @@ export class ImportarProyectoUseCase {
           new CampoPersonalizado({
             id: "",
             proyectoId,
-            fase: (mapping.fase ?? 'FORMULACION') as FaseBeneficiario,
+            fase: (dto.fase ?? mapping.fase ?? 'FORMULACION') as FaseBeneficiario,
             nombre: mapping.fieldName,
             tipoDato: this.normalizarTipoDato(mapping.dataType) as TipoDato,
             opciones: [],
-            // Regla de negocio:
-            // En modo "agregar beneficiarios a proyecto existente",
-            // toda columna NUEVA debe guardarse como no básica.
             esBasico: false,
             esIdentificador: false,
-            defineProceso: mapping.definesProcess,
-            tipoProceso: mapping.processType as TipoProceso | null,
-            numeroEtapa: mapping.stageNumber,
+            defineProceso: false,
+            tipoProceso: null,
+            numeroEtapa: null,
             orden: maxOrden + index + 1,
             creadoBy: usuarioId,
             fechaCreacion: new Date(),
+            faseConfigurada: false,
           }),
       );
 
@@ -225,9 +167,7 @@ export class ImportarProyectoUseCase {
     // Determinar columna Excel del identificador usando mapping (si existe)
     const mappingIdentificador =
       dto.columnMappings.find(
-        (m) =>
-          this.normalizarNombreColumna(m.fieldName) ===
-          this.normalizarNombreColumna(campoIdentificador.nombre),
+        (m) => m.fieldName === campoIdentificador.nombre,
       ) || dto.columnMappings.find((m) => m.esIdentificador === true);
 
     const columnaExcelIdentificador = mappingIdentificador?.excelColumn;
@@ -238,18 +178,22 @@ export class ImportarProyectoUseCase {
       fase: "Validación",
     });
 
-    // Obtener valores existentes del campo identificador
-    const valoresExistentes = await this.valorcampoRepository.obtenerValoresPorCampo(
+    // Obtener valores existentes del campo identificador con fase
+    const valoresConFase = await this.valorcampoRepository.obtenerValoresConFasePorCampo(
       campoIdentificador.id
     );
-    const existentesSet = new Set(valoresExistentes);
+    // Mapa de valor (normalizado) -> { beneficiarioId, fase } para lookup
+    const valoresPorIdentificador = await this.valorcampoRepository.obtenerBeneficiarioIdsPorValoresCampo(
+      campoIdentificador.id,
+      valoresConFase.map((v) => v.value),
+    );
+    const existentesSet = new Set(valoresConFase.map((v) => v.value));
 
     // Separar filas nuevas de duplicadas
     const filasNuevas: Record<string, unknown>[] = [];
-    const filasDuplicadas: { fila: Record<string, unknown>; valorId: string }[] = [];
+    const filasDuplicadas: { fila: Record<string, unknown>; valorId: string; beneficiarioId: string }[] = [];
 
     for (const fila of dto.data) {
-      // Buscar el valor del identificador en esta fila (case-insensitive)
       let valorIdentificador: string | null = null;
       const filaKeysLower = new Map<string, string>();
       Object.keys(fila).forEach((key) => {
@@ -276,118 +220,178 @@ export class ImportarProyectoUseCase {
       }
 
       if (valorIdentificador && existentesSet.has(valorIdentificador)) {
-        filasDuplicadas.push({ fila, valorId: valorIdentificador });
+        const beneficiarioId = valoresPorIdentificador.get(valorIdentificador);
+        filasDuplicadas.push({ fila, valorId: valorIdentificador, beneficiarioId: beneficiarioId ?? "" });
       } else {
         filasNuevas.push(fila);
-        // Agregar al set para detectar duplicados dentro del mismo archivo
         if (valorIdentificador) {
           existentesSet.add(valorIdentificador);
         }
       }
     }
 
-    // Si hay duplicados, rechazar la importación
-    if (filasDuplicadas.length > 0) {
-      const duplicadosInfo = filasDuplicadas
-        .slice(0, 5) // Mostrar solo los primeros 5
-        .map((d) => d.valorId)
-        .join(", ");
-      
-      const mensajeExtra = filasDuplicadas.length > 5 
-        ? ` y ${filasDuplicadas.length - 5} más` 
-        : "";
+    // Determinar la fase destino para beneficiarios (usa dto.fase si está presente)
+    const faseDestino = (dto.fase ?? 'FORMULACION') as FaseBeneficiario;
 
-      throw new Error(
-        `Se encontraron ${filasDuplicadas.length} beneficiarios duplicados. ` +
-        `Identificadores ya existentes: ${duplicadosInfo}${mensajeExtra}. ` +
-        `Elimine los duplicados del archivo e intente nuevamente.`
-      );
+    // Manejar duplicados según la acción
+    if (filasDuplicadas.length > 0) {
+      const accion = dto.duplicateAction ?? 'OMITIR';
+
+      if (accion === 'MOVER') {
+        this.eventEmitter.emitirProgresoImportacion(usuarioId, {
+          progress: 30,
+          message: `Moviendo ${filasDuplicadas.length} duplicados a fase ${faseDestino}...`,
+          fase: "Duplicados",
+        });
+
+        // Mover beneficiarios duplicados a la fase destino
+        const beneficiarioIdsDuplicados = filasDuplicadas
+          .map((d) => d.beneficiarioId)
+          .filter((id) => !!id);
+
+        if (beneficiarioIdsDuplicados.length > 0) {
+          await this.beneficiarioRepository.cambiarFase(
+            beneficiarioIdsDuplicados,
+            faseDestino,
+            usuarioId,
+          );
+        }
+
+        // Actualizar datos de los duplicados desde el Excel
+        const mappingPorNombreCampoLiteral = new Map(
+          dto.columnMappings.map((m) => [m.fieldName, m]),
+        );
+
+        const celdasActualizar: Array<{ beneficiarioId: string; campoId: string; valor: string }> = [];
+
+        for (const duplicado of filasDuplicadas) {
+          if (!duplicado.beneficiarioId) continue;
+          const filaKeysLower = new Map<string, string>();
+          Object.keys(duplicado.fila).forEach((key) => {
+            filaKeysLower.set(key.toLowerCase(), key);
+          });
+
+          for (const campo of todosLosCampos) {
+            const mapping = mappingPorNombreCampoLiteral.get(campo.nombre);
+            const realKey =
+              (mapping && filaKeysLower.get(mapping.excelColumn.toLowerCase())) ||
+              filaKeysLower.get(campo.nombre.toLowerCase());
+            if (!realKey) continue;
+            const valorExcel = duplicado.fila[realKey];
+            celdasActualizar.push({
+              beneficiarioId: duplicado.beneficiarioId,
+              campoId: campo.id,
+              valor: valorExcel != null ? String(valorExcel) : "",
+            });
+          }
+        }
+
+        if (celdasActualizar.length > 0) {
+          await this.valorcampoRepository.actualizarCeldasBatch(celdasActualizar, usuarioId);
+        }
+
+        // Registrar historial: cambio de fase + edición de datos para cada duplicado movido
+        if (beneficiarioIdsDuplicados.length > 0) {
+          await this.historialService.registrarEventosBulk({
+            beneficiarioIds: beneficiarioIdsDuplicados,
+            tipoEvento: TipoEventoHistorial.CAMBIO_FASE,
+            descripcion: `Beneficiario movido a fase ${faseDestino} por importación (duplicado)`,
+            usuarioId,
+            metadata: { origen: "importacion", faseDestino },
+          });
+        }
+      }
+      // Si OMITIR: simplemente no hacemos nada con los duplicados (ya están en filasNuevas excluidos)
     }
 
-    // Si no hay filas nuevas, no hay nada que importar
-    if (filasNuevas.length === 0) {
+    // Si no hay filas nuevas y era OMITIR y había solo duplicados: es válido
+    if (filasNuevas.length === 0 && (dto.duplicateAction === 'OMITIR' || !dto.duplicateAction) && filasDuplicadas.length === 0) {
       throw new Error("No hay beneficiarios nuevos para importar. Todos ya existen en el proyecto.");
     }
 
-    this.eventEmitter.emitirProgresoImportacion(usuarioId, {
-      progress: 40,
-      message: `Creando ${filasNuevas.length} beneficiarios...`,
-      fase: "Beneficiarios",
-    });
+    if (filasNuevas.length === 0 && filasDuplicadas.length > 0 && (dto.duplicateAction === 'MOVER')) {
+      // Solo había duplicados y se movieron — retornar
+      this.eventEmitter.emitirProgresoImportacion(usuarioId, {
+        progress: 100,
+        message: `${filasDuplicadas.length} duplicados movidos a ${faseDestino}`,
+        fase: "Completado",
+      });
+      return { idProyecto: proyectoId };
+    }
 
-    // Crear beneficiarios (uno por fila nueva)
-    const beneficiarios = filasNuevas.map(
-      () =>
-        new Beneficiario({
-          id: "",
-          proyectoId,
-          fase: FaseBeneficiario.FORMULACION,
-          modificadoBy: usuarioId,
-          fechaCreacion: new Date(),
-          fechaActualizacion: new Date(),
-        }),
-    );
-
-    const beneficiariosCreados =
-      await this.beneficiarioRepository.crearMuchosBeneficiarios(beneficiarios);
-
-    this.eventEmitter.emitirProgresoImportacion(usuarioId, {
-      progress: 70,
-      message: "Guardando valores...",
-      fase: "Valores",
-    });
-
-    // Crear valores usando campos existentes + columnas nuevas creadas
-    const mappingPorNombreCampo = new Map(
-      dto.columnMappings.map((m) => [
-        this.normalizarNombreColumna(m.fieldName),
-        m,
-      ]),
-    );
-
-    const valores: ValorCampoBeneficiario[] = [];
-    beneficiariosCreados.forEach((beneficiario, rowIndex) => {
-      const fila = filasNuevas[rowIndex];
-
-      // Crear mapa case-insensitive de las keys de la fila
-      const filaKeysLower = new Map<string, string>();
-      Object.keys(fila).forEach((key) => {
-        filaKeysLower.set(key.toLowerCase(), key);
+    if (filasNuevas.length > 0) {
+      this.eventEmitter.emitirProgresoImportacion(usuarioId, {
+        progress: 40,
+        message: `Creando ${filasNuevas.length} beneficiarios...`,
+        fase: "Beneficiarios",
       });
 
-      // Usar todos los campos del proyecto (existentes + nuevos)
-      todosLosCampos.forEach((campo) => {
-        const mapping = mappingPorNombreCampo.get(
-          this.normalizarNombreColumna(campo.nombre),
-        );
-
-        // Prioridad: excelColumn del mapping; fallback al nombre del campo
-        const realKey =
-          (mapping && filaKeysLower.get(mapping.excelColumn.toLowerCase())) ||
-          filaKeysLower.get(campo.nombre.toLowerCase());
-        const valorExcel = realKey ? fila[realKey] : undefined;
-
-        valores.push(
-          new ValorCampoBeneficiario({
+      // Crear beneficiarios nuevos
+      const beneficiarios = filasNuevas.map(
+        () =>
+          new Beneficiario({
             id: "",
-            campoId: campo.id,
-            beneficiarioId: beneficiario.id,
-            valor: valorExcel != null ? String(valorExcel) : "",
+            proyectoId,
+            fase: faseDestino,
             modificadoBy: usuarioId,
             fechaCreacion: new Date(),
             fechaActualizacion: new Date(),
           }),
-        );
+      );
+
+      const beneficiariosCreados =
+        await this.beneficiarioRepository.crearMuchosBeneficiarios(beneficiarios);
+
+      this.eventEmitter.emitirProgresoImportacion(usuarioId, {
+        progress: 70,
+        message: "Guardando valores...",
+        fase: "Valores",
       });
-    });
 
-    await this.valorcampoRepository.crearMuchosValores(valores);
+      // Crear valores usando campos existentes + columnas nuevas creadas
+      const mappingPorNombreCampoLiteral = new Map(
+        dto.columnMappings.map((m) => [m.fieldName, m]),
+      );
 
-    // Actualizar contador de beneficiarios del proyecto
-    await this.proyectoRepository.actualizarTotalBeneficiarios(
-      proyectoId,
-      proyecto.totalBeneficiarios + filasNuevas.length,
-    );
+      const valores: ValorCampoBeneficiario[] = [];
+      beneficiariosCreados.forEach((beneficiario, rowIndex) => {
+        const fila = filasNuevas[rowIndex];
+
+        const filaKeysLower = new Map<string, string>();
+        Object.keys(fila).forEach((key) => {
+          filaKeysLower.set(key.toLowerCase(), key);
+        });
+
+        todosLosCampos.forEach((campo) => {
+          const mapping = mappingPorNombreCampoLiteral.get(campo.nombre);
+
+          const realKey =
+            (mapping && filaKeysLower.get(mapping.excelColumn.toLowerCase())) ||
+            filaKeysLower.get(campo.nombre.toLowerCase());
+          const valorExcel = realKey ? fila[realKey] : undefined;
+
+          valores.push(
+            new ValorCampoBeneficiario({
+              id: "",
+              campoId: campo.id,
+              beneficiarioId: beneficiario.id,
+              valor: valorExcel != null ? String(valorExcel) : "",
+              modificadoBy: usuarioId,
+              fechaCreacion: new Date(),
+              fechaActualizacion: new Date(),
+            }),
+          );
+        });
+      });
+
+      await this.valorcampoRepository.crearMuchosValores(valores);
+
+      // Actualizar contador de beneficiarios del proyecto
+      await this.proyectoRepository.actualizarTotalBeneficiarios(
+        proyectoId,
+        proyecto.totalBeneficiarios + filasNuevas.length,
+      );
+    }
 
     this.eventEmitter.emitirProgresoImportacion(usuarioId, {
       progress: 100,
@@ -432,23 +436,26 @@ export class ImportarProyectoUseCase {
       fase: "Campos",
     });
 
+    // En nuevo proyecto: todos los campos con defaults automáticos
+    // fieldName = literal header, esBasico=false, esIdentificador=false, definesProcess=false, fase=FORMULACION
     const campos = dto.columnMappings.map(
       (col, index) =>
         new CampoPersonalizado({
           id: "",
           proyectoId: proyectoCreado.id,
-          fase: (col.fase ?? 'FORMULACION') as FaseBeneficiario,
+          fase: FaseBeneficiario.FORMULACION,
           nombre: col.fieldName,
-          tipoDato: col.dataType as TipoDato,
+          tipoDato: (this.normalizarTipoDato(col.dataType)) as TipoDato,
           opciones: [],
-          esBasico: col.esBasico ?? true,
-          esIdentificador: col.esIdentificador ?? false,
-          defineProceso: col.definesProcess,
-          tipoProceso: col.processType as TipoProceso | null,
-          numeroEtapa: col.stageNumber,
+          esBasico: false,
+          esIdentificador: false,
+          defineProceso: false,
+          tipoProceso: null,
+          numeroEtapa: null,
           orden: index,
           creadoBy: usuarioId,
           fechaCreacion: new Date(),
+          faseConfigurada: false,
         }),
     );
 

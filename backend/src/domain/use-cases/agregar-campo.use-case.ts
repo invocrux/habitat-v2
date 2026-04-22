@@ -62,6 +62,7 @@ export class AgregarCampoUseCase {
       orden: nuevoOrden,
       creadoBy: usuarioId,
       fechaCreacion: new Date(),
+      faseConfigurada: false,
     });
 
     // 4b. Si hay un campo desplazado, actualizar su número de etapa antes de crear el nuevo

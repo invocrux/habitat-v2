@@ -24,6 +24,7 @@ export class CampoPersonalizadoPrismaReposity implements ICampoPersonalizadoRepo
         tipo_proceso: campo.tipoProceso,
         numero_etapa: campo.numeroEtapa,
         orden: campo.orden,
+        fase_configurada: campo.faseConfigurada,
         creado_by: campo.creadoBy,
         fecha_creacion: campo.fechaCreacion,
       },
@@ -38,18 +39,19 @@ export class CampoPersonalizadoPrismaReposity implements ICampoPersonalizadoRepo
     const { randomUUID } = await import("crypto");
     const camposConId = campos.map((b) => ({
       id: b.id || randomUUID(),
-      proyecto_id: b.proyectoId,
-      fase: b.fase,
-      nombre: b.nombre,
-      tipo_dato: b.tipoDato,
-      opciones: b.opciones,
-      es_basico: b.esBasico,
-      es_identificador: b.esIdentificador,
-      define_proceso: b.defineProceso,
-      tipo_proceso: b.tipoProceso,
-      numero_etapa: b.numeroEtapa,
-      orden: b.orden,
-      creado_by: b.creadoBy,
+        proyecto_id: b.proyectoId,
+        fase: b.fase,
+        nombre: b.nombre,
+        tipo_dato: b.tipoDato,
+        opciones: b.opciones,
+        es_basico: b.esBasico,
+        es_identificador: b.esIdentificador,
+        define_proceso: b.defineProceso,
+        tipo_proceso: b.tipoProceso,
+        numero_etapa: b.numeroEtapa,
+        orden: b.orden,
+        fase_configurada: b.faseConfigurada,
+        creado_by: b.creadoBy,
       fecha_creacion: b.fechaCreacion,
     }));
 
@@ -74,6 +76,7 @@ export class CampoPersonalizadoPrismaReposity implements ICampoPersonalizadoRepo
           tipoProceso: c.tipo_proceso as TipoProceso | null,
           numeroEtapa: c.numero_etapa,
           orden: c.orden,
+          faseConfigurada: c.fase_configurada,
           creadoBy: c.creado_by,
           fechaCreacion: c.fecha_creacion,
         }),
@@ -224,6 +227,39 @@ async obtenerCamposPorProyectoYFase(
     return this.mapearDB(campoDB);
   }
 
+  async configurarCamposBulk(
+    _proyectoId: string,
+    campos: Array<{
+      id: string;
+      esBasico: boolean;
+      esIdentificador: boolean;
+      defineProceso: boolean;
+      tipoProceso: TipoProceso | null;
+      numeroEtapa: number | null;
+      fase: FaseBeneficiario | null;
+      orden: number;
+      faseConfigurada: boolean;
+    }>,
+  ): Promise<void> {
+    await this.prisma.$transaction(
+      campos.map((c) =>
+        this.prisma.campoPersonalizado.update({
+          where: { id: c.id },
+          data: {
+            es_basico: c.esBasico,
+            es_identificador: c.esIdentificador,
+            define_proceso: c.defineProceso,
+            tipo_proceso: c.tipoProceso,
+            numero_etapa: c.numeroEtapa,
+            fase: c.fase,
+            orden: c.orden,
+            fase_configurada: c.faseConfigurada,
+          },
+        }),
+      ),
+    );
+  }
+
   private mapearDB(campoDB: any): CampoPersonalizado {
     return new CampoPersonalizado({
       id: campoDB.id,
@@ -238,6 +274,7 @@ async obtenerCamposPorProyectoYFase(
       tipoProceso: campoDB.tipo_proceso,
       numeroEtapa: campoDB.numero_etapa,
       orden: campoDB.orden,
+      faseConfigurada: campoDB.fase_configurada ?? false,
       creadoBy: campoDB.creado_by,
       fechaCreacion: campoDB.fecha_creacion,
     });
