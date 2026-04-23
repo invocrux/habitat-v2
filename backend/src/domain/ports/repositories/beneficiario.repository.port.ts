@@ -10,6 +10,7 @@ export interface ObtenerBeneficiariosPaginadosParams {
   page: number;
   limit: number;
   campoIds: string[]; // IDs de campos a incluir en valores
+  search?: string; // texto libre — case-insensitive contains en valor_campo_beneficiario.valor
 }
 
 export interface BeneficiarioConValores {

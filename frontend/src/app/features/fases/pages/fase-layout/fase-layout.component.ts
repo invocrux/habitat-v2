@@ -12,7 +12,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { catchError, finalize } from 'rxjs';
+import { catchError, finalize, forkJoin, of, switchMap } from 'rxjs';
 
 import { TableComponent, TableHeader, TableRow, ActionColumnConfig } from '@shared/components/table/table.component';
 import { RowContextMenuComponent, ContextMenuPosition, RowContextAction } from '@shared/components/row-context-menu/row-context-menu.component';
@@ -30,6 +30,7 @@ import { SelectedProjectService } from '@core/services/selected-project.service'
 import { SupabaseRealtimeService } from '@core/services/supabase-realtime.service';
 
 import { FasesService, HistorialItemResponse, ActualizarCampoRequest, ToggleEsBasicoResponse } from '../../services/fases.service';
+import { ExternalFilterOptions } from '@shared/components/filter-modal/filter-modal.component';
 import { FaseType, FASE_CONFIG } from '../../utils/fase.config';
 import { ImportProjectsModalComponent } from '@features/proyectos/components';
 import { AddFieldModalComponent, AddFieldData, FieldEditInitData } from '@shared/components/add-field-modal/add-field-modal.component';
@@ -80,6 +81,13 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
   readonly isLoading = signal(true);
   readonly error = signal<string | null>(null);
   readonly nombreProyecto = signal<string>('');
+
+  // Loading UX: distinguir carga inicial de recargas subsecuentes
+  private readonly hasLoadedOnce = signal(false);
+  /** Full-page loading: solo en la carga inicial antes de que la UI esté disponible */
+  readonly isInitialLoading = computed(() => this.isLoading() && !this.hasLoadedOnce());
+  /** Inline loading: recarga con la tabla ya visible */
+  readonly isInlineLoading = computed(() => this.isLoading() && this.hasLoadedOnce());
 
   // Datos de la tabla
   readonly headers = signal<TableHeader[]>([]);
@@ -151,6 +159,18 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
   readonly totalItems = signal(0);
   readonly limit = signal(100);
 
+  // Búsqueda server-side
+  readonly searchTerm = signal<string>('');
+
+  // Filtros server-side (fieldName → valores seleccionados)
+  readonly appliedFilters = signal<Record<string, string[]>>({});
+
+  // Counter to guard against stale responses when multiple loadBeneficiarios() calls overlap
+  private _loadGeneration = 0;
+
+  // Opciones del modal de filtros cargadas desde backend (server-filter mode)
+  readonly externalFilterOptions = signal<ExternalFilterOptions | null>(null);
+
   // Fase actual (desde route data)
   readonly fase = signal<FaseType>('FORMULACION');
 
@@ -203,6 +223,29 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
       value: h.fieldName,
       label: h.fieldName,
     }));
+  });
+
+  /** True cuando hay beneficiarios pero ninguna columna visible está configurada */
+  readonly showUnconfiguredWarning = computed(
+    () => this.totalItems() > 0 && this.headers().length === 0
+  );
+
+  /**
+   * True si el proyecto tiene columnas en fases distintas a la actual.
+   * Se usa para distinguir estado "sin estructura" de estado "reconstruible".
+   */
+  readonly hasOtherPhaseColumns = signal(false);
+
+  /**
+   * Estado de la fase cuando no hay columnas visibles pero sí beneficiarios:
+   * - 'none': hay columnas configuradas (no aplica este estado)
+   * - 'no_structure': no existe ninguna estructura de columnas aprovechable en el proyecto
+   * - 'rebuildable': la fase no tiene columnas visibles pero el proyecto SÍ tiene
+   *    columnas en otras fases (o podría reconstruirse con reimport)
+   */
+  readonly unconfiguredState = computed<'none' | 'no_structure' | 'rebuildable'>(() => {
+    if (!this.showUnconfiguredWarning()) return 'none';
+    return this.hasOtherPhaseColumns() ? 'rebuildable' : 'no_structure';
   });
 
   // Configuracion de la columna de accion "MOVER"
@@ -289,19 +332,61 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
     this.isLoading.set(true);
     this.error.set(null);
 
+    // Capture generation for stale-response guard
+    const generation = ++this._loadGeneration;
+
+    const search = this.searchTerm().trim() || undefined;
+    const filtros = this.appliedFilters();
+    const hasFiltros = Object.keys(filtros).length > 0;
+
     this.fasesService
       .obtenerBeneficiarios({
         proyectoId,
         fase: this.fase(),
         page: this.currentPage(),
         limit: this.limit(),
+        ...(search ? { search } : {}),
+        ...(hasFiltros ? { filtros } : {}),
       })
       .pipe(
         takeUntilDestroyed(this.destroyRef),
+        switchMap((response) => {
+          // Si detectamos 0 headers pero sí beneficiarios, consultamos todas las columnas
+          // del proyecto para saber si hay columnas en otras fases (estado "rebuildable")
+          const hasZeroHeaders = (response.headers || []).length === 0;
+          const hasBeneficiarios = (response.total || 0) > 0;
+          if (hasZeroHeaders && hasBeneficiarios) {
+            return this.fasesService
+              .obtenerColumnasProyecto(proyectoId)
+              .pipe(
+                catchError(() => of(null)),
+                switchMap((columnasResp) => {
+                  const faseActual = this.fase();
+                  const otherPhaseColumns = columnasResp?.columns?.filter(
+                    (c: any) => c.seccion !== 'VISIBLE_TODAS' && c.seccion !== 'IDENTIFICADOR' && c.fase !== faseActual
+                  ) ?? [];
+                  this.hasOtherPhaseColumns.set(otherPhaseColumns.length > 0);
+                  return of(response);
+                }),
+              );
+          }
+          this.hasOtherPhaseColumns.set(false);
+          return of(response);
+        }),
         catchError(this.errorHandler.handle),
-        finalize(() => this.isLoading.set(false)),
+        finalize(() => {
+          // Only clear loading for the latest request
+          if (generation === this._loadGeneration) {
+            this.isLoading.set(false);
+            // Mark that at least one load has been attempted — enables inline loading UX
+            this.hasLoadedOnce.set(true);
+          }
+        }),
       )
       .subscribe((response) => {
+        // Discard stale responses
+        if (generation !== this._loadGeneration) return;
+
         this.nombreProyecto.set(response.nombreProyecto || '');
 
         // Guardar headers originales para validación de importación
@@ -314,10 +399,13 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
         this.filteredRows.set(mappedRows);
         this.totalItems.set(response.total || 0);
 
-        // Si es FORMULACION y ninguna columna tiene faseConfigurada, abrir modal como bloqueante
+        // Si es FORMULACION y el proyecto no tiene ningún campo configurado (headers vacíos),
+        // abrir modal como bloqueante. Usamos headers.length === 0 porque un proyecto
+        // realmente nuevo no tiene ningún campo; uno configurado siempre tendrá al menos
+        // los campos básicos/identificador con faseConfigurada=true.
         if (this.fase() === 'FORMULACION') {
-          const configurada = (response.headers || []).some((h: Header) => h.faseConfigurada);
-          if (!configurada) {
+          const sinCamposConfigurados = (response.headers || []).length === 0;
+          if (sinCamposConfigurados) {
             this.configModalBloqueante.set(true);
             this.showConfigModal.set(true);
           }
@@ -391,6 +479,79 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
 
   onFilteredData(filtered: TableRow[]): void {
     this.filteredRows.set(filtered);
+  }
+
+  onServerSearch(term: string): void {
+    this.searchTerm.set(term);
+    this.currentPage.set(1);
+    this.loadBeneficiarios();
+  }
+
+  onServerFiltersApplied(filters: Record<string, string[]>): void {
+    this.appliedFilters.set(filters);
+    this.currentPage.set(1);
+    this.loadBeneficiarios();
+  }
+
+  /**
+   * Triggered when the filter modal is about to open.
+   * Fetches unique values per column from backend so the modal
+   * shows all possible options, not just those on the current page.
+   */
+  onFilterModalOpening(): void {
+    const proyectoId = this.proyectoId();
+    if (!proyectoId) return;
+
+    // Get headers that have an ID (campos personalizados)
+    const headers = this.rawHeaders().filter(h => h.id);
+    if (headers.length === 0) return;
+
+    const requests: Record<string, ReturnType<typeof this.fasesService.obtenerValoresUnicosCampo>> = {};
+    headers.forEach(h => {
+      requests[h.fieldName] = this.fasesService.obtenerValoresUnicosCampo(proyectoId, h.id!);
+    });
+
+    forkJoin(requests)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        catchError(() => {
+          // If fetch fails, fall back to local derivation (don't block modal open)
+          return of({} as Record<string, { valores: string[]; tieneVacios: boolean }>);
+        }),
+      )
+      .subscribe((results) => {
+        const options: ExternalFilterOptions = [];
+
+        headers.forEach(h => {
+          const result = results[h.fieldName];
+          if (!result) return;
+
+          const allValues = [...result.valores];
+
+          // Only show columns that have at least 2 distinct values
+          // (includes empty sentinel if tieneVacios)
+          const totalDistinct = allValues.length + (result.tieneVacios ? 1 : 0);
+          if (totalDistinct < 2) return;
+
+          const filterOptions = allValues.map(v => ({
+            value: v,
+            count: 0, // count not available here; show 0 or omit
+            selected: false,
+          }));
+
+          if (result.tieneVacios) {
+            filterOptions.push({ value: '', count: 0, selected: false });
+          }
+
+          options.push({
+            key: h.fieldName,
+            label: h.fieldName,
+            options: filterOptions,
+          });
+        });
+
+        this.externalFilterOptions.set(options.length > 0 ? options : null);
+      });
   }
 
   onRefresh(): void {

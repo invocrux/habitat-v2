@@ -3,7 +3,7 @@ import { ICampoPersonalizadoRepository } from "../ports/repositories/campo-perso
 import { IBeneficiarioRepository } from "../ports/repositories/beneficiario.repository.port.js";
 import { IValorCampoBeneficiarioRepository } from "../ports/repositories/valor-campo-beneficiario.repository.port.js";
 import { AgregarCampoDTO, AgregarCampoResponse } from "../../application/dtos/agregar-campo.dto.js";
-import { CampoPersonalizado, TipoProceso } from "../entities/campo-personalizado.entity.js";
+import { CampoPersonalizado, TipoProceso, SeccionCampo } from "../entities/campo-personalizado.entity.js";
 import { ValorCampoBeneficiario } from "../entities/valor-campo-beneficiario.entity.js";
 
 export class AgregarCampoUseCase {
@@ -47,6 +47,12 @@ export class AgregarCampoUseCase {
     }
 
     // 4. Crear el campo
+    // Determine seccion based on process type
+    let seccion: SeccionCampo = SeccionCampo.VISIBLE_FASE;
+    if (dto.definesProcess && dto.processType === TipoProceso.INICIO) seccion = SeccionCampo.INICIO;
+    else if (dto.definesProcess && dto.processType === TipoProceso.ETAPA) seccion = SeccionCampo.ETAPA;
+    else if (dto.definesProcess && dto.processType === TipoProceso.FIN) seccion = SeccionCampo.FIN;
+
     const nuevoCampo = new CampoPersonalizado({
       id: "",
       proyectoId: dto.proyectoId,
@@ -60,6 +66,7 @@ export class AgregarCampoUseCase {
       tipoProceso: dto.processType,
       numeroEtapa: dto.stageNumber,
       orden: nuevoOrden,
+      seccion,
       creadoBy: usuarioId,
       fechaCreacion: new Date(),
       faseConfigurada: false,

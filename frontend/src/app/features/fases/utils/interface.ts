@@ -1,12 +1,11 @@
 export interface BeneficiariosRequest {
   proyectoId: string;
   fase: string;
-  filtros?: {
-    cedula?: string[];
-    nombre?: string[];
-  };
+  /** filtros por fieldName → valores seleccionados */
+  filtros?: Record<string, string[]>;
   page: number;
   limit: number;
+  search?: string;
 }
 
 
@@ -32,6 +31,7 @@ export interface Header {
     processType: 'INICIO' | 'ETAPA' | 'FIN' | null;
     stageNumber: number | null;
     faseConfigurada: boolean;
+    seccion: string;
 }
 
 export enum DataType {

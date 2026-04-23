@@ -44,6 +44,18 @@ enum TipoProceso {
 
   @@map("tipo_proceso")
 }
+
+enum SeccionCampo {
+  SIN_CLASIFICAR
+  VISIBLE_FASE
+  VISIBLE_TODAS
+  IDENTIFICADOR
+  INICIO
+  ETAPA
+  FIN
+
+  @@map("seccion_campo")
+}
 model Usuario {
   id                  String    @id @default(uuid())
   email               String    @unique
@@ -160,6 +172,7 @@ model CampoPersonalizado {
   tipo_proceso        TipoProceso?
   numero_etapa        Int?
   orden               Int       @default(0)
+  seccion             SeccionCampo @default(SIN_CLASIFICAR)
   fase_configurada    Boolean   @default(false)
   creado_by           String
   fecha_creacion      DateTime  @default(now())

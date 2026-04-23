@@ -148,6 +148,7 @@ export class ValorCampoBeneficiarioPrismaRepository implements IValorCampoBenefi
   ): Promise<number> {
     if (celdas.length === 0) return 0;
 
+    const CHUNK_SIZE = 50;
     const ahora = new Date();
 
     // Crear pares únicos de beneficiarioId + campoId para buscar existentes
@@ -201,35 +202,36 @@ export class ValorCampoBeneficiarioPrismaRepository implements IValorCampoBenefi
       }
     }
 
-    // Ejecutar todo en una transacción
+    // Ejecutar updates en chunks usando $transaction([...]) no-interactivo para evitar timeout
     let totalModificados = 0;
 
-    await this.prisma.$transaction(async (tx: any) => {
-      // Bulk updates usando raw SQL para eficiencia
-      if (updates.length > 0) {
-        // Prisma no tiene updateMany con diferentes valores, usamos updates individuales en transacción
-        // que es más eficiente que sin transacción
-        for (const u of updates) {
-          await tx.valorCampoBeneficiario.update({
-            where: { id: u.id },
-            data: {
-              valor: u.valor,
-              modificado_by: modificadoBy,
-              fecha_actualizacion: ahora,
-            },
-          });
-        }
-        totalModificados += updates.length;
+    if (updates.length > 0) {
+      for (let i = 0; i < updates.length; i += CHUNK_SIZE) {
+        const chunk = updates.slice(i, i + CHUNK_SIZE);
+        await this.prisma.$transaction(
+          chunk.map(u =>
+            this.prisma.valorCampoBeneficiario.update({
+              where: { id: u.id },
+              data: {
+                valor: u.valor,
+                modificado_by: modificadoBy,
+                fecha_actualizacion: ahora,
+              },
+            }),
+          ),
+        );
       }
+      totalModificados += updates.length;
+    }
 
-      // Bulk creates
-      if (creates.length > 0) {
-        await tx.valorCampoBeneficiario.createMany({
-          data: creates,
-        });
-        totalModificados += creates.length;
+    // Bulk creates en chunks con createMany
+    if (creates.length > 0) {
+      for (let i = 0; i < creates.length; i += CHUNK_SIZE) {
+        const chunk = creates.slice(i, i + CHUNK_SIZE);
+        await this.prisma.valorCampoBeneficiario.createMany({ data: chunk });
       }
-    });
+      totalModificados += creates.length;
+    }
 
     return totalModificados;
   }

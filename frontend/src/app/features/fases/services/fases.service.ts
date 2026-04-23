@@ -117,6 +117,11 @@ export interface ToggleEsBasicoResponse {
   esBasico: boolean;
 }
 
+export interface ValoresUnicosCampoResponse {
+  valores: string[];
+  tieneVacios: boolean;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -181,5 +186,15 @@ export class FasesService {
   eliminarBeneficiario(proyectoId: string, beneficiarioId: string): Observable<{ message: string }> {
     const url = `${API}/proyectos/${proyectoId}/beneficiarios/${beneficiarioId}`;
     return this.http.delete<{ message: string }>(url);
+  }
+
+  /**
+   * Fetches unique values for a given field (by campo ID) across the entire
+   * project. Used by the Fases filter modal in server-filter mode.
+   * Endpoint: GET /api/proyectos/:proyectoId/tablas-consolidadas/columnas/:columnaId/valores-unicos
+   */
+  obtenerValoresUnicosCampo(proyectoId: string, columnaId: string): Observable<ValoresUnicosCampoResponse> {
+    const url = `${API}/proyectos/${proyectoId}/tablas-consolidadas/columnas/${columnaId}/valores-unicos`;
+    return this.http.get<ValoresUnicosCampoResponse>(url);
   }
 }

@@ -9,6 +9,7 @@ import {
   CampoPersonalizado,
   TipoDato,
   TipoProceso,
+  SeccionCampo,
 } from "../entities/campo-personalizado.entity.js";
 import {
   Beneficiario,
@@ -123,38 +124,62 @@ export class ImportarProyectoUseCase {
       );
     }
 
-    // Mapa de columnas existentes por nombre literal (sin normalización para matching)
-    const camposExistentesPorNombreLiteral = new Map(
-      camposExistentes.map((c) => [c.nombre, c]),
+    // Fase destino para la importación
+    const faseActual = (dto.fase ?? 'FORMULACION') as FaseBeneficiario;
+
+    // Columnas "reutilizables" para la fase actual:
+    //   - globales (esIdentificador o esBasico) → reutilizar siempre
+    //   - propias de la fase actual → reutilizar siempre
+    //   - de otra fase → NO reutilizar: deben duplicarse en faseActual
+    const camposReutilizables = camposExistentes.filter(
+      (c) => c.esIdentificador || c.esBasico || c.fase === faseActual,
     );
 
-    // Crear columnas nuevas (las que no existan aún en el proyecto por nombre literal)
+    const camposReutilizablesPorNombre = new Map(
+      camposReutilizables.map((c) => [c.nombre, c]),
+    );
+
+    // Columnas del Excel que existen en OTRAS fases (no son reutilizables) → duplicar
+    const camposOtrasFasePorNombre = new Map(
+      camposExistentes
+        .filter((c) => !c.esIdentificador && !c.esBasico && c.fase !== faseActual)
+        .map((c) => [c.nombre, c]),
+    );
+
+    // Mappings que necesitan columna nueva en faseActual:
+    //   - no existen en reutilizables (globales + propios de faseActual)
     const mappingsNuevos = dto.columnMappings.filter(
-      (mapping) => !camposExistentesPorNombreLiteral.has(mapping.fieldName),
+      (mapping) => !camposReutilizablesPorNombre.has(mapping.fieldName),
     );
 
     let camposCreadosNuevos: CampoPersonalizado[] = [];
     if (mappingsNuevos.length > 0) {
       const maxOrden = await this.campoPersonalizadoRepository.obtenerMaxOrden(proyectoId);
       const nuevosCampos = mappingsNuevos.map(
-        (mapping, index) =>
-          new CampoPersonalizado({
+        (mapping, index) => {
+          // Si el campo existe en otra fase, duplicar su tipo; si no, usar el tipo del mapping
+          const campoOtraFase = camposOtrasFasePorNombre.get(mapping.fieldName);
+          return new CampoPersonalizado({
             id: "",
             proyectoId,
-            fase: (dto.fase ?? mapping.fase ?? 'FORMULACION') as FaseBeneficiario,
+            fase: faseActual,
             nombre: mapping.fieldName,
-            tipoDato: this.normalizarTipoDato(mapping.dataType) as TipoDato,
-            opciones: [],
+            tipoDato: campoOtraFase
+              ? campoOtraFase.tipoDato
+              : (this.normalizarTipoDato(mapping.dataType) as TipoDato),
+            opciones: campoOtraFase ? [...campoOtraFase.opciones] : [],
             esBasico: false,
             esIdentificador: false,
             defineProceso: false,
             tipoProceso: null,
             numeroEtapa: null,
             orden: maxOrden + index + 1,
+            seccion: SeccionCampo.VISIBLE_FASE,
             creadoBy: usuarioId,
             fechaCreacion: new Date(),
             faseConfigurada: false,
-          }),
+          });
+        },
       );
 
       camposCreadosNuevos = await this.campoPersonalizadoRepository.crearMuchosCampos(
@@ -162,7 +187,9 @@ export class ImportarProyectoUseCase {
       );
     }
 
-    const todosLosCampos = [...camposExistentes, ...camposCreadosNuevos];
+    // todosLosCampos para asignación de valores: solo reutilizables + nuevos creados en faseActual
+    // Excluimos deliberadamente los campos de otras fases para no pisar sus valores con datos de esta fase
+    const todosLosCampos = [...camposReutilizables, ...camposCreadosNuevos];
 
     // Determinar columna Excel del identificador usando mapping (si existe)
     const mappingIdentificador =
@@ -230,8 +257,8 @@ export class ImportarProyectoUseCase {
       }
     }
 
-    // Determinar la fase destino para beneficiarios (usa dto.fase si está presente)
-    const faseDestino = (dto.fase ?? 'FORMULACION') as FaseBeneficiario;
+    // La fase destino es faseActual (ya calculada arriba)
+    const faseDestino = faseActual;
 
     // Manejar duplicados según la acción
     if (filasDuplicadas.length > 0) {
@@ -453,6 +480,7 @@ export class ImportarProyectoUseCase {
           tipoProceso: null,
           numeroEtapa: null,
           orden: index,
+          seccion: SeccionCampo.SIN_CLASIFICAR,
           creadoBy: usuarioId,
           fechaCreacion: new Date(),
           faseConfigurada: false,

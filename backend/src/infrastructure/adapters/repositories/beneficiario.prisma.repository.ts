@@ -121,7 +121,7 @@ export class BeneficiarioPrismaRepository implements IBeneficiarioRepository {
   async obtenerBeneficiariosPaginados(
     params: ObtenerBeneficiariosPaginadosParams,
   ): Promise<ObtenerBeneficiariosPaginadosResult> {
-    const { proyectoId, fase, filtros, page, limit, campoIds } = params;
+    const { proyectoId, fase, filtros, page, limit, campoIds, search } = params;
     const offset = (page - 1) * limit;
 
     // Construir WHERE base
@@ -130,18 +130,45 @@ export class BeneficiarioPrismaRepository implements IBeneficiarioRepository {
       fase: fase,
     };
 
+    const andConditions: any[] = [];
+
     // Si hay filtros, necesitamos filtrar por valores en valor_campo_beneficiario
     const filtroEntries = Object.entries(filtros);
     if (filtroEntries.length > 0) {
       // Cada filtro requiere que exista un valor_campo que coincida
-      whereClause.AND = filtroEntries.map(([campoId, valores]) => ({
+      andConditions.push(...filtroEntries.map(([campoId, valores]) => ({
         valores_campos: {
           some: {
             campo_id: campoId,
             valor: { in: valores },
           },
         },
-      }));
+      })));
+    }
+
+    // Si hay búsqueda de texto libre, aplicar OR por cada término (comma-separated)
+    if (search && search.trim()) {
+      const terms = search
+        .split(",")
+        .map((t) => t.trim().toLowerCase())
+        .filter((t) => t.length > 0);
+
+      if (terms.length > 0) {
+        andConditions.push({
+          valores_campos: {
+            some: {
+              campo_id: { in: campoIds },
+              OR: terms.map((term) => ({
+                valor: { contains: term, mode: "insensitive" },
+              })),
+            },
+          },
+        });
+      }
+    }
+
+    if (andConditions.length > 0) {
+      whereClause.AND = andConditions;
     }
 
     // Obtener total y beneficiarios en paralelo

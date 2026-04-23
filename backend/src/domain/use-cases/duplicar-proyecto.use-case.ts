@@ -63,6 +63,7 @@ export class DuplicarProyectoUseCase {
         tipoProceso: campo.tipoProceso,
         numeroEtapa: campo.numeroEtapa,
         orden: campo.orden,
+        seccion: campo.seccion,
         creadoBy: usuarioId,
         fechaCreacion: new Date(),
         faseConfigurada: campo.faseConfigurada,

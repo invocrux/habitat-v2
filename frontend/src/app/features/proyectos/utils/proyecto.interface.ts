@@ -14,6 +14,16 @@ export enum DataType {
   LIST = 'LIST',
 }
 
+export enum SeccionCampo {
+  SIN_CLASIFICAR = 'SIN_CLASIFICAR',
+  VISIBLE_TODAS = 'VISIBLE_TODAS',
+  IDENTIFICADOR = 'IDENTIFICADOR',
+  VISIBLE_FASE = 'VISIBLE_FASE',
+  INICIO = 'INICIO',
+  ETAPA = 'ETAPA',
+  FIN = 'FIN',
+}
+
 export interface Responsable {
   nombre: string;
   avatar?: string;
@@ -106,6 +116,7 @@ export interface ColumnaProyectoExistente {
   processType: 'INICIO' | 'ETAPA' | 'FIN' | null;
   stageNumber: number | null;
   faseConfigurada: boolean;
+  seccion: SeccionCampo;
 }
 
 export interface ObtenerColumnasProyectoResponse {

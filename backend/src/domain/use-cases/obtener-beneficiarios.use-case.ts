@@ -23,14 +23,16 @@ export class ObtenerBeneficiariosUseCase {
       throw new Error("Proyecto no encontrado");
     }
 
-    // 2. Obtener las columnas (campos básicos + campos de la fase)
-    const [camposBasicos, camposFase] = await Promise.all([
-      this.campoPersonalizadoRepository.obtenerBasicosPorProyecto(dto.proyectoId),
-      this.campoPersonalizadoRepository.obtenerCamposPorProyectoYFase(dto.proyectoId, dto.fase),
-    ]);
+    // 2. Obtener las columnas visibles para esta fase (sección-driven)
+    // obtenerCamposPorProyectoYFase now returns VISIBLE_TODAS + IDENTIFICADOR (global)
+    // plus VISIBLE_FASE + INICIO + ETAPA + FIN that belong to this phase.
+    const camposVisibles = await this.campoPersonalizadoRepository.obtenerCamposPorProyectoYFase(dto.proyectoId, dto.fase);
 
-    // Combinar y ordenar por 'orden'
-    const todosLosCampos = [...camposBasicos, ...camposFase].sort((a, b) => a.orden - b.orden);
+    // For value lookup we also need the identifier (already included in camposVisibles)
+    const todosLosCampos = camposVisibles.sort((a, b) => a.orden - b.orden);
+
+    // Construir set de IDs para búsqueda
+    const campoIdsParaBusqueda = new Set(todosLosCampos.map((c) => c.id));
 
     // Mapear a headers
     const headers: IHeaderColumn[] = todosLosCampos.map((campo) => ({
@@ -45,6 +47,7 @@ export class ObtenerBeneficiariosUseCase {
       processType: campo.tipoProceso,
       stageNumber: campo.numeroEtapa,
       faseConfigurada: campo.faseConfigurada,
+      seccion: campo.seccion,
     }));
 
     // 3. Construir mapa de fieldName -> campoId para los filtros
@@ -69,7 +72,8 @@ export class ObtenerBeneficiariosUseCase {
       filtros: filtrosPorCampoId,
       page: dto.page,
       limit: dto.limit,
-      campoIds: todosLosCampos.map((c) => c.id),
+      campoIds: [...campoIdsParaBusqueda],
+      search: dto.search,
     });
 
     // 6. Mapear a rows

@@ -1,5 +1,5 @@
 import { FaseBeneficiario } from "../../entities/beneficiario.entity.js";
-import { CampoPersonalizado, TipoProceso } from "../../entities/campo-personalizado.entity.js";
+import { CampoPersonalizado, TipoProceso, SeccionCampo } from "../../entities/campo-personalizado.entity.js";
 
 export interface ICampoPersonalizadoRepository {
   crearCampo(campo: CampoPersonalizado): Promise<CampoPersonalizado>;
@@ -74,6 +74,7 @@ export interface ICampoPersonalizadoRepository {
       fase: FaseBeneficiario | null;
       orden: number;
       faseConfigurada: boolean;
+      seccion: SeccionCampo;
     }>,
   ): Promise<void>;
 }

@@ -10,6 +10,7 @@ import {
   DuplicarProyectoResponse,
   ValoresIdentificadorResponse,
   ObtenerColumnasProyectoResponse,
+  SeccionCampo,
 } from '../utils';
 import { environment } from '../../../../environments/environment';
 
@@ -24,6 +25,7 @@ export interface ConfigurarCampoPayload {
   stageNumber: number | null;
   fase: string | null;
   orden: number;
+  seccion: SeccionCampo;
 }
 
 @Injectable({

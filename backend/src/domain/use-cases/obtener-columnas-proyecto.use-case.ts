@@ -1,6 +1,7 @@
 import { ObtenerColumnasProyectoDTO } from "../../application/dtos/obtener-columnas-proyecto.dto.js";
 import { ICampoPersonalizadoRepository } from "../ports/repositories/campo-personalizado.repository.port.js";
 import { IProyectoRepository } from "../ports/repositories/proyecto.repository.port.js";
+import { SeccionCampo } from "../entities/campo-personalizado.entity.js";
 
 export interface ColumnaProyectoResponse {
   id: string;
@@ -15,6 +16,7 @@ export interface ColumnaProyectoResponse {
   processType: string | null;
   stageNumber: number | null;
   faseConfigurada: boolean;
+  seccion: SeccionCampo;
 }
 
 export interface ObtenerColumnasProyectoResponse {
@@ -56,6 +58,7 @@ export class ObtenerColumnasProyectoUseCase {
         processType: campo.tipoProceso,
         stageNumber: campo.numeroEtapa,
         faseConfigurada: campo.faseConfigurada,
+        seccion: campo.seccion,
       }));
 
     return {

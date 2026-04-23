@@ -4,6 +4,8 @@ import {
   CampoPersonalizado,
   TipoDato,
   TipoProceso,
+  SeccionCampo,
+  SECCIONES_VISIBLES,
 } from "../../../domain/entities/campo-personalizado.entity.js";
 import { ICampoPersonalizadoRepository } from "../../../domain/ports/repositories/campo-personalizado.repository.port.js";
 
@@ -24,6 +26,7 @@ export class CampoPersonalizadoPrismaReposity implements ICampoPersonalizadoRepo
         tipo_proceso: campo.tipoProceso,
         numero_etapa: campo.numeroEtapa,
         orden: campo.orden,
+        seccion: campo.seccion,
         fase_configurada: campo.faseConfigurada,
         creado_by: campo.creadoBy,
         fecha_creacion: campo.fechaCreacion,
@@ -50,6 +53,7 @@ export class CampoPersonalizadoPrismaReposity implements ICampoPersonalizadoRepo
         tipo_proceso: b.tipoProceso,
         numero_etapa: b.numeroEtapa,
         orden: b.orden,
+        seccion: b.seccion,
         fase_configurada: b.faseConfigurada,
         creado_by: b.creadoBy,
       fecha_creacion: b.fechaCreacion,
@@ -76,6 +80,7 @@ export class CampoPersonalizadoPrismaReposity implements ICampoPersonalizadoRepo
           tipoProceso: c.tipo_proceso as TipoProceso | null,
           numeroEtapa: c.numero_etapa,
           orden: c.orden,
+          seccion: (c.seccion as SeccionCampo) ?? SeccionCampo.SIN_CLASIFICAR,
           faseConfigurada: c.fase_configurada,
           creadoBy: c.creado_by,
           fechaCreacion: c.fecha_creacion,
@@ -104,7 +109,10 @@ export class CampoPersonalizadoPrismaReposity implements ICampoPersonalizadoRepo
     proyectoId: string,
   ): Promise<CampoPersonalizado[]> {
     const camposDB = await this.prisma.campoPersonalizado.findMany({
-      where: { proyecto_id: proyectoId, es_basico: true },
+      where: {
+        proyecto_id: proyectoId,
+        seccion: { in: ["VISIBLE_TODAS", "IDENTIFICADOR"] as any },
+      },
     });
     return camposDB.map((b: any) => this.mapearDB(b));
   }
@@ -113,10 +121,25 @@ async obtenerCamposPorProyectoYFase(
     proyectoId: string,
     fase: FaseBeneficiario,
   ): Promise<CampoPersonalizado[]> {
-    const camposBD = await this.prisma.campoPersonalizado.findMany({
-      where: { proyecto_id: proyectoId, fase, es_basico: false },
+    // Returns all columns that are visible for this phase:
+    // - VISIBLE_TODAS, IDENTIFICADOR (global, always visible)
+    // - VISIBLE_FASE, INICIO, ETAPA, FIN that belong to this phase
+    const camposDB = await this.prisma.campoPersonalizado.findMany({
+      where: {
+        proyecto_id: proyectoId,
+        OR: [
+          // Global sections — always visible regardless of fase
+          { seccion: "VISIBLE_TODAS" as any },
+          { seccion: "IDENTIFICADOR" as any },
+          // Phase-specific visible sections
+          {
+            fase,
+            seccion: { in: ["VISIBLE_FASE", "INICIO", "ETAPA", "FIN"] as any },
+          },
+        ],
+      },
     });
-    return camposBD.map((b: any) => this.mapearDB(b));
+    return camposDB.map((b: any) => this.mapearDB(b));
   }
 
   async obtenerCampoIdentificador(
@@ -125,7 +148,7 @@ async obtenerCamposPorProyectoYFase(
     const campoDB = await this.prisma.campoPersonalizado.findFirst({
       where: {
         proyecto_id: proyectoId,
-        es_identificador: true,
+        seccion: "IDENTIFICADOR" as any,
       },
     });
     if (!campoDB) return null;
@@ -201,6 +224,27 @@ async obtenerCamposPorProyectoYFase(
     tipoProceso?: TipoProceso | null;
     numeroEtapa?: number | null;
   }): Promise<CampoPersonalizado> {
+    // If process type changes, update seccion accordingly
+    let seccionUpdate: any = undefined;
+    if (data.defineProceso !== undefined || data.tipoProceso !== undefined) {
+      const campo = await this.prisma.campoPersonalizado.findUnique({ where: { id } });
+      if (campo) {
+        const definesProcess = data.defineProceso ?? campo.define_proceso;
+        const tipo = data.tipoProceso !== undefined ? data.tipoProceso : campo.tipo_proceso;
+        if (definesProcess && tipo) {
+          seccionUpdate = tipo; // INICIO | ETAPA | FIN
+        } else if (!definesProcess) {
+          // Downgrading from process — keep existing non-process seccion or default to VISIBLE_FASE
+          const current = (campo as any).seccion as string;
+          if (!["INICIO","ETAPA","FIN"].includes(current)) {
+            seccionUpdate = undefined; // no change
+          } else {
+            seccionUpdate = "VISIBLE_FASE";
+          }
+        }
+      }
+    }
+
     const campoDB = await this.prisma.campoPersonalizado.update({
       where: { id },
       data: {
@@ -209,6 +253,7 @@ async obtenerCamposPorProyectoYFase(
         ...(data.defineProceso !== undefined && { define_proceso: data.defineProceso }),
         ...(data.tipoProceso !== undefined && { tipo_proceso: data.tipoProceso }),
         ...(data.numeroEtapa !== undefined && { numero_etapa: data.numeroEtapa }),
+        ...(seccionUpdate !== undefined && { seccion: seccionUpdate }),
       },
     });
     return this.mapearDB(campoDB);
@@ -219,9 +264,10 @@ async obtenerCamposPorProyectoYFase(
       where: { id },
       data: {
         es_basico: esBasico,
-        // true → pertenece a todas las fases, fase = null
-        // false → restaurar a la fase desde donde se desactivó
+        // true → pertenece a todas las fases, fase = null, seccion = VISIBLE_TODAS
+        // false → restaurar a la fase desde donde se desactivó, seccion = VISIBLE_FASE
         fase: esBasico ? null : faseActual,
+        seccion: (esBasico ? "VISIBLE_TODAS" : "VISIBLE_FASE") as any,
       },
     });
     return this.mapearDB(campoDB);
@@ -239,6 +285,7 @@ async obtenerCamposPorProyectoYFase(
       fase: FaseBeneficiario | null;
       orden: number;
       faseConfigurada: boolean;
+      seccion: SeccionCampo;
     }>,
   ): Promise<void> {
     await this.prisma.$transaction(
@@ -254,6 +301,7 @@ async obtenerCamposPorProyectoYFase(
             fase: c.fase,
             orden: c.orden,
             fase_configurada: c.faseConfigurada,
+            seccion: c.seccion as any,
           },
         }),
       ),
@@ -274,6 +322,7 @@ async obtenerCamposPorProyectoYFase(
       tipoProceso: campoDB.tipo_proceso,
       numeroEtapa: campoDB.numero_etapa,
       orden: campoDB.orden,
+      seccion: (campoDB.seccion as SeccionCampo) ?? SeccionCampo.SIN_CLASIFICAR,
       faseConfigurada: campoDB.fase_configurada ?? false,
       creadoBy: campoDB.creado_by,
       fechaCreacion: campoDB.fecha_creacion,

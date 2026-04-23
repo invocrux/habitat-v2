@@ -117,6 +117,41 @@ describe('ImportProjectsModalComponent', () => {
     expect(component.showSheetSelector()).toBeFalse();
   });
 
+  it('should not allow import while isPreparingFile is true', () => {
+    const file = new File(['a'], 'demo.xlsx');
+    component.selectedFile.set(file);
+    component.sheetControl.setValue('Hoja1');
+    component.projectNameControl.setValue('Mi Proyecto');
+    component.isPreparingFile.set(true);
+    expect(component.canImport()).toBeFalse();
+  });
+
+  it('should allow import once isPreparingFile clears (new-project mode)', () => {
+    const file = new File(['a'], 'demo.xlsx');
+    component.selectedFile.set(file);
+    component.sheetControl.setValue('Hoja1');
+    component.projectNameControl.setValue('Mi Proyecto');
+    component.isPreparingFile.set(false);
+    expect(component.canImport()).toBeTrue();
+  });
+
+  it('should clear isPreparingFile when removeFile is called', () => {
+    component.isPreparingFile.set(true);
+    component.removeFile();
+    expect(component.isPreparingFile()).toBeFalse();
+  });
+
+  it('should not allow import while isPreparingFile is true even in add-to-existing mode', () => {
+    fixture.componentRef.setInput('proyectoId', 'project-1');
+    fixture.detectChanges();
+
+    const file = new File(['a'], 'demo.xlsx');
+    component.selectedFile.set(file);
+    component.sheetControl.setValue('Hoja1');
+    component.isPreparingFile.set(true);
+    expect(component.canImport()).toBeFalse();
+  });
+
   it('should show sheet selector when multiple sheets', () => {
     component.sheets.set([
       { value: 'Hoja1', label: 'Hoja1' },

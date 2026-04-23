@@ -6,6 +6,7 @@ export class ObtenerBeneficiariosDTO {
   filtros: Record<string, string[]>;
   page: number;
   limit: number;
+  search?: string;
 
   constructor(
     proyectoId: string,
@@ -13,12 +14,14 @@ export class ObtenerBeneficiariosDTO {
     filtros?: Record<string, string[]>,
     page?: number,
     limit?: number,
+    search?: string,
   ) {
     this.proyectoId = proyectoId;
     this.fase = fase;
     this.filtros = filtros ?? {};
     this.page = page ?? 1;
     this.limit = limit ?? 100;
+    this.search = search;
   }
 
   static validar(body: unknown): ObtenerBeneficiariosDTO {
@@ -26,7 +29,7 @@ export class ObtenerBeneficiariosDTO {
       throw new Error("El body es requerido");
     }
 
-    const { proyectoId, fase, filtros, page, limit } = body as Record<string, unknown>;
+    const { proyectoId, fase, filtros, page, limit, search } = body as Record<string, unknown>;
 
     if (!proyectoId || typeof proyectoId !== "string") {
       throw new Error("proyectoId es requerido y debe ser string");
@@ -71,12 +74,18 @@ export class ObtenerBeneficiariosDTO {
       throw new Error("limit debe ser un número entre 1 y 500");
     }
 
+    // Validar search opcional
+    const searchStr = search !== undefined && typeof search === "string" && search.trim() !== ""
+      ? search.trim()
+      : undefined;
+
     return new ObtenerBeneficiariosDTO(
       proyectoId,
       fase as FaseBeneficiario,
       filtrosValidados,
       pageNum,
       limitNum,
+      searchStr,
     );
   }
 }

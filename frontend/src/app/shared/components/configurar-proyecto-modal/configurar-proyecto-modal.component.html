@@ -47,62 +47,94 @@
 
         <div class="config-workspace">
 
-          <!-- Columna 1: sin clasificar -->
-          <section class="config-lane config-lane--divider">
+          <!-- Columna izquierda: sin clasificar -->
+          <section class="config-lane config-lane--divider config-sidebar">
             <div class="config-lane__header">
               <ng-icon name="lucideList" size="14" class="config-lane__icon" />
               <h3 class="config-lane__title">Sin clasificar</h3>
+              <span class="config-lane__badge">no visible</span>
             </div>
 
             <div
               cdkDropList
-              id="izquierda"
-              [cdkDropListData]="listaIzquierda()"
-              [cdkDropListConnectedTo]="['basicos', 'identificador', 'inicio', 'fin', 'etapas']"
-              class="config-dropzone config-dropzone--column"
-              (cdkDropListDropped)="onDropListaIzquierda($event)"
+              id="sin-clasificar"
+              [cdkDropListData]="sinClasificar()"
+              [cdkDropListConnectedTo]="['visible-fase', 'basicos', 'identificador', 'inicio', 'fin', 'etapas']"
+              class="config-dropzone config-dropzone--column config-dropzone--stretch"
+              (cdkDropListDropped)="onDropSinClasificar($event)"
             >
-              @for (item of listaIzquierda(); track item.columnaId) {
+              @for (item of sinClasificar(); track item.columnaId) {
                 <div cdkDrag class="bucket-item" [cdkDragData]="item">
                   <ng-icon name="lucideGripVertical" size="14" class="bucket-item__grip" />
                   <span class="bucket-item__label truncate">{{ item.displayName }}</span>
                 </div>
               }
-              @if (listaIzquierda().length === 0) {
+              @if (sinClasificar().length === 0) {
                 <p class="config-empty">Arrastrá columnas acá</p>
               }
             </div>
           </section>
 
-          <!-- Columna 2: visibles en todas las fases -->
-          <section class="config-lane config-lane--divider">
-            <div class="config-lane__header">
-              <ng-icon name="lucideStar" size="14" class="config-lane__icon" />
-              <h3 class="config-lane__title">Visible en todas las fases</h3>
-            </div>
+          <!-- Área principal -->
+          <div class="config-content">
+            <div class="config-content__columns">
+              <!-- Columna central -->
+              <div class="config-stack">
+                <section class="config-panel config-panel--bucket">
+                  <div class="config-panel__header">
+                    <ng-icon name="lucideList" size="14" class="config-panel__icon" />
+                    <h3 class="config-panel__title">Visible en esta fase</h3>
+                  </div>
 
-            <div
-              cdkDropList
-              id="basicos"
-              [cdkDropListData]="basicos()"
-              [cdkDropListConnectedTo]="['izquierda', 'identificador', 'inicio', 'fin', 'etapas']"
-              class="config-dropzone config-dropzone--column"
-              (cdkDropListDropped)="onDropBasicos($event)"
-            >
-              @for (item of basicos(); track item.columnaId) {
-                <div cdkDrag class="bucket-item" [cdkDragData]="item">
-                  <ng-icon name="lucideGripVertical" size="14" class="bucket-item__grip" />
-                  <span class="bucket-item__label truncate">{{ item.displayName }}</span>
-                </div>
-              }
-              @if (basicos().length === 0) {
-                <p class="config-empty">Arrastrá columnas acá</p>
-              }
-            </div>
-          </section>
+                  <div
+                    cdkDropList
+                    id="visible-fase"
+                    [cdkDropListData]="visibleFase()"
+                    [cdkDropListConnectedTo]="['sin-clasificar', 'basicos', 'identificador', 'inicio', 'fin', 'etapas']"
+                    class="config-dropzone config-dropzone--stretch"
+                    (cdkDropListDropped)="onDropVisibleFase($event)"
+                  >
+                    @for (item of visibleFase(); track item.columnaId) {
+                      <div cdkDrag class="bucket-item" [cdkDragData]="item">
+                        <ng-icon name="lucideGripVertical" size="14" class="bucket-item__grip" />
+                        <span class="bucket-item__label truncate">{{ item.displayName }}</span>
+                      </div>
+                    }
+                    @if (visibleFase().length === 0) {
+                      <p class="config-empty">Arrastrá columnas acá</p>
+                    }
+                  </div>
+                </section>
 
-          <!-- Panel derecho -->
-          <section class="config-main">
+                <section class="config-panel config-panel--bucket">
+                  <div class="config-panel__header">
+                    <ng-icon name="lucideStar" size="14" class="config-panel__icon" />
+                    <h3 class="config-panel__title">Visible en todas las fases</h3>
+                  </div>
+
+                  <div
+                    cdkDropList
+                    id="basicos"
+                    [cdkDropListData]="basicos()"
+                    [cdkDropListConnectedTo]="['sin-clasificar', 'visible-fase', 'identificador', 'inicio', 'fin', 'etapas']"
+                    class="config-dropzone config-dropzone--stretch"
+                    (cdkDropListDropped)="onDropBasicos($event)"
+                  >
+                    @for (item of basicos(); track item.columnaId) {
+                      <div cdkDrag class="bucket-item" [cdkDragData]="item">
+                        <ng-icon name="lucideGripVertical" size="14" class="bucket-item__grip" />
+                        <span class="bucket-item__label truncate">{{ item.displayName }}</span>
+                      </div>
+                    }
+                    @if (basicos().length === 0) {
+                      <p class="config-empty">Arrastrá columnas acá</p>
+                    }
+                  </div>
+                </section>
+              </div>
+
+              <!-- Columna derecha -->
+              <section class="config-main">
 
             <!-- Identificador -->
             <div class="config-panel" [class.config-panel--required-missing]="!hasIdentifier()">
@@ -115,7 +147,7 @@
                 cdkDropList
                 id="identificador"
                 [cdkDropListData]="identificador()"
-                [cdkDropListConnectedTo]="['izquierda', 'basicos', 'inicio', 'fin', 'etapas']"
+                [cdkDropListConnectedTo]="['sin-clasificar', 'visible-fase', 'basicos', 'inicio', 'fin', 'etapas']"
                 class="config-dropzone config-dropzone--single"
                 (cdkDropListDropped)="onDropIdentificador($event)"
               >
@@ -143,7 +175,7 @@
                   cdkDropList
                   id="inicio"
                   [cdkDropListData]="inicioProyecto()"
-                  [cdkDropListConnectedTo]="['izquierda', 'basicos', 'identificador', 'fin', 'etapas']"
+                  [cdkDropListConnectedTo]="['sin-clasificar', 'visible-fase', 'basicos', 'identificador', 'fin', 'etapas']"
                   class="config-dropzone config-dropzone--box"
                   (cdkDropListDropped)="onDropInicio($event)"
                 >
@@ -170,7 +202,7 @@
                   cdkDropList
                   id="fin"
                   [cdkDropListData]="finProyecto()"
-                  [cdkDropListConnectedTo]="['izquierda', 'basicos', 'identificador', 'inicio', 'etapas']"
+                  [cdkDropListConnectedTo]="['sin-clasificar', 'visible-fase', 'basicos', 'identificador', 'inicio', 'etapas']"
                   class="config-dropzone config-dropzone--box"
                   (cdkDropListDropped)="onDropFin($event)"
                 >
@@ -199,7 +231,7 @@
                 cdkDropList
                 id="etapas"
                 [cdkDropListData]="etapas()"
-                [cdkDropListConnectedTo]="['izquierda', 'basicos', 'identificador', 'inicio', 'fin']"
+                [cdkDropListConnectedTo]="['sin-clasificar', 'visible-fase', 'basicos', 'identificador', 'inicio', 'fin']"
                 class="config-dropzone config-dropzone--tall"
                 (cdkDropListDropped)="onDropEtapas($event)"
               >
@@ -216,7 +248,9 @@
               </div>
             </div>
 
-          </section>
+              </section>
+            </div>
+          </div>
 
         </div>
 

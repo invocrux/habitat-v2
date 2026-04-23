@@ -28,7 +28,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, finalize } from 'rxjs';
 import { ProyectoService, ConfigurarCampoPayload } from '../../../features/proyectos/services/proyecto.service';
-import { ColumnaProyectoExistente } from '../../../features/proyectos/utils';
+import { ColumnaProyectoExistente, SeccionCampo } from '../../../features/proyectos/utils';
 import { ErrorHandlerService } from '../../services';
 import { LoadingStateComponent } from '../loading-state/loading-state.component';
 
@@ -81,17 +81,18 @@ export class ConfigurarProyectoModalComponent implements OnInit {
   errorMessage = signal<string | null>(null);
   private initialPayloadSnapshot = signal<string | null>(null);
 
-  // Buckets
-  listaIzquierda = signal<BucketItem[]>([]);
-  basicos = signal<BucketItem[]>([]);
-  identificador = signal<BucketItem[]>([]); // max 1
-  inicioProyecto = signal<BucketItem[]>([]); // max 1
-  finProyecto = signal<BucketItem[]>([]);    // max 1
-  etapas = signal<BucketItem[]>([]);
+  // Buckets — 7 secciones explícitas
+  sinClasificar = signal<BucketItem[]>([]);   // SIN_CLASIFICAR — nunca se renderiza en tabla
+  visibleFase   = signal<BucketItem[]>([]);   // VISIBLE_FASE
+  basicos       = signal<BucketItem[]>([]);   // VISIBLE_TODAS
+  identificador = signal<BucketItem[]>([]);   // IDENTIFICADOR  (max 1)
+  inicioProyecto= signal<BucketItem[]>([]);   // INICIO         (max 1)
+  finProyecto   = signal<BucketItem[]>([]);   // FIN            (max 1)
+  etapas        = signal<BucketItem[]>([]);   // ETAPA
 
   // Computed: validations
   hasIdentifier = computed(() => this.identificador().length > 0);
-  hasInicio = computed(() => this.inicioProyecto().length > 0);
+  hasInicio     = computed(() => this.inicioProyecto().length > 0);
 
   validationError = computed(() => {
     if (!this.hasIdentifier()) return 'Debe definir un campo identificador.';
@@ -136,35 +137,57 @@ export class ConfigurarProyectoModalComponent implements OnInit {
   }
 
   private distribuirColumnas(columns: ColumnaProyectoExistente[]): void {
-    const izquierda: BucketItem[] = [];
-    const basicos: BucketItem[] = [];
+    const sinClasificar: BucketItem[] = [];
+    const visibleFase:   BucketItem[] = [];
+    const basicos:       BucketItem[] = [];
     const identificador: BucketItem[] = [];
-    const inicio: BucketItem[] = [];
-    const fin: BucketItem[] = [];
-    const etapas: BucketItem[] = [];
+    const inicio:        BucketItem[] = [];
+    const fin:           BucketItem[] = [];
+    const etapas:        BucketItem[] = [];
 
-    // Sort by orden
+    const faseActual = this.fase();
+
+    // Sort by orden first
     const sorted = [...columns].sort((a, b) => a.orden - b.orden);
 
     for (const col of sorted) {
+      // Skip columns that belong to a DIFFERENT phase (foreign phase columns are not our concern)
+      const isForeignPhase = col.fase !== null && col.fase !== faseActual;
+      if (isForeignPhase &&
+          col.seccion !== SeccionCampo.VISIBLE_TODAS &&
+          col.seccion !== SeccionCampo.IDENTIFICADOR) {
+        continue;
+      }
+
       const item: BucketItem = {
         fieldName: col.fieldName,
         columnaId: col.id,
         displayName: col.fieldName,
       };
 
-      if (col.esIdentificador) {
-        identificador.push(item);
-      } else if (col.esBasico && !col.fase) {
-        basicos.push(item);
-      } else if (col.definesProcess && col.processType === 'INICIO') {
-        inicio.push(item);
-      } else if (col.definesProcess && col.processType === 'FIN') {
-        fin.push(item);
-      } else if (col.definesProcess && col.processType === 'ETAPA') {
-        etapas.push(item);
-      } else {
-        izquierda.push(item);
+      switch (col.seccion) {
+        case SeccionCampo.VISIBLE_TODAS:
+          basicos.push(item);
+          break;
+        case SeccionCampo.IDENTIFICADOR:
+          identificador.push(item);
+          break;
+        case SeccionCampo.VISIBLE_FASE:
+          visibleFase.push(item);
+          break;
+        case SeccionCampo.INICIO:
+          inicio.push(item);
+          break;
+        case SeccionCampo.FIN:
+          fin.push(item);
+          break;
+        case SeccionCampo.ETAPA:
+          etapas.push(item);
+          break;
+        case SeccionCampo.SIN_CLASIFICAR:
+        default:
+          sinClasificar.push(item);
+          break;
       }
     }
 
@@ -175,7 +198,8 @@ export class ConfigurarProyectoModalComponent implements OnInit {
       return (ca?.stageNumber ?? 0) - (cb?.stageNumber ?? 0);
     });
 
-    this.listaIzquierda.set(izquierda);
+    this.sinClasificar.set(sinClasificar);
+    this.visibleFase.set(visibleFase);
     this.basicos.set(basicos);
     this.identificador.set(identificador);
     this.inicioProyecto.set(inicio);
@@ -185,12 +209,16 @@ export class ConfigurarProyectoModalComponent implements OnInit {
 
   // ---- DnD Handlers ----
 
-  onDropListaIzquierda(event: CdkDragDrop<BucketItem[]>): void {
-    this.handleDrop(event, this.listaIzquierda, null);
+  onDropSinClasificar(event: CdkDragDrop<BucketItem[]>): void {
+    this.handleDrop(event, this.sinClasificar);
+  }
+
+  onDropVisibleFase(event: CdkDragDrop<BucketItem[]>): void {
+    this.handleDrop(event, this.visibleFase);
   }
 
   onDropBasicos(event: CdkDragDrop<BucketItem[]>): void {
-    this.handleDrop(event, this.basicos, null);
+    this.handleDrop(event, this.basicos);
   }
 
   onDropIdentificador(event: CdkDragDrop<BucketItem[]>): void {
@@ -206,13 +234,12 @@ export class ConfigurarProyectoModalComponent implements OnInit {
   }
 
   onDropEtapas(event: CdkDragDrop<BucketItem[]>): void {
-    this.handleDrop(event, this.etapas, null);
+    this.handleDrop(event, this.etapas);
   }
 
   private handleDrop(
     event: CdkDragDrop<BucketItem[]>,
     targetSignal: ReturnType<typeof signal<BucketItem[]>>,
-    _maxItems: number | null,
   ): void {
     if (event.previousContainer === event.container) {
       const arr = [...targetSignal()];
@@ -231,31 +258,32 @@ export class ConfigurarProyectoModalComponent implements OnInit {
     event: CdkDragDrop<BucketItem[]>,
     targetSignal: ReturnType<typeof signal<BucketItem[]>>,
   ): void {
-    if (event.previousContainer === event.container) return; // reorder dentro de bucket 1 ítem no aplica
+    if (event.previousContainer === event.container) return;
 
     const prev = [...event.previousContainer.data];
     const curr = [...targetSignal()];
 
-    // Si el bucket ya tiene un ítem, desplazarlo a lista izquierda
+    // Si el bucket ya tiene un ítem, desplazarlo a sinClasificar
     const displaced = curr.splice(0, curr.length);
 
-    // Mover el item nuevo al bucket
     const [newItem] = prev.splice(event.previousIndex, 1);
     curr.push(newItem);
 
     this.updateSourceSignal(event.previousContainer.id, prev);
     targetSignal.set(curr);
 
-    // Devolver desplazados a lista izquierda al final, sin pisar el estado actual
     if (displaced.length > 0) {
-      this.listaIzquierda.update((actual) => [...actual, ...displaced]);
+      this.sinClasificar.update((actual) => [...actual, ...displaced]);
     }
   }
 
   private updateSourceSignal(containerId: string, newData: BucketItem[]): void {
     switch (containerId) {
-      case 'izquierda':
-        this.listaIzquierda.set(newData);
+      case 'sin-clasificar':
+        this.sinClasificar.set(newData);
+        return;
+      case 'visible-fase':
+        this.visibleFase.set(newData);
         return;
       case 'basicos':
         this.basicos.set(newData);
@@ -310,7 +338,7 @@ export class ConfigurarProyectoModalComponent implements OnInit {
     const campos: ConfigurarCampoPayload[] = [];
     let orden = 0;
 
-    // Orden: básicos → izquierda → identificador → inicio → etapas → fin
+    // Render order: VISIBLE_TODAS → VISIBLE_FASE → IDENTIFICADOR → INICIO → ETAPA → FIN → SIN_CLASIFICAR (last, won't render in table)
     for (const item of this.basicos()) {
       campos.push({
         id: item.columnaId,
@@ -321,10 +349,11 @@ export class ConfigurarProyectoModalComponent implements OnInit {
         stageNumber: null,
         fase: null,
         orden: orden++,
+        seccion: SeccionCampo.VISIBLE_TODAS,
       });
     }
 
-    for (const item of this.listaIzquierda()) {
+    for (const item of this.visibleFase()) {
       campos.push({
         id: item.columnaId,
         esBasico: false,
@@ -334,6 +363,7 @@ export class ConfigurarProyectoModalComponent implements OnInit {
         stageNumber: null,
         fase: this.fase(),
         orden: orden++,
+        seccion: SeccionCampo.VISIBLE_FASE,
       });
     }
 
@@ -347,6 +377,7 @@ export class ConfigurarProyectoModalComponent implements OnInit {
         stageNumber: null,
         fase: null,
         orden: orden++,
+        seccion: SeccionCampo.IDENTIFICADOR,
       });
     }
 
@@ -360,6 +391,7 @@ export class ConfigurarProyectoModalComponent implements OnInit {
         stageNumber: null,
         fase: this.fase(),
         orden: orden++,
+        seccion: SeccionCampo.INICIO,
       });
     }
 
@@ -373,6 +405,7 @@ export class ConfigurarProyectoModalComponent implements OnInit {
         stageNumber: idx + 1,
         fase: this.fase(),
         orden: orden++,
+        seccion: SeccionCampo.ETAPA,
       });
     });
 
@@ -386,6 +419,21 @@ export class ConfigurarProyectoModalComponent implements OnInit {
         stageNumber: null,
         fase: this.fase(),
         orden: orden++,
+        seccion: SeccionCampo.FIN,
+      });
+    }
+
+    for (const item of this.sinClasificar()) {
+      campos.push({
+        id: item.columnaId,
+        esBasico: false,
+        esIdentificador: false,
+        definesProcess: false,
+        processType: null,
+        stageNumber: null,
+        fase: this.fase(),
+        orden: orden++,
+        seccion: SeccionCampo.SIN_CLASIFICAR,
       });
     }
 

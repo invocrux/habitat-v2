@@ -226,6 +226,9 @@
         @if (isProcessing()) {
           <span class="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
           <span>Procesando...</span>
+        } @else if (isPreparingFile()) {
+          <span class="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+          <span>Preparando...</span>
         } @else if (isCheckingDuplicates()) {
           <span class="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
           <span>Verificando...</span>

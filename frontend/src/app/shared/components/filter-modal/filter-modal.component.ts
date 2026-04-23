@@ -4,6 +4,8 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideFilter, lucideX, lucideFilterX } from '@ng-icons/lucide';
 import { TableHeader, TableRow } from '../table/table.component';
 
+export type ExternalFilterOptions = ColumnFilter[];
+
 export interface FilterOption {
   value: string;
   count: number;
@@ -36,6 +38,12 @@ export class FilterModalComponent {
   headers = input.required<TableHeader[]>();
   rows = input.required<TableRow[]>();
   currentFilters = input<AppliedFilters>({});
+  /**
+   * When provided (server-filter mode), these options replace the locally-derived
+   * filter options. Each ColumnFilter contains values fetched from the backend so
+   * they reflect the full dataset, not only the current page.
+   */
+  externalFilterOptions = input<ExternalFilterOptions | null>(null);
 
   // Outputs
   closed = output<void>();
@@ -76,6 +84,20 @@ export class FilterModalComponent {
 
   // Genera los filtros dinámicos con conteo
   availableFilters = computed<ColumnFilter[]>(() => {
+    const external = this.externalFilterOptions();
+
+    // Server-filter mode: use backend-provided options with currently applied selections
+    if (external !== null) {
+      const current = this.tempFilters();
+      return external.map(f => {
+        const selectedSet = current[f.key] || new Set<string>();
+        return {
+          ...f,
+          options: f.options.map(o => ({ ...o, selected: selectedSet.has(o.value) })),
+        };
+      });
+    }
+
     const filters: ColumnFilter[] = [];
     const headers = this.headers();
     const rows = this.rows();

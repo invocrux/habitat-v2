@@ -105,6 +105,13 @@ export class ImportProjectsModalComponent {
   // Processing state
   isProcessing = signal<boolean>(false);
 
+  /**
+   * True from the moment a file is selected/dropped until the workbook is
+   * parsed and (in add-to-existing mode) duplicate validation completes.
+   * During this window the import CTA must stay disabled.
+   */
+  isPreparingFile = signal<boolean>(false);
+
   // Duplicate check state (solo modo agregar existente)
   isCheckingDuplicates = signal<boolean>(false);
   duplicateCheckResult = signal<DuplicateCheckResult | null>(null);
@@ -134,7 +141,7 @@ export class ImportProjectsModalComponent {
 
   // ---- Computed: canImport ----
   canImport = computed(() => {
-    if (this.isProcessing() || this.isCheckingDuplicates()) return false;
+    if (this.isProcessing() || this.isCheckingDuplicates() || this.isPreparingFile()) return false;
     if (!this.selectedFile() || !this.selectedSheet()) return false;
 
     // Modo crear nuevo: requiere nombre de proyecto
@@ -191,6 +198,7 @@ export class ImportProjectsModalComponent {
       return;
     }
 
+    this.isPreparingFile.set(true);
     this.selectedFile.set(file);
     this.projectNameControl.setValue(nameWithoutExtension);
     this.analyzeFileStructure(file);
@@ -202,6 +210,7 @@ export class ImportProjectsModalComponent {
     this.selectedSheet.set('');
     this.sheetControl.setValue('');
     this.workbook = null;
+    this.isPreparingFile.set(false);
     this.resetDuplicateState();
     if (this.fileInput()) {
       this.fileInput()!.nativeElement.value = '';
@@ -226,19 +235,25 @@ export class ImportProjectsModalComponent {
           this.sheetControl.setValue(sheets[0].value);
         }
 
-        // En modo agregar existente, iniciar chequeo de duplicados automáticamente
+        // En modo agregar existente, iniciar chequeo de duplicados automáticamente.
+        // isPreparingFile se mantendrá true hasta que checkForDuplicates termine.
         if (this.isAddToExistingMode() && sheets.length > 0) {
           this.checkForDuplicates();
+        } else {
+          // Modo nuevo proyecto o sin hojas: preparación terminada
+          this.isPreparingFile.set(false);
         }
       } catch (error) {
         console.error('Error reading file:', error);
         this.sheets.set([]);
+        this.isPreparingFile.set(false);
       }
     };
 
     reader.onerror = () => {
       console.error('Error reading file');
       this.sheets.set([]);
+      this.isPreparingFile.set(false);
     };
 
     reader.readAsArrayBuffer(file);
@@ -247,7 +262,10 @@ export class ImportProjectsModalComponent {
   // ---- Duplicate Checking ----
   private checkForDuplicates(): void {
     const proyectoId = this.proyectoId();
-    if (!proyectoId) return;
+    if (!proyectoId) {
+      this.isPreparingFile.set(false);
+      return;
+    }
 
     this.isCheckingDuplicates.set(true);
     this.resetDuplicateState(false); // reset sin limpiar archivo
@@ -258,9 +276,13 @@ export class ImportProjectsModalComponent {
         takeUntilDestroyed(this.destroyRef),
         catchError((err) => {
           this.isCheckingDuplicates.set(false);
+          this.isPreparingFile.set(false);
           return this.handleError.handle(err);
         }),
-        finalize(() => this.isCheckingDuplicates.set(false)),
+        finalize(() => {
+          this.isCheckingDuplicates.set(false);
+          this.isPreparingFile.set(false);
+        }),
       )
       .subscribe((response) => {
         this.identifierFieldName.set(response.identifierFieldName);

@@ -1,4 +1,5 @@
 import { FaseBeneficiario } from "../../domain/entities/beneficiario.entity.js";
+import { SeccionCampo } from "../../domain/entities/campo-personalizado.entity.js";
 
 export interface IObtenerBeneficiariosInput {
   proyectoId: string;
@@ -21,6 +22,7 @@ export interface IHeaderColumn {
   processType: "INICIO" | "ETAPA" | "FIN" | null;
   stageNumber: number | null;
   faseConfigurada: boolean;
+  seccion: SeccionCampo;
 }
 
 export interface IBeneficiarioRow {
