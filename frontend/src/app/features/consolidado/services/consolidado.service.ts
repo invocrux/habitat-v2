@@ -42,6 +42,13 @@ export interface ConfigTablaFiltros {
 
 export type ConfigTablaConsolidada = ConfigTablaAgregacion | ConfigTablaFiltros;
 
+/** Tablas creadas con el asistente de filtros por filas (AGREGACION + config con filas). */
+export function esTablaConsolidadaEditableEnModal(tabla: TablaConsolidada): boolean {
+  if (tabla.tipo !== 'AGREGACION') return false;
+  const c = tabla.config;
+  return !!c && typeof c === 'object' && 'filas' in c && Array.isArray((c as ConfigTablaFiltros).filas);
+}
+
 export interface TablaConsolidada {
   id: string;
   nombre: string;
@@ -102,6 +109,11 @@ export class ConsolidadoService {
   eliminarTabla(proyectoId: string, tablaId: string): Observable<void> {
     const url = `${API}/proyectos/${proyectoId}/tablas-consolidadas/${tablaId}`;
     return this.http.delete<void>(url);
+  }
+
+  actualizarTabla(proyectoId: string, tablaId: string, body: CrearTablaRequest): Observable<TablaConsolidada> {
+    const url = `${API}/proyectos/${proyectoId}/tablas-consolidadas/${tablaId}`;
+    return this.http.put<TablaConsolidada>(url, body);
   }
 
   obtenerDatos(proyectoId: string, tablaId: string): Observable<DatosTablaResponse> {

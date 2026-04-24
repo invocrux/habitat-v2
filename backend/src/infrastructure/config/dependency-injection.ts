@@ -53,6 +53,7 @@ import { EliminarTablaConsolidadaUseCase } from "../../domain/use-cases/eliminar
 import { ObtenerDatosTablaConsolidadaUseCase } from "../../domain/use-cases/obtener-datos-tabla-consolidada.use-case.js";
 import { ObtenerValoresUnicosCampoUseCase } from "../../domain/use-cases/obtener-valores-unicos-campo.use-case.js";
 import { CalcularCantidadTablaConsolidadaUseCase } from "../../domain/use-cases/calcular-cantidad-tabla-consolidada.use-case.js";
+import { ActualizarTablaConsolidadaUseCase } from "../../domain/use-cases/actualizar-tabla-consolidada.use-case.js";
 import { Server } from "socket.io";
 
 /**
@@ -436,6 +437,13 @@ export class DependencyInjectionContainer {
     );
   }
 
+  static obtenerActualizarTablaConsolidadaUseCase() {
+    return new ActualizarTablaConsolidadaUseCase(
+      this.obtenerProyectoRepository(),
+      this.obtenerTablaConsolidadaRepository(),
+    );
+  }
+
   static obtenerListarTablasConsolidadasUseCase() {
     return new ListarTablasConsolidadasUseCase(
       this.obtenerProyectoRepository(),
@@ -474,6 +482,7 @@ export class DependencyInjectionContainer {
   static obtenerConsolidadoController() {
     return new ConsolidadoController(
       this.obtenerCrearTablaConsolidadaUseCase(),
+      this.obtenerActualizarTablaConsolidadaUseCase(),
       this.obtenerListarTablasConsolidadasUseCase(),
       this.obtenerEliminarTablaConsolidadaUseCase(),
       this.obtenerDatosTablaConsolidadaUseCase(),

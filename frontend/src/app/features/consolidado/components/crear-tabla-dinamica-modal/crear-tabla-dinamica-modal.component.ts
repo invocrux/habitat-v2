@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DecimalPipe } from '@angular/common';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { NgIcon } from '@ng-icons/core';
-import { EMPTY, catchError, finalize } from 'rxjs';
+import { EMPTY, catchError, finalize, firstValueFrom, take } from 'rxjs';
 import { backdropAnimation, modalContentAnimation } from '@shared/animations/modal.animations';
 import { ModalFooterComponent } from '@shared/components/modal-footer/modal-footer.component';
 import { ModalHeaderComponent } from '@shared/components/modal-header/modal-header.component';
@@ -12,7 +12,11 @@ import { FormFieldComponent } from '@shared/components/form-field/form-field.com
 import { FormSelectComponent, SelectOption } from '@shared/components/form-select/form-select.component';
 import { SelectedProjectService } from '@core/services/selected-project.service';
 import { ColumnaProyectoResponse, FasesService } from '@features/fases/services/fases.service';
-import { ConsolidadoService } from '../../services/consolidado.service';
+import {
+  ConfigTablaFiltros,
+  ConsolidadoService,
+  TablaConsolidada,
+} from '../../services/consolidado.service';
 
 interface AvailableColumn {
   id: string;
@@ -52,6 +56,8 @@ export interface CreateTablePayload {
   selectedColumns: { id: string; label: string; fase: string }[];
   config: ConfigTablaFiltrosPayload;
   autoCharts: boolean;
+  /** Si está definido, el padre debe persistir con PUT (actualizar) en lugar de POST (crear). */
+  editTablaId?: string;
 }
 
 @Component({
@@ -73,9 +79,22 @@ export class CrearTablaDinamicaModalComponent {
 
   isOpen = input<boolean>(false);
   isSaving = input<boolean>(false);
+  /** Tabla a precargar en el asistente (solo tablas AGREGACION con config de filas). */
+  tablaEditar = input<TablaConsolidada | null>(null);
 
   closed = output<void>();
   confirmed = output<CreateTablePayload>();
+
+  readonly headerTitle = computed(() =>
+    this.tablaEditar() ? 'Editar tabla dinámica' : 'Construir tabla dinamica',
+  );
+  readonly headerSubtitle = computed(() =>
+    this.tablaEditar()
+      ? 'Modificá filtros, filas o el nombre de la tabla y guardá los cambios.'
+      : 'Definí filtros por filas para contar beneficiarios de forma flexible.',
+  );
+  readonly footerSaveLabel = computed(() => (this.tablaEditar() ? 'Guardar cambios' : 'Crear Tabla'));
+  readonly savingOverlayTitle = computed(() => (this.tablaEditar() ? 'Guardando cambios' : 'Creando tabla'));
 
   readonly currentStep = signal(1);
   readonly modoConstruccion = signal<'RESPONSABLE' | 'PROYECTO' | null>(null);
@@ -198,6 +217,7 @@ export class CrearTablaDinamicaModalComponent {
     effect(() => {
       const isOpen = this.isOpen();
       const projectId = this.selectedProjectService.projectId();
+      const tablaEd = this.tablaEditar();
 
       if (!isOpen) {
         return;
@@ -210,7 +230,7 @@ export class CrearTablaDinamicaModalComponent {
       }
 
       this.resetModal();
-      this.loadColumns(projectId);
+      this.loadColumns(projectId, tablaEd ?? undefined);
     });
 
     effect(() => {
@@ -391,6 +411,51 @@ export class CrearTablaDinamicaModalComponent {
     this.contextMenuFilaIndex = -1;
   }
 
+  /** Quita la fila de la tabla y copia nombre + condiciones al borrador para corregir chips y volver a agregar. */
+  onContextEditar(): void {
+    const idx = this.contextMenuFilaIndex;
+    if (idx < 0) return;
+    const fila = this.filasConstruidas()[idx];
+    if (!fila) return;
+    this.contextMenuVisible.set(false);
+    this.contextMenuFilaIndex = -1;
+    this.eliminarFila(idx);
+    void this.cargarFilaEnBorradorDesdeFila(fila);
+  }
+
+  private async cargarFilaEnBorradorDesdeFila(fila: FilaConstruida): Promise<void> {
+    const projectId = this.selectedProjectService.projectId();
+    if (!projectId) return;
+
+    this.draftNameControl.setValue(fila.nombre, { emitEvent: true });
+    this.isDraftNameValid.set(this.draftNameControl.valid);
+
+    const columnOrder = fila.condiciones.map((c) => c.columnaId);
+    this.selectedColumnIds.set(columnOrder);
+
+    const preserved: Record<string, string[]> = {};
+    for (const c of fila.condiciones) {
+      preserved[c.columnaId] = [...c.valores];
+    }
+
+    for (const colId of columnOrder) {
+      if (!this.columnValuesCache()[colId]) {
+        try {
+          const res = await firstValueFrom(
+            this.consolidadoService.obtenerValoresUnicosCampo(projectId, colId).pipe(take(1)),
+          );
+          this.columnValuesCache.update((prev) => ({ ...prev, [colId]: res.valores }));
+          this.columnHasEmptyCache.update((prev) => ({ ...prev, [colId]: res.tieneVacios }));
+        } catch {
+          this.columnValuesCache.update((prev) => ({ ...prev, [colId]: [] }));
+        }
+      }
+    }
+
+    this.selectedValuesByColumn.set(preserved);
+    this.programarCalculoCantidad();
+  }
+
   @HostListener('document:click')
   @HostListener('document:keydown.escape')
   closeContextMenu(): void {
@@ -453,12 +518,14 @@ export class CrearTablaDinamicaModalComponent {
       };
     }
 
+    const editId = this.tablaEditar()?.id;
     this.confirmed.emit({
       tableName: (this.tableNameControl.value ?? '').trim(),
       tipo: 'AGREGACION',
       selectedColumns: [],
       config,
       autoCharts: this.autoCharts(),
+      ...(editId ? { editTablaId: editId } : {}),
     });
   }
 
@@ -479,7 +546,7 @@ export class CrearTablaDinamicaModalComponent {
     return 'text-slate-400';
   }
 
-  private loadColumns(projectId: string): void {
+  private loadColumns(projectId: string, tablaHidratar?: TablaConsolidada): void {
     this.isLoading.set(true);
     this.loadError.set(null);
 
@@ -490,13 +557,111 @@ export class CrearTablaDinamicaModalComponent {
         catchError((error) => {
           this.availableColumns.set([]);
           this.loadError.set(error?.error?.error ?? 'No se pudieron cargar las columnas del proyecto.');
+          this.isLoading.set(false);
           return EMPTY;
         }),
-        finalize(() => this.isLoading.set(false)),
       )
-      .subscribe((response) => {
-        this.availableColumns.set(this.buildColumns(response.columns));
+      .subscribe({
+        next: async (response) => {
+          this.availableColumns.set(this.buildColumns(response.columns));
+          if (tablaHidratar) {
+            await this.applyEditingTable(tablaHidratar);
+          }
+          this.isLoading.set(false);
+        },
       });
+  }
+
+  private async applyEditingTable(tabla: TablaConsolidada): Promise<void> {
+    const projectId = this.selectedProjectService.projectId();
+    const raw = tabla.config;
+    if (!projectId || !raw || !('filas' in raw) || !Array.isArray((raw as ConfigTablaFiltros).filas)) {
+      return;
+    }
+    const filtros = raw as ConfigTablaFiltros;
+
+    this.modoConstruccion.set(filtros.modoConstruccion);
+    this.tableNameControl.setValue(tabla.nombre, { emitEvent: true });
+    this.autoCharts.set(tabla.autoCharts);
+
+    if (filtros.modoConstruccion === 'RESPONSABLE' && filtros.filtroResponsable) {
+      const fr = filtros.filtroResponsable;
+      this.responsableColumnId.set(fr.columnaId);
+      try {
+        const res = await firstValueFrom(
+          this.consolidadoService.obtenerValoresUnicosCampo(projectId, fr.columnaId).pipe(take(1)),
+        );
+        this.responsableValues.set(res.valores);
+        this.responsableControl.setValue(fr.valor, { emitEvent: true });
+        this.responsableValue.set(fr.valor);
+      } catch {
+        this.responsableValues.set([]);
+      }
+    }
+
+    const columnIdsNeeded = new Set<string>();
+    for (const fila of filtros.filas) {
+      for (const c of fila.condiciones) {
+        columnIdsNeeded.add(c.columnaId);
+      }
+    }
+    for (const colId of columnIdsNeeded) {
+      try {
+        const res = await firstValueFrom(
+          this.consolidadoService.obtenerValoresUnicosCampo(projectId, colId).pipe(take(1)),
+        );
+        this.columnValuesCache.update((prev) => ({ ...prev, [colId]: res.valores }));
+        this.columnHasEmptyCache.update((prev) => ({ ...prev, [colId]: res.tieneVacios }));
+      } catch {
+        this.columnValuesCache.update((prev) => ({ ...prev, [colId]: [] }));
+      }
+    }
+
+    const filtroResponsablePayload =
+      filtros.modoConstruccion === 'RESPONSABLE' && filtros.filtroResponsable
+        ? { columnaId: filtros.filtroResponsable.columnaId, valor: filtros.filtroResponsable.valor }
+        : undefined;
+
+    const filasConCantidad: FilaConstruida[] = [];
+    for (const fila of filtros.filas) {
+      try {
+        const { cantidad } = await firstValueFrom(
+          this.consolidadoService
+            .calcularCantidad(projectId, {
+              condiciones: fila.condiciones.map((c) => ({ columnaId: c.columnaId, valores: c.valores })),
+              filtroResponsable: filtroResponsablePayload,
+            })
+            .pipe(take(1)),
+        );
+        filasConCantidad.push({
+          nombre: fila.nombre,
+          condiciones: fila.condiciones.map((c) => ({
+            columnaId: c.columnaId,
+            columnaLabel: c.columnaLabel,
+            valores: [...c.valores],
+          })),
+          cantidad,
+        });
+      } catch {
+        filasConCantidad.push({
+          nombre: fila.nombre,
+          condiciones: fila.condiciones.map((c) => ({
+            columnaId: c.columnaId,
+            columnaLabel: c.columnaLabel,
+            valores: [...c.valores],
+          })),
+          cantidad: 0,
+        });
+      }
+    }
+
+    this.filasConstruidas.set(filasConCantidad);
+    this.selectedColumnIds.set([]);
+    this.selectedValuesByColumn.set({});
+    this.draftNameControl.reset('', { emitEvent: false });
+    this.isDraftNameValid.set(this.draftNameControl.valid);
+    this.draftCantidad.set(null);
+    this.currentStep.set(this.finalStep());
   }
 
   private buildColumns(columns: ColumnaProyectoResponse[]): AvailableColumn[] {

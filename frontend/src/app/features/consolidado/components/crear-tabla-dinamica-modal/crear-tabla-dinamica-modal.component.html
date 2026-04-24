@@ -10,8 +10,8 @@
       (click)="$event.stopPropagation()"
     >
       <app-modal-header
-        title="Construir tabla dinamica"
-        subtitle="Definí filtros por filas para contar beneficiarios de forma flexible."
+        [title]="headerTitle()"
+        [subtitle]="headerSubtitle()"
         icon="lucideChartPie"
       />
 
@@ -332,7 +332,7 @@
         [currentStep]="currentStep()"
         [isLastStep]="isLastStep()"
         [canContinue]="canContinue() && !isSaving()"
-        [saveLabel]="'Crear Tabla'"
+        [saveLabel]="footerSaveLabel()"
         (cancel)="onClose()"
         (back)="previousStep()"
         (next)="nextStep()"
@@ -341,7 +341,7 @@
       @if (isSaving()) {
         <app-loading-state
           [overlay]="true"
-          title="Creando tabla"
+          [title]="savingOverlayTitle()"
           subtitle="Guardando configuración..."
           animationPath="assets/animations/loading-habitat.json"
           size="sm"
@@ -358,7 +358,15 @@
       [style.top.px]="contextMenuPos().y"
       (click)="$event.stopPropagation()"
     >
-      <div class="w-44 bg-white rounded-lg border border-slate-200 shadow-2xl overflow-hidden py-1">
+      <div class="w-52 bg-white rounded-lg border border-slate-200 shadow-2xl overflow-hidden py-1">
+        <button
+          type="button"
+          (click)="onContextEditar()"
+          class="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-slate-50 group transition-colors text-left"
+        >
+          <ng-icon name="lucidePencil" class="text-slate-400 group-hover:text-primary-500 transition-colors" size="16" />
+          <span class="text-slate-700 text-sm font-medium">Editar fila</span>
+        </button>
         <button
           type="button"
           (click)="onContextEliminar()"
