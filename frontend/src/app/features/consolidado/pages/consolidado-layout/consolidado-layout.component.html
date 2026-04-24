@@ -16,6 +16,11 @@
           (clicked)="onExportarTabla()"
         />
         <app-icon-button
+          icon="lucidePencil"
+          tooltip="Editar tabla"
+          (clicked)="onEditTable()"
+        />
+        <app-icon-button
           icon="lucideTrash2"
           tooltip="Eliminar tabla"
           (clicked)="onEliminarTabla(activeTabId())"
@@ -98,6 +103,7 @@
 <app-crear-tabla-dinamica-modal
   [isOpen]="isCreateModalOpen()"
   [isSaving]="isCreating()"
+  [tablaEditar]="tablaEnEdicion()"
   (closed)="onCreateModalClosed()"
   (confirmed)="onCreateModalConfirmed($event)"
 />

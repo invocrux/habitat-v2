@@ -9,7 +9,11 @@ import { HeaderService } from '@shared/services/header.service';
 import { ToastService } from '@shared/services/toast.service';
 import { ExportService } from '@shared/services/export.service';
 import { SelectedProjectService } from '@core/services/selected-project.service';
-import { ConsolidadoService, TablaConsolidada } from '../../services/consolidado.service';
+import {
+  ConsolidadoService,
+  TablaConsolidada,
+  esTablaConsolidadaEditableEnModal,
+} from '../../services/consolidado.service';
 import { AlertDialogComponent } from '@shared/components/alert-dialog/alert-dialog.component';
 import { CrearTablaDinamicaModalComponent, CreateTablePayload } from '../../components/crear-tabla-dinamica-modal/crear-tabla-dinamica-modal.component';
 import { WelcomeConsolidadoComponent } from '../../components/welcome-consolidado/welcome-consolidado.component';
@@ -49,6 +53,8 @@ export class ConsolidadoLayoutComponent implements OnInit {
   readonly isExporting = signal(false);
   readonly isDeleteDialogOpen = signal(false);
   readonly isCreateModalOpen = signal(false);
+  /** Tabla que se está editando en el modal (null = flujo de creación). */
+  readonly tablaEnEdicion = signal<TablaConsolidada | null>(null);
   readonly activeTabId = signal<string>('');
 
   readonly proyectoId = computed(() => this.selectedProjectService.projectId());
@@ -110,11 +116,27 @@ export class ConsolidadoLayoutComponent implements OnInit {
   }
 
   onCreateTable(): void {
+    this.tablaEnEdicion.set(null);
+    this.isCreateModalOpen.set(true);
+  }
+
+  onEditTable(): void {
+    const tabla = this.tables().find((t) => t.id === this.activeTabId());
+    if (!tabla) return;
+    if (!esTablaConsolidadaEditableEnModal(tabla)) {
+      this.toastService.warning({
+        title: 'Edición no disponible',
+        message: 'Solo se pueden editar tablas de agregación creadas con el asistente de filas por categoría.',
+      });
+      return;
+    }
+    this.tablaEnEdicion.set(tabla);
     this.isCreateModalOpen.set(true);
   }
 
   onCreateModalClosed(): void {
     this.isCreateModalOpen.set(false);
+    this.tablaEnEdicion.set(null);
   }
 
   onTabChanged(tablaId: string): void {
@@ -189,27 +211,50 @@ export class ConsolidadoLayoutComponent implements OnInit {
 
     this.isCreating.set(true);
 
-    this.consolidadoService
-      .crearTabla(proyectoId, {
-        nombre: payload.tableName,
-        tipo: payload.tipo,
-        columnas: payload.selectedColumns,
-        config: payload.config,
-        autoCharts: payload.autoCharts,
-      })
+    const body = {
+      nombre: payload.tableName,
+      tipo: payload.tipo,
+      columnas: payload.selectedColumns,
+      config: payload.config,
+      autoCharts: payload.autoCharts,
+    };
+
+    const editId = payload.editTablaId;
+    const request$ = editId
+      ? this.consolidadoService.actualizarTabla(proyectoId, editId, body)
+      : this.consolidadoService.crearTabla(proyectoId, body);
+
+    request$
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         catchError(() => {
-          this.toastService.error({ title: 'Error al crear tabla', message: 'No se pudo crear la tabla consolidada.' });
+          this.toastService.error({
+            title: editId ? 'Error al guardar' : 'Error al crear tabla',
+            message: editId
+              ? 'No se pudieron guardar los cambios de la tabla.'
+              : 'No se pudo crear la tabla consolidada.',
+          });
           return EMPTY;
         }),
         finalize(() => this.isCreating.set(false)),
       )
-      .subscribe((nuevaTabla) => {
+      .subscribe((tabla) => {
         this.isCreateModalOpen.set(false);
-        this.tables.update((current) => [...current, nuevaTabla]);
-        this.hasTables.set(true);
-        this.toastService.success({ title: 'Tabla creada', message: `La tabla "${nuevaTabla.nombre}" se creó correctamente.` });
+        this.tablaEnEdicion.set(null);
+        if (editId) {
+          this.tables.update((current) => current.map((t) => (t.id === tabla.id ? tabla : t)));
+          this.toastService.success({
+            title: 'Tabla actualizada',
+            message: `Los cambios en "${tabla.nombre}" se guardaron correctamente.`,
+          });
+        } else {
+          this.tables.update((current) => [...current, tabla]);
+          this.hasTables.set(true);
+          this.toastService.success({
+            title: 'Tabla creada',
+            message: `La tabla "${tabla.nombre}" se creó correctamente.`,
+          });
+        }
       });
   }
 }

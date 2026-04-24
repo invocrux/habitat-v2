@@ -39,6 +39,13 @@ export class ConsolidadoRoutes {
       this.consolidadoController.eliminarTabla.bind(this.consolidadoController),
     );
 
+    // PUT /api/proyectos/:proyectoId/tablas-consolidadas/:tablaId
+    this.router.put(
+      "/:proyectoId/tablas-consolidadas/:tablaId",
+      this.autenticacionMiddleware.ejecutar,
+      this.consolidadoController.actualizarTabla.bind(this.consolidadoController),
+    );
+
     // GET /api/proyectos/:proyectoId/tablas-consolidadas/:tablaId/datos
     this.router.get(
       "/:proyectoId/tablas-consolidadas/:tablaId/datos",

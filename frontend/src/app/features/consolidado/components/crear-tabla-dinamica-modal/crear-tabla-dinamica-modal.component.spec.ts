@@ -129,4 +129,28 @@ describe('CrearTablaDinamicaModalComponent', () => {
       }),
     );
   }));
+
+  it('should load saved row into draft when editing from context menu', fakeAsync(() => {
+    component.seleccionarModo('PROYECTO');
+    component.nextStep();
+    component.tableNameControl.setValue('Tabla General');
+    component.draftNameControl.setValue('Habilitados');
+    component.toggleColumnaBorrador('c2');
+    tick();
+    component.selectedValuesByColumn.set({ c2: ['APTA', 'NO APTA'] });
+    component.draftCantidad.set(5);
+    component.agregarNuevaFila();
+    expect(component.filasConstruidas().length).toBe(1);
+
+    component.onFilaContextMenu({ preventDefault: () => {} } as unknown as MouseEvent, 0);
+    component.onContextEditar();
+    tick();
+
+    expect(component.filasConstruidas().length).toBe(0);
+    expect(component.draftNameControl.value).toBe('Habilitados');
+    expect(component.selectedColumnIds()).toEqual(['c2']);
+    expect(component.selectedValuesByColumn()['c2']).toEqual(['APTA', 'NO APTA']);
+    tick(300);
+    expect(component.draftCantidad()).toBe(5);
+  }));
 });

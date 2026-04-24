@@ -32,6 +32,29 @@ export class TablaConsolidadaPrismaRepository implements ITablaConsolidadaReposi
     await this.prisma.tablaConsolidada.delete({ where: { id } });
   }
 
+  async obtenerPorIdYProyecto(tablaId: string, proyectoId: string): Promise<TablaConsolidada | null> {
+    const tablaDB = await this.prisma.tablaConsolidada.findFirst({
+      where: { id: tablaId, proyecto_id: proyectoId },
+    });
+    return tablaDB ? this.mapearDB(tablaDB) : null;
+  }
+
+  async actualizarTabla(tabla: TablaConsolidada): Promise<TablaConsolidada> {
+    const tablaDB = await this.prisma.tablaConsolidada.update({
+      where: { id: tabla.id },
+      data: {
+        nombre: tabla.nombre,
+        tipo: tabla.tipo,
+        columnas: tabla.columnas as unknown as Prisma.InputJsonValue,
+        config: tabla.config
+          ? (tabla.config as unknown as Prisma.InputJsonValue)
+          : Prisma.DbNull,
+        auto_charts: tabla.autoCharts,
+      },
+    });
+    return this.mapearDB(tablaDB);
+  }
+
   async listarTablasPorProyecto(proyectoId: string): Promise<TablaConsolidada[]> {
     const tablasDB = await this.prisma.tablaConsolidada.findMany({
       where: { proyecto_id: proyectoId },

@@ -5,10 +5,12 @@ import { EliminarTablaConsolidadaUseCase } from "../../../domain/use-cases/elimi
 import { ObtenerDatosTablaConsolidadaUseCase } from "../../../domain/use-cases/obtener-datos-tabla-consolidada.use-case.js";
 import { ObtenerValoresUnicosCampoUseCase } from "../../../domain/use-cases/obtener-valores-unicos-campo.use-case.js";
 import { CalcularCantidadTablaConsolidadaUseCase } from "../../../domain/use-cases/calcular-cantidad-tabla-consolidada.use-case.js";
+import { ActualizarTablaConsolidadaUseCase } from "../../../domain/use-cases/actualizar-tabla-consolidada.use-case.js";
 
 export class ConsolidadoController {
   constructor(
     private readonly crearTablaConsolidadaUseCase: CrearTablaConsolidadaUseCase,
+    private readonly actualizarTablaConsolidadaUseCase: ActualizarTablaConsolidadaUseCase,
     private readonly listarTablasConsolidadasUseCase: ListarTablasConsolidadasUseCase,
     private readonly eliminarTablaConsolidadaUseCase: EliminarTablaConsolidadaUseCase,
     private readonly obtenerDatosTablaConsolidadaUseCase: ObtenerDatosTablaConsolidadaUseCase,
@@ -28,6 +30,26 @@ export class ConsolidadoController {
       );
 
       res.status(201).json(resultado);
+    } catch (error) {
+      res.status(400).json({ error: (error as Error).message });
+    }
+  }
+
+  async actualizarTabla(req: Request, res: Response): Promise<void> {
+    try {
+      const proyectoId = req.params.proyectoId as string;
+      const tablaId = req.params.tablaId as string;
+      const { nombre, tipo, columnas, config, autoCharts } = req.body;
+
+      const resultado = await this.actualizarTablaConsolidadaUseCase.ejecutar(proyectoId, tablaId, {
+        nombre,
+        tipo: tipo ?? "DATOS",
+        columnas: columnas ?? [],
+        config,
+        autoCharts: autoCharts ?? true,
+      });
+
+      res.status(200).json(resultado);
     } catch (error) {
       res.status(400).json({ error: (error as Error).message });
     }

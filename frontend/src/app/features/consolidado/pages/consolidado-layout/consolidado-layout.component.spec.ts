@@ -31,6 +31,7 @@ describe('ConsolidadoLayoutComponent', () => {
           useValue: {
             listarTablas: jasmine.createSpy('listarTablas'),
             crearTabla: jasmine.createSpy('crearTabla'),
+            actualizarTabla: jasmine.createSpy('actualizarTabla'),
             eliminarTabla: jasmine.createSpy('eliminarTabla'),
           },
         },
