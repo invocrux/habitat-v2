@@ -21,7 +21,6 @@ import {
 import {
   FormFieldComponent,
   FormSelectComponent,
-  LoadingStateComponent,
   ProgressOverlayComponent,
 } from '../../../../shared/components';
 import * as XLSX from 'xlsx';
@@ -51,7 +50,6 @@ export type DuplicateAction = 'MOVER' | 'OMITIR' | null;
     NgIcon,
     FormFieldComponent,
     FormSelectComponent,
-    LoadingStateComponent,
     ProgressOverlayComponent,
     ReactiveFormsModule,
   ],

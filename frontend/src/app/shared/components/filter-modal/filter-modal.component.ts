@@ -233,6 +233,10 @@ export class FilterModalComponent {
     return this.tempFilters()[filterKey]?.has(value) ?? false;
   }
 
+  selectedCount(filterKey: string): number {
+    return this.tempFilters()[filterKey]?.size ?? 0;
+  }
+
   // Limpiar todos los filtros y deseleccionar todos los chips
   clearAllFilters(): void {
     this.tempFilters.set({});

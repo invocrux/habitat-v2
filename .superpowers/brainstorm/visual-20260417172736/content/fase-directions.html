@@ -1,0 +1,170 @@
+<style>
+  .mini-screen{background:#f8fafc;border:1px solid #e5e7eb;border-radius:18px;padding:14px;min-height:380px;color:#0f172a}
+  .mini-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
+  .mini-title{display:flex;flex-direction:column;gap:6px}
+  .eyebrow{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#64748b}
+  .line{height:10px;border-radius:999px;background:#cbd5e1}
+  .line.dark{background:#334155}
+  .line.light{background:#e2e8f0}
+  .pill{height:34px;border-radius:999px;border:1px solid #cbd5e1;background:#fff}
+  .pill.primary{background:#dbeafe;border-color:#93c5fd}
+  .toolbar{display:grid;grid-template-columns:1.7fr .9fr .9fr auto;gap:10px;margin-bottom:14px}
+  .toolbar .pill{display:flex;align-items:center;padding:0 12px;font-size:12px;color:#475569}
+  .table-shell{border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;background:#fff}
+  .thead{display:grid;grid-template-columns:1.2fr 1fr 1fr .45fr;background:#f8fafc;border-bottom:1px solid #e2e8f0;padding:10px 12px;gap:10px}
+  .tbody{display:flex;flex-direction:column}
+  .row{display:grid;grid-template-columns:1.2fr 1fr 1fr .45fr;gap:10px;padding:12px;border-bottom:1px solid #f1f5f9;align-items:center}
+  .row:last-child{border-bottom:none}
+  .cell{height:10px;border-radius:999px;background:#cbd5e1}
+  .cell.short{width:55%}
+  .cell.mid{width:75%}
+  .cell.full{width:100%}
+  .action-dot{width:28px;height:28px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;margin-left:auto}
+  .summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+  .stat{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:12px}
+  .footer-note{display:flex;justify-content:space-between;align-items:center;padding-top:12px;color:#64748b;font-size:12px}
+  .stack{display:flex;flex-direction:column;gap:10px}
+  .panel-grid{display:grid;grid-template-columns:280px 1fr;gap:14px}
+  .side-panel{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:14px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .chip{padding:7px 10px;border-radius:999px;background:#fff;border:1px solid #cbd5e1;font-size:11px;color:#475569}
+  .recommend{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:#ecfeff;border:1px solid #a5f3fc;color:#155e75;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em}
+</style>
+
+<h2>Direcciones visuales para Fases</h2>
+<p class="subtitle">Manteniendo tus colores actuales, cambiando la tipografía y aplicando una jerarquía más premium al estilo Supabase: bordes limpios, menos sombra, mejor composición y acciones clave arriba.</p>
+
+<div class="cards">
+  <div class="card" data-choice="data-first" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="mini-screen">
+        <div class="mini-top">
+          <div class="mini-title" style="flex:1">
+            <div class="eyebrow">Fase / Beneficiarios</div>
+            <div class="line dark" style="width:48%;height:14px"></div>
+            <div class="line" style="width:34%"></div>
+          </div>
+          <div class="pill primary" style="width:110px"></div>
+        </div>
+        <div class="toolbar">
+          <div class="pill">Buscar</div>
+          <div class="pill">Agregar campo</div>
+          <div class="pill">Importar</div>
+          <div class="pill" style="width:42px"></div>
+        </div>
+        <div class="table-shell">
+          <div class="thead"><div class="line short"></div><div class="line mid"></div><div class="line short"></div><div class="line short"></div></div>
+          <div class="tbody">
+            <div class="row"><div class="cell full"></div><div class="cell mid"></div><div class="cell short"></div><div class="action-dot"></div></div>
+            <div class="row"><div class="cell mid"></div><div class="cell full"></div><div class="cell short"></div><div class="action-dot"></div></div>
+            <div class="row"><div class="cell full"></div><div class="cell short"></div><div class="cell mid"></div><div class="action-dot"></div></div>
+            <div class="row"><div class="cell mid"></div><div class="cell mid"></div><div class="cell short"></div><div class="action-dot"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>Opción A — Data first</h3>
+      <p>Cabecera mínima, toolbar directa, tabla protagonista absoluta. Técnica, sobria y muy enfocada en productividad.</p>
+      <div class="pros-cons">
+        <div class="pros"><h4>Pros</h4><ul><li>Escaneo rápido</li><li>Máximo foco en datos</li><li>Menos distracción visual</li></ul></div>
+        <div class="cons"><h4>Cons</h4><ul><li>Menos sensación premium</li><li>Poco contexto arriba</li><li>Se siente más utilitaria</li></ul></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" data-choice="hybrid-premium" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="mini-screen">
+        <div class="recommend">Recomendada</div>
+        <div class="mini-top" style="margin-top:10px">
+          <div class="mini-title" style="flex:1">
+            <div class="eyebrow">Fase / Beneficiarios</div>
+            <div class="line dark" style="width:52%;height:14px"></div>
+            <div class="line" style="width:38%"></div>
+          </div>
+          <div class="stack" style="width:130px">
+            <div class="pill primary"></div>
+            <div class="pill"></div>
+          </div>
+        </div>
+        <div class="summary">
+          <div class="stat"><div class="eyebrow">Registros</div><div class="line dark" style="width:52%;height:12px;margin-top:8px"></div></div>
+          <div class="stat"><div class="eyebrow">Campos</div><div class="line dark" style="width:45%;height:12px;margin-top:8px"></div></div>
+          <div class="stat"><div class="eyebrow">Estado</div><div class="line dark" style="width:60%;height:12px;margin-top:8px"></div></div>
+        </div>
+        <div class="toolbar">
+          <div class="pill">Buscar / Filtrar</div>
+          <div class="pill primary">Agregar campo</div>
+          <div class="pill">Importar</div>
+          <div class="pill" style="width:42px"></div>
+        </div>
+        <div class="table-shell">
+          <div class="thead"><div class="line short"></div><div class="line mid"></div><div class="line short"></div><div class="line short"></div></div>
+          <div class="tbody">
+            <div class="row"><div class="cell full"></div><div class="cell mid"></div><div class="cell short"></div><div class="action-dot"></div></div>
+            <div class="row"><div class="cell mid"></div><div class="cell full"></div><div class="cell short"></div><div class="action-dot"></div></div>
+            <div class="row"><div class="cell full"></div><div class="cell short"></div><div class="cell mid"></div><div class="action-dot"></div></div>
+          </div>
+        </div>
+        <div class="footer-note"><span>Guardado / paginación / estado</span><span>Más limpio, misma densidad media</span></div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>Opción B — Hybrid premium</h3>
+      <p>Cabecera sobria con contexto útil, acciones clave bien jerarquizadas y tabla fuerte abajo. Premium sin perder ritmo operativo.</p>
+      <div class="pros-cons">
+        <div class="pros"><h4>Pros</h4><ul><li>Mejor jerarquía visual</li><li>Acciones clave más claras</li><li>Mantiene la tabla como centro</li></ul></div>
+        <div class="cons"><h4>Cons</h4><ul><li>Más trabajo sistémico</li><li>Exige consistencia en varias vistas</li></ul></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" data-choice="panel-heavy" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="mini-screen">
+        <div class="mini-top">
+          <div class="mini-title" style="flex:1">
+            <div class="eyebrow">Fase / Beneficiarios</div>
+            <div class="line dark" style="width:50%;height:14px"></div>
+            <div class="line" style="width:30%"></div>
+          </div>
+        </div>
+        <div class="panel-grid">
+          <div class="side-panel">
+            <div class="eyebrow">Atajos</div>
+            <div class="chips">
+              <div class="chip">Buscar</div>
+              <div class="chip">Importar</div>
+              <div class="chip">Agregar campo</div>
+              <div class="chip">Editar en pila</div>
+            </div>
+            <div class="line" style="width:100%;margin-top:18px"></div>
+            <div class="line" style="width:85%;margin-top:10px"></div>
+            <div class="line" style="width:72%;margin-top:10px"></div>
+          </div>
+          <div class="table-shell">
+            <div class="thead"><div class="line short"></div><div class="line mid"></div><div class="line short"></div><div class="line short"></div></div>
+            <div class="tbody">
+              <div class="row"><div class="cell full"></div><div class="cell mid"></div><div class="cell short"></div><div class="action-dot"></div></div>
+              <div class="row"><div class="cell mid"></div><div class="cell full"></div><div class="cell short"></div><div class="action-dot"></div></div>
+              <div class="row"><div class="cell full"></div><div class="cell short"></div><div class="cell mid"></div><div class="action-dot"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>Opción C — Panelizada</h3>
+      <p>Más layout, más módulos, más presencia de contexto y acciones laterales. Se siente más producto SaaS moderno.</p>
+      <div class="pros-cons">
+        <div class="pros"><h4>Pros</h4><ul><li>Muy premium</li><li>Buen espacio para ayudas y atajos</li><li>Escalable a más herramientas</li></ul></div>
+        <div class="cons"><h4>Cons</h4><ul><li>La tabla pierde protagonismo</li><li>Puede sentirse más pesada</li><li>Menos alineada con tu elección híbrida</li></ul></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <p class="subtitle">Mirá la comparación y decime cuál te vibra más. Si querés, podés hacer click sobre una opción en el navegador y después me respondés por acá con A, B o C y qué ajustarías.</p>
+</div>

@@ -60,7 +60,7 @@
 
         <!-- Messages -->
         @for (msg of messages(); track $index) {
-          @if (msg.content?.trim()) {
+          @if (msg.content.trim()) {
             @if (msg.role === 'user') {
               <app-chat-message-user [message]="msg.content" />
             } @else {

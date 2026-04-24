@@ -1,3 +1,5 @@
+@use 'sass:color';
+
 $primary: #F97415;
 $primary-50: #FFF7ED;
 $primary-100: #FFEDD5;
@@ -164,7 +166,7 @@ $primary-600: #EA5A0C;
 
     &:hover {
       background: $primary-600;
-      border-color: darken($primary-600, 5%);
+      border-color: color.adjust($primary-600, $lightness: -5%);
     }
 
     &:disabled {

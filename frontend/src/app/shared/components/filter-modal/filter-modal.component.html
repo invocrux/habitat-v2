@@ -52,9 +52,9 @@
                     <ng-icon name="lucideX" size="12"></ng-icon>
                   }
                   {{ filter.label }}
-                  @if ((tempFilters()[filter.key]?.size ?? 0) > 0) {
+                  @if (selectedCount(filter.key) > 0) {
                     <span class="ml-0.5 w-4 h-4 flex items-center justify-center rounded-full bg-white text-primary-600 text-xs font-bold leading-none">
-                      {{ tempFilters()[filter.key].size }}
+                      {{ selectedCount(filter.key) }}
                     </span>
                   }
                 </button>

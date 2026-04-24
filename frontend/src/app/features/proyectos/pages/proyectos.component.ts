@@ -5,7 +5,6 @@ import {
   ToastService,
 } from '../../../shared/services';
 import {
-  PageHeaderComponent,
   IconButtonComponent,
   PrimaryButtonComponent,
   LoadingStateComponent,
@@ -28,7 +27,6 @@ import { ProjectCardAction } from '../components/project-card-menu/project-card-
   selector: 'app-proyectos',
   imports: [
     ProjectCardComponent,
-    PageHeaderComponent,
     PageTitleComponent,
     IconButtonComponent,
     PrimaryButtonComponent,
