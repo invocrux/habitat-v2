@@ -48,6 +48,11 @@ export const routes: Routes = [
           import('./features/consolidado/consolidado.routes').then((m) => m.consolidadoRoutes),
       },
       {
+        path: 'historial',
+        loadChildren: () =>
+          import('./features/historial/historial.routes').then((m) => m.historialRoutes),
+      },
+      {
         path: 'proyectos',
         loadChildren: () =>
           import('./features/proyectos/proyectos.routes').then((m) => m.proyectosRoutes),

@@ -32,6 +32,10 @@ import { ToggleEsBasicoUseCase } from "../../../domain/use-cases/toggle-es-basic
 import { EliminarBeneficiarioUseCase } from "../../../domain/use-cases/eliminar-beneficiario.use-case.js";
 import { EliminarBeneficiarioDTO } from "../../../application/dtos/eliminar-beneficiario.dto.js";
 import { ConfigurarCamposFaseUseCase } from "../../../domain/use-cases/configurar-campos-fase.use-case.js";
+import { PreviewTipoCampoUseCase } from "../../../domain/use-cases/preview-tipo-campo.use-case.js";
+import { PreviewTipoCampoDTO } from "../../../application/dtos/preview-tipo-campo.dto.js";
+import { ConfigurarCampoUseCase } from "../../../domain/use-cases/configurar-campo.use-case.js";
+import { ConfigurarCampoDTO } from "../../../application/dtos/configurar-campo.dto.js";
 
 type PrismaLikeError = Error & {
   code?: string;
@@ -59,6 +63,8 @@ export class ProyectoController {
     private toggleEsBasicoUseCase: ToggleEsBasicoUseCase,
     private eliminarBeneficiarioUseCase: EliminarBeneficiarioUseCase,
     private configurarCamposFaseUseCase: ConfigurarCamposFaseUseCase,
+    private previewTipoCampoUseCase: PreviewTipoCampoUseCase,
+    private configurarCampoUseCase: ConfigurarCampoUseCase,
   ) {}
 
   async importar(req: Request, res: Response): Promise<void> {
@@ -352,9 +358,10 @@ export class ProyectoController {
     try {
       const proyectoId = req.params.id as string;
       const beneficiarioId = req.params.beneficiarioId as string;
+      const usuarioId = (req as any).usuario?.userId;
 
       const dto = new EliminarBeneficiarioDTO(proyectoId, beneficiarioId);
-      await this.eliminarBeneficiarioUseCase.ejecutar(dto);
+      await this.eliminarBeneficiarioUseCase.ejecutar(dto, usuarioId);
       res.status(200).json({ message: "Beneficiario eliminado exitosamente" });
     } catch (error) {
       console.error("[eliminarBeneficiario] error:", error);
@@ -381,6 +388,30 @@ export class ProyectoController {
       res.status(200).json(resultado);
     } catch (error) {
       console.error("[configurarCamposFase] error:", error);
+      res.status(400).json({ error: (error as Error).message });
+    }
+  }
+
+  async previewTipoCampo(req: Request, res: Response): Promise<void> {
+    try {
+      const proyectoId = req.params.id as string;
+      const campoId = req.params.campoId as string;
+      const dto = PreviewTipoCampoDTO.validar({ proyectoId, campoId, ...req.body });
+      const resultado = await this.previewTipoCampoUseCase.ejecutar(dto);
+      res.status(200).json(resultado);
+    } catch (error) {
+      res.status(400).json({ error: (error as Error).message });
+    }
+  }
+
+  async configurarCampo(req: Request, res: Response): Promise<void> {
+    try {
+      const proyectoId = req.params.id as string;
+      const campoId = req.params.campoId as string;
+      const dto = ConfigurarCampoDTO.validar({ proyectoId, campoId, ...req.body });
+      const resultado = await this.configurarCampoUseCase.ejecutar(dto);
+      res.status(200).json(resultado);
+    } catch (error) {
       res.status(400).json({ error: (error as Error).message });
     }
   }

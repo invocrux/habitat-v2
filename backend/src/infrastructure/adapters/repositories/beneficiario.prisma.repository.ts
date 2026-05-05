@@ -133,25 +133,149 @@ export class BeneficiarioPrismaRepository implements IBeneficiarioRepository {
     const andConditions: any[] = [];
 
     // Si hay filtros, necesitamos filtrar por valores en valor_campo_beneficiario
+    const EMPTY_SENTINEL = "__EMPTY__";
     const filtroEntries = Object.entries(filtros);
     if (filtroEntries.length > 0) {
-      // Cada filtro requiere que exista un valor_campo que coincida
-      andConditions.push(...filtroEntries.map(([campoId, valores]) => ({
-        valores_campos: {
-          some: {
-            campo_id: campoId,
-            valor: { in: valores },
+      // Pre-fetch beneficiario IDs that have blank values for each campo that includes
+      // __EMPTY__. We resolve blanks in JS so null, empty-string and whitespace-only
+      // values all behave exactly like the UI shows them.
+      const camposConVacios = filtroEntries
+        .filter(([, valores]) => valores.includes(EMPTY_SENTINEL))
+        .map(([campoId]) => campoId);
+
+      // Map campoId -> Set<beneficiarioId> for quick lookup
+      const blancosPorCampo = new Map<string, Set<string>>();
+
+      if (camposConVacios.length > 0) {
+        const beneficiariosBase = await this.prisma.beneficiario.findMany({
+          where: {
+            proyecto_id: proyectoId,
+            ...(fase ? { fase } : {}),
           },
-        },
-      })));
+          select: { id: true },
+        });
+
+        const beneficiarioIdsBase = beneficiariosBase.map((b) => b.id);
+
+        const valoresCampos = beneficiarioIdsBase.length > 0
+          ? await this.prisma.valorCampoBeneficiario.findMany({
+              where: {
+                campo_id: { in: camposConVacios },
+                beneficiario_id: { in: beneficiarioIdsBase },
+              },
+              select: {
+                campo_id: true,
+                beneficiario_id: true,
+                valor: true,
+              },
+            })
+          : [];
+
+        camposConVacios.forEach((campoId) => {
+          const valorPorBeneficiario = new Map<string, string | null>();
+
+          valoresCampos
+            .filter((row) => row.campo_id === campoId)
+            .forEach((row) => {
+              valorPorBeneficiario.set(row.beneficiario_id, row.valor);
+            });
+
+          const idsBlancos = beneficiarioIdsBase.filter((beneficiarioId) => {
+            const valor = valorPorBeneficiario.get(beneficiarioId);
+            if (valor === undefined || valor === null) return true;
+            return valor.trim().length === 0;
+          });
+
+          blancosPorCampo.set(campoId, new Set(idsBlancos));
+        });
+      }
+
+      andConditions.push(
+        ...filtroEntries.map(([campoId, valores]) => {
+          const tieneVacios = valores.includes(EMPTY_SENTINEL);
+          const valoresReales = valores.filter((v) => v !== EMPTY_SENTINEL && v.trim().length > 0);
+          const idsBlancos = blancosPorCampo.get(campoId);
+
+          const emptyCondition: Prisma.BeneficiarioWhereInput | null =
+            tieneVacios && idsBlancos && idsBlancos.size > 0
+              ? { id: { in: [...idsBlancos] } }
+              : tieneVacios
+                ? // Fallback: campo has __EMPTY__ but no whitespace rows found — still
+                  // match null/empty via NOT to cover the no-record / null cases
+                  {
+                    NOT: {
+                      valores_campos: {
+                        some: {
+                          campo_id: campoId,
+                          valor: { not: null, gt: "" },
+                        },
+                      },
+                    },
+                  }
+                : null;
+
+          if (emptyCondition && valoresReales.length === 0) {
+            return emptyCondition;
+          }
+
+          if (emptyCondition && valoresReales.length > 0) {
+            return {
+              OR: [
+                {
+                  valores_campos: {
+                    some: {
+                      campo_id: campoId,
+                      valor: { in: valoresReales },
+                    },
+                  },
+                },
+                emptyCondition,
+              ],
+            };
+          }
+
+          // Only real values — no __EMPTY__ selected
+          return {
+            valores_campos: {
+              some: {
+                campo_id: campoId,
+                valor: { in: valoresReales },
+              },
+            },
+          };
+        }),
+      );
     }
 
-    // Si hay búsqueda de texto libre, aplicar OR por cada término (comma-separated)
+    // Si hay búsqueda de texto libre, aplicar heurística:
+    //  - Con comas      → legacy múltiple separado por comas
+    //  - Con letras     → frase única (nombre/persona)
+    //  - Solo numérico  → múltiples cédulas separadas por espacios
+    // Cualquier whitespace pegado desde Excel (tabs, saltos de línea) se normaliza.
     if (search && search.trim()) {
-      const terms = search
-        .split(",")
-        .map((t) => t.trim().toLowerCase())
-        .filter((t) => t.length > 0);
+      const raw = search.replace(/\s+/g, " ").trim();
+      const hasCommas = raw.includes(",");
+      const hasLetters = /[a-záéíóúüñ]/i.test(raw);
+
+      let terms: string[];
+
+      if (hasCommas) {
+        // Legacy: separar por comas
+        terms = raw
+          .split(",")
+          .map((t) => t.trim().toLowerCase())
+          .filter((t) => t.length > 0);
+      } else if (hasLetters) {
+        // Frase/nombre: tratar como un único término
+        terms = [raw.trim().toLowerCase()];
+      } else {
+        // Solo numérico: separar por espacios (múltiples cédulas)
+        terms = raw
+          .trim()
+          .split(/\s+/)
+          .map((t) => t.toLowerCase())
+          .filter((t) => t.length > 0);
+      }
 
       if (terms.length > 0) {
         andConditions.push({
@@ -285,13 +409,15 @@ export class BeneficiarioPrismaRepository implements IBeneficiarioRepository {
   async obtenerValoresUnicosCampo(
     proyectoId: string,
     campoId: string,
-  ): Promise<{ valores: string[]; tieneVacios: boolean }> {
+    fase?: FaseBeneficiario,
+  ): Promise<{ valores: string[]; tieneVacios: boolean; conteos: { valor: string; count: number }[]; countVacios: number }> {
+    const faseFilter = fase ? { fase } : {};
     const [resultado, countVacios] = await Promise.all([
       this.prisma.valorCampoBeneficiario.groupBy({
         by: ["valor"],
         where: {
           campo_id: campoId,
-          beneficiario: { proyecto_id: proyectoId },
+          beneficiario: { proyecto_id: proyectoId, ...faseFilter },
           valor: { not: null },
         },
         orderBy: { valor: "asc" },
@@ -300,6 +426,7 @@ export class BeneficiarioPrismaRepository implements IBeneficiarioRepository {
       this.prisma.beneficiario.count({
         where: {
           proyecto_id: proyectoId,
+          ...faseFilter,
           NOT: {
             valores_campos: {
               some: {
@@ -312,11 +439,25 @@ export class BeneficiarioPrismaRepository implements IBeneficiarioRepository {
       }),
     ]);
 
-    const valores = resultado
-      .map((item) => item.valor)
-      .filter((valor): valor is string => typeof valor === "string" && valor.trim().length > 0);
+    // Separate whitespace-only results (UI renders them as blank) from real values.
+    // The groupBy above already excludes null, so whitespace-only strings ARE returned
+    // and need to be reclassified as empty rather than treated as real options.
+    let extraVaciosCount = 0;
+    const conteos = resultado
+      .filter((item) => {
+        if (typeof item.valor !== "string" || item.valor.trim().length === 0) {
+          // Whitespace-only → count them as vacíos
+          extraVaciosCount += item._count.valor;
+          return false;
+        }
+        return true;
+      })
+      .map((item) => ({ valor: item.valor as string, count: item._count.valor }));
 
-    return { valores, tieneVacios: countVacios > 0 };
+    const totalVacios = countVacios + extraVaciosCount;
+    const valores = conteos.map((c) => c.valor);
+
+    return { valores, tieneVacios: totalVacios > 0, conteos, countVacios: totalVacios };
   }
 
   async contarConCondiciones(

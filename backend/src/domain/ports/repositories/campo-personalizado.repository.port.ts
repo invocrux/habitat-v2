@@ -1,5 +1,5 @@
 import { FaseBeneficiario } from "../../entities/beneficiario.entity.js";
-import { CampoPersonalizado, TipoProceso, SeccionCampo } from "../../entities/campo-personalizado.entity.js";
+import { CampoPersonalizado, TipoDato, TipoProceso, SeccionCampo } from "../../entities/campo-personalizado.entity.js";
 
 export interface ICampoPersonalizadoRepository {
   crearCampo(campo: CampoPersonalizado): Promise<CampoPersonalizado>;
@@ -49,6 +49,15 @@ export interface ICampoPersonalizadoRepository {
     defineProceso?: boolean;
     tipoProceso?: TipoProceso | null;
     numeroEtapa?: number | null;
+  }): Promise<CampoPersonalizado>;
+  /**
+   * Actualiza campo incluyendo cambio de tipoDato.
+   * Usado por ConfigurarCampoUseCase.
+   */
+  actualizarCampoConTipo(id: string, data: {
+    nombre?: string;
+    tipoDato?: TipoDato;
+    opciones?: string[];
   }): Promise<CampoPersonalizado>;
   /**
    * Actualiza únicamente la propiedad esBasico de un campo.

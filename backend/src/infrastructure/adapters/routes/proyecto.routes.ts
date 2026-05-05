@@ -846,6 +846,18 @@ export class ProyectoRoutes {
         this.proyectoController,
       ),
     );
+
+    this.router.post(
+      "/:id/campos/:campoId/preview-tipo",
+      this.autenticacionMiddleware.ejecutar,
+      this.proyectoController.previewTipoCampo.bind(this.proyectoController),
+    );
+
+    this.router.put(
+      "/:id/campos/:campoId/configurar",
+      this.autenticacionMiddleware.ejecutar,
+      this.proyectoController.configurarCampo.bind(this.proyectoController),
+    );
   }
 
   obtenerRouter(): Router {

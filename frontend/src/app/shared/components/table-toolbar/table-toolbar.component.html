@@ -9,7 +9,7 @@
         type="text"
         [ngModel]="searchTerm()"
         (ngModelChange)="onSearchChange($event)"
-        placeholder="Buscar beneficiarios… (separá por comas para búsqueda múltiple)"
+        placeholder="Buscar por nombre, o ingresá cédulas separadas por espacios"
         class="toolbar-hp__search-input"
       />
       @if (searchTerm()) {
@@ -94,22 +94,24 @@
     <!-- Separator -->
     <div class="toolbar-hp__sep"></div>
 
-    <!-- Primary CTA: Agregar campo -->
+    <!-- Primary CTA: Configurar campo -->
     <button
-      (click)="addFieldRequested.emit()"
+      (click)="configurarCampoRequested.emit()"
       class="toolbar-hp__btn-primary"
+      [disabled]="!hasColumns()"
+      [title]="!hasColumns() ? 'El proyecto no tiene campos aún' : 'Configurar campo'"
     >
-      <ng-icon name="lucidePlus" size="15"></ng-icon>
-      Agregar campo
+      <ng-icon name="lucideSettings2" size="15"></ng-icon>
+      Configurar campo
     </button>
 
-    <!-- Secondary CTA: Configurar -->
+    <!-- Secondary CTA: Configurar tabla -->
     <button
       (click)="configRequested.emit()"
       class="toolbar-hp__btn-secondary"
     >
       <ng-icon name="lucideSettings2" size="15"></ng-icon>
-      Configurar
+      Configurar tabla
     </button>
 
     <!-- Secondary CTA: Importar -->
@@ -131,6 +133,8 @@
   [rows]="filteredResult()"
   [currentFilters]="appliedFilters()"
   [externalFilterOptions]="externalFilterOptions()"
+  [externalOptionsLoading]="filterModalLoading()"
+  [totalItems]="filterModalTotalItems()"
   (closed)="closeFilterModal()"
   (filtersApplied)="onFiltersApplied($event)"
 />

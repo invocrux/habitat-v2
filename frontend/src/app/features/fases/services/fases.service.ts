@@ -120,6 +120,37 @@ export interface ToggleEsBasicoResponse {
 export interface ValoresUnicosCampoResponse {
   valores: string[];
   tieneVacios: boolean;
+  conteos: { valor: string; count: number; rawVariants: string[] }[];
+  countVacios: number;
+}
+
+export interface PreviewTipoCampoRequest {
+  nextDataType: string;
+  listOptions?: string[] | null;
+}
+
+export interface PreviewTipoCampoResponse {
+  currentDataType: string;
+  nextDataType: string;
+  totalWithValue: number;
+  compatibleCount: number;
+  incompatibleCount: number;
+  incompatibleSamples: string[];
+  willClearIncompatibleValues: boolean;
+}
+
+export interface ConfigurarCampoRequest {
+  fieldName: string;
+  dataType: string;
+  listOptions?: string[] | null;
+  clearIncompatibleValues: boolean;
+}
+
+export interface ConfigurarCampoResponse {
+  id: string;
+  fieldName: string;
+  dataType: string;
+  clearedCount: number;
 }
 
 @Injectable({
@@ -191,10 +222,24 @@ export class FasesService {
   /**
    * Fetches unique values for a given field (by campo ID) across the entire
    * project. Used by the Fases filter modal in server-filter mode.
+   * If `fase` is provided, only beneficiaries in that phase are considered.
    * Endpoint: GET /api/proyectos/:proyectoId/tablas-consolidadas/columnas/:columnaId/valores-unicos
    */
-  obtenerValoresUnicosCampo(proyectoId: string, columnaId: string): Observable<ValoresUnicosCampoResponse> {
+  obtenerValoresUnicosCampo(proyectoId: string, columnaId: string, fase?: string): Observable<ValoresUnicosCampoResponse> {
     const url = `${API}/proyectos/${proyectoId}/tablas-consolidadas/columnas/${columnaId}/valores-unicos`;
+    if (fase) {
+      return this.http.get<ValoresUnicosCampoResponse>(url, { params: { fase } });
+    }
     return this.http.get<ValoresUnicosCampoResponse>(url);
+  }
+
+  previewTipoCampo(proyectoId: string, campoId: string, body: PreviewTipoCampoRequest): Observable<PreviewTipoCampoResponse> {
+    const url = `${API}/proyectos/${proyectoId}/campos/${campoId}/preview-tipo`;
+    return this.http.post<PreviewTipoCampoResponse>(url, body);
+  }
+
+  configurarCampo(proyectoId: string, campoId: string, body: ConfigurarCampoRequest): Observable<ConfigurarCampoResponse> {
+    const url = `${API}/proyectos/${proyectoId}/campos/${campoId}/configurar`;
+    return this.http.put<ConfigurarCampoResponse>(url, body);
   }
 }

@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideFilter, lucideX, lucideFilterX } from '@ng-icons/lucide';
 import { TableHeader, TableRow } from '../table/table.component';
+import { LoadingStateComponent } from '../loading-state/loading-state.component';
 
 export type ExternalFilterOptions = ColumnFilter[];
 
@@ -10,6 +11,12 @@ export interface FilterOption {
   value: string;
   count: number;
   selected: boolean;
+  /**
+   * Raw DB variants that were collapsed into this option during normalization.
+   * Present only in server-filter mode. Used by table-toolbar to expand the
+   * selected normalized value back to all raw variants before sending to backend.
+   */
+  rawVariants?: string[];
 }
 
 export interface ColumnFilter {
@@ -24,7 +31,7 @@ export interface AppliedFilters {
 
 @Component({
   selector: 'app-filter-modal',
-  imports: [CommonModule, NgIcon],
+  imports: [CommonModule, NgIcon, LoadingStateComponent],
   viewProviders: [provideIcons({ lucideFilter, lucideX, lucideFilterX })],
   templateUrl: './filter-modal.component.html',
   styleUrl: './filter-modal.component.scss'
@@ -44,6 +51,13 @@ export class FilterModalComponent {
    * they reflect the full dataset, not only the current page.
    */
   externalFilterOptions = input<ExternalFilterOptions | null>(null);
+  externalOptionsLoading = input<boolean>(false);
+  /**
+   * Total number of records in the dataset (server-side context).
+   * When provided alongside externalFilterOptions, the footer uses this count
+   * instead of rows().length so it reflects the full phase, not just the page.
+   */
+  totalItems = input<number | null>(null);
 
   // Outputs
   closed = output<void>();
@@ -58,6 +72,14 @@ export class FilterModalComponent {
   // Estado de animación
   isVisible = signal(false);
   isAnimating = signal(false);
+
+  /** True mientras los filtros disponibles se están recalculando localmente */
+  isLoading = signal(false);
+
+  /** Loading final que incluye fetch async del padre + estabilización local */
+  readonly showLoading = computed(() => this.externalOptionsLoading() || this.isLoading());
+
+  private _loadingTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
     // Efecto para manejar apertura/cierre con animación
@@ -79,6 +101,28 @@ export class FilterModalComponent {
           this.isVisible.set(false);
         }, this.ANIMATION_DURATION);
       }
+    });
+
+    // Efecto de loading: se activa cuando cambian los inputs que recalculan availableFilters.
+    // Lee las dependencias reactivas (headers, rows, externalFilterOptions) para que Angular
+    // registre el tracking. Luego pone isLoading en true y lo apaga en el siguiente tick
+    // para que los computed() ya hayan estabilizado antes de mostrar el contenido.
+    effect(() => {
+        // Track reactive dependencies
+        this.headers();
+        this.rows();
+        this.externalFilterOptions();
+        this.externalOptionsLoading();
+
+      // Solo mostrar loading si el modal está abierto
+      if (!this.isOpen()) return;
+
+        this.isLoading.set(true);
+        if (this._loadingTimer !== null) clearTimeout(this._loadingTimer);
+        this._loadingTimer = setTimeout(() => {
+          this.isLoading.set(false);
+          this._loadingTimer = null;
+        }, 0);
     });
   }
 
@@ -151,6 +195,10 @@ export class FilterModalComponent {
 
   // Cuenta registros que coinciden con filtros actuales
   filteredCount = computed(() => {
+    // In server-filter mode, we can't re-count locally because we only have a page.
+    // Just return null — template will handle display differently.
+    if (this.externalFilterOptions() !== null) return null;
+
     const filters = this.tempFilters();
     const rows = this.rows();
     

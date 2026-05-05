@@ -63,9 +63,12 @@
         [headers]="headers()"
         [rows]="rows()"
         [hasPendingChanges]="hasPendingChanges()"
+        [hasColumns]="headers().length > 0"
         [serverSearchMode]="true"
         [serverFilterMode]="true"
         [externalFilterOptions]="externalFilterOptions()"
+        [filterModalLoading]="isLoadingExternalFilterOptions()"
+        [filterModalTotalItems]="totalItems()"
         (filteredData)="onFilteredData($event)"
         (exportRequested)="onExport($event)"
         (importRequested)="onImport()"
@@ -73,6 +76,7 @@
         (bulkEditRequested)="onBulkEdit()"
         (refreshRequested)="onRefresh()"
         (configRequested)="onConfigRequested()"
+        (configurarCampoRequested)="onConfigurarCampoRequested()"
         (serverSearch)="onServerSearch($event)"
         (serverFiltersApplied)="onServerFiltersApplied($event)"
         (filterModalOpening)="onFilterModalOpening()"
@@ -296,5 +300,15 @@
     [bloqueante]="configModalBloqueante()"
     (saved)="onConfigSaved()"
     (closed)="onConfigModalClosed()"
+  />
+}
+
+<!-- Modal de configuración de campo -->
+@if (showConfigurarCampoModal() && proyectoId()) {
+  <app-configurar-campo-modal
+    [proyectoId]="proyectoId()!"
+    [columns]="projectColumns()"
+    (saved)="onConfigurarCampoSaved()"
+    (closed)="showConfigurarCampoModal.set(false)"
   />
 }

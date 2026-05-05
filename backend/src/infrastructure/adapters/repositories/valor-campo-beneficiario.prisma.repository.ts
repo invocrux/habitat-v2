@@ -242,6 +242,23 @@ export class ValorCampoBeneficiarioPrismaRepository implements IValorCampoBenefi
     });
   }
 
+  async obtenerValoresPorBeneficiarioYCampos(
+    pares: Array<{ beneficiarioId: string; campoId: string }>,
+  ): Promise<Map<string, string | null>> {
+    if (pares.length === 0) return new Map();
+
+    const rows = await this.prisma.valorCampoBeneficiario.findMany({
+      where: { OR: pares.map((p) => ({ beneficiario_id: p.beneficiarioId, campo_id: p.campoId })) },
+      select: { beneficiario_id: true, campo_id: true, valor: true },
+    });
+
+    const result = new Map<string, string | null>();
+    for (const row of rows) {
+      result.set(`${row.beneficiario_id}|${row.campo_id}`, row.valor ?? null);
+    }
+    return result;
+  }
+
   async eliminarValoresPorBeneficiario(beneficiarioId: string): Promise<void> {
     await this.prisma.valorCampoBeneficiario.deleteMany({
       where: { beneficiario_id: beneficiarioId },
@@ -333,6 +350,46 @@ export class ValorCampoBeneficiarioPrismaRepository implements IValorCampoBenefi
     }
 
     return modificados;
+  }
+
+  async obtenerValoresRawPorCampo(campoId: string): Promise<(string | null)[]> {
+    const rows = await this.prisma.valorCampoBeneficiario.findMany({
+      where: { campo_id: campoId },
+      select: { valor: true },
+    });
+    return rows.map((r: any) => r.valor ?? null);
+  }
+
+  async limpiarValoresIncompatibles(
+    campoId: string,
+    compatibleValues: string[],
+  ): Promise<number> {
+    // Fetch all current records for the field
+    const rows = await this.prisma.valorCampoBeneficiario.findMany({
+      where: { campo_id: campoId },
+      select: { id: true, valor: true },
+    });
+
+    const incompatibleIds: string[] = [];
+    for (const row of rows) {
+      const v = row.valor;
+      if (v === null || v === "") continue; // already empty — skip
+      const isCompat = compatibleValues.some(
+        (cv) => cv.toLowerCase() === v.toLowerCase().trim(),
+      );
+      if (!isCompat) {
+        incompatibleIds.push(row.id);
+      }
+    }
+
+    if (incompatibleIds.length === 0) return 0;
+
+    await this.prisma.valorCampoBeneficiario.updateMany({
+      where: { id: { in: incompatibleIds } },
+      data: { valor: null },
+    });
+
+    return incompatibleIds.length;
   }
 
   private mapearDB(valorDB: any): ValorCampoBeneficiario {

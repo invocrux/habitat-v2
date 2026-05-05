@@ -308,6 +308,22 @@ async obtenerCamposPorProyectoYFase(
     );
   }
 
+  async actualizarCampoConTipo(id: string, data: {
+    nombre?: string;
+    tipoDato?: TipoDato;
+    opciones?: string[];
+  }): Promise<CampoPersonalizado> {
+    const campoDB = await this.prisma.campoPersonalizado.update({
+      where: { id },
+      data: {
+        ...(data.nombre !== undefined && { nombre: data.nombre }),
+        ...(data.tipoDato !== undefined && { tipo_dato: data.tipoDato }),
+        ...(data.opciones !== undefined && { opciones: data.opciones }),
+      },
+    });
+    return this.mapearDB(campoDB);
+  }
+
   private mapearDB(campoDB: any): CampoPersonalizado {
     return new CampoPersonalizado({
       id: campoDB.id,

@@ -55,6 +55,28 @@ export interface IValorCampoBeneficiarioRepository {
     }>,
     modificadoBy: string,
   ): Promise<number>;
+  /**
+   * Obtiene valores actuales para pares (beneficiarioId, campoId).
+   * Retorna mapa de "beneficiarioId|campoId" -> valor actual (string | null).
+   * Usado para capturar estado previo antes de una edición batch.
+   */
+  obtenerValoresPorBeneficiarioYCampos(
+    pares: Array<{ beneficiarioId: string; campoId: string }>,
+  ): Promise<Map<string, string | null>>;
   eliminarValor(id: string): Promise<void>;
   eliminarValoresPorBeneficiario(beneficiarioId: string): Promise<void>;
+  /**
+   * Returns raw (non-normalized) valores for a given field, including nulls.
+   * Used for type-change compatibility preview and cleanup.
+   */
+  obtenerValoresRawPorCampo(campoId: string): Promise<(string | null)[]>;
+  /**
+   * Sets to null all valores for a given field whose value is NOT in the
+   * compatibleValues set. Used during field type-change cleanup.
+   * Returns the count of rows cleared.
+   */
+  limpiarValoresIncompatibles(
+    campoId: string,
+    compatibleValues: string[],
+  ): Promise<number>;
 }

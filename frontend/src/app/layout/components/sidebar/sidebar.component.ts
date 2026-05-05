@@ -11,8 +11,8 @@ import {
   lucideSettings,
   lucidePanelLeft,
   lucideBlocks,
-  lucideChartPie
-
+  lucideChartPie,
+  lucideHistory,
 } from '@ng-icons/lucide';
 
 interface NavItem {
@@ -34,7 +34,8 @@ interface NavItem {
     lucideSettings,
     lucidePanelLeft,
     lucideBlocks,
-    lucideChartPie
+    lucideChartPie,
+    lucideHistory,
   })],
   templateUrl: './sidebar.component.html',
   styleUrl: './sidebar.component.scss'
@@ -50,6 +51,7 @@ export class SidebarComponent {
     { label: 'Facturación', route: '/fases/facturacion', icon: 'lucideReceipt' },
     { label: 'Rechazados', route: '/fases/rechazados', icon: 'lucideBan' },
     { label: 'Consolidado', route: '/consolidado', icon: 'lucideChartPie' },
+    { label: 'Historial', route: '/historial', icon: 'lucideHistory' },
     { label: 'Usuarios', route: '/users', icon: 'lucideUsers' },
   ];
 

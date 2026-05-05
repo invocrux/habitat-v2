@@ -5,6 +5,7 @@ import { EliminarTablaConsolidadaUseCase } from "../../../domain/use-cases/elimi
 import { ObtenerDatosTablaConsolidadaUseCase } from "../../../domain/use-cases/obtener-datos-tabla-consolidada.use-case.js";
 import { ObtenerValoresUnicosCampoUseCase } from "../../../domain/use-cases/obtener-valores-unicos-campo.use-case.js";
 import { CalcularCantidadTablaConsolidadaUseCase } from "../../../domain/use-cases/calcular-cantidad-tabla-consolidada.use-case.js";
+import { FaseBeneficiario } from "../../../domain/entities/beneficiario.entity.js";
 
 export class ConsolidadoController {
   constructor(
@@ -69,9 +70,14 @@ export class ConsolidadoController {
     try {
       const proyectoId = req.params.proyectoId as string;
       const columnaId = req.params.columnaId as string;
+      const faseRaw = req.query.fase as string | undefined;
+      const fase = faseRaw && Object.values(FaseBeneficiario).includes(faseRaw as FaseBeneficiario)
+        ? (faseRaw as FaseBeneficiario)
+        : undefined;
       const resultado = await this.obtenerValoresUnicosCampoUseCase.ejecutar(
         proyectoId,
         columnaId,
+        fase,
       );
       res.status(200).json(resultado);
     } catch (error) {

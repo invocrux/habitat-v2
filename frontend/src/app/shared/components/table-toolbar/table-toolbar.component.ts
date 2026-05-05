@@ -62,6 +62,8 @@ export class TableToolbarComponent implements OnDestroy {
   headers = input.required<TableHeader[]>();
   rows = input.required<TableRow[]>();
   hasPendingChanges = input<boolean>(false);
+  /** When false, "Configurar campo" button is disabled with tooltip */
+  hasColumns = input<boolean>(true);
   /**
    * When true, the toolbar skips local filtering and instead emits
    * `serverSearch` events so the parent can reload data from the backend.
@@ -78,6 +80,12 @@ export class TableToolbarComponent implements OnDestroy {
    * server-filter mode is active and options have been fetched from backend.
    */
   externalFilterOptions = input<ExternalFilterOptions | null>(null);
+  filterModalLoading = input<boolean>(false);
+  /**
+   * Total records in the server-side dataset (full phase count).
+   * Forwarded to filter-modal so the footer shows the correct context count.
+   */
+  filterModalTotalItems = input<number | null>(null);
 
   // Outputs
   filteredData = output<TableRow[]>();
@@ -87,6 +95,7 @@ export class TableToolbarComponent implements OnDestroy {
   bulkEditRequested = output<void>();
   refreshRequested = output<void>();
   configRequested = output<void>();
+  configurarCampoRequested = output<void>();
   /** Emitted (debounced) when serverSearchMode=true and the search term changes */
   serverSearch = output<string>();
   /** Emitted when serverFilterMode=true and filters change (fieldName → values[]) */
@@ -166,39 +175,69 @@ export class TableToolbarComponent implements OnDestroy {
     return str.replace(/\s+/g, ' ').trim();
   }
 
-  // Detecta si es búsqueda múltiple (tiene comas) o global
+  /**
+   * Clasifica el término de búsqueda y aplica la estrategia correspondiente:
+   *  - Con comas      → legacy: múltiples valores separados por coma (contains each)
+   *  - Con letras     → frase única: búsqueda global contiene (persona/nombre)
+   *  - Solo numérico  → múltiples cédulas separadas por espacios (contains each)
+   */
   private applySearch(rows: TableRow[], search: string): TableRow[] {
     const hasCommas = search.includes(',');
 
     if (hasCommas) {
-      // Búsqueda múltiple: separar por comas y buscar coincidencias exactas
+      // Legacy: búsqueda múltiple separada por comas
       const searchValues = search
         .split(',')
         .map((v) => this.normalizeSpaces(v.toLowerCase()))
         .filter((v) => v.length > 0);
 
-      return rows.filter((row) => {
-        return Object.values(row).some((cellValue) => {
+      return rows.filter((row) =>
+        Object.values(row).some((cellValue) => {
           const cellStr = this.normalizeSpaces(
             String(cellValue ?? '').toLowerCase(),
           );
-          return searchValues.some(
-            (sv) => cellStr === sv || cellStr.includes(sv),
-          );
-        });
-      });
-    } else {
-      // Búsqueda global: buscar en todas las columnas
+          return searchValues.some((sv) => cellStr.includes(sv));
+        }),
+      );
+    }
+
+    const hasLetters = /[a-záéíóúüñA-ZÁÉÍÓÚÜÑ]/.test(search);
+
+    if (hasLetters) {
+      // Búsqueda por nombre/frase: todos los tokens deben estar presentes
       const searchLower = this.normalizeSpaces(search.toLowerCase());
-      return rows.filter((row) => {
-        return Object.values(row).some((cellValue) => {
+      return rows.filter((row) =>
+        Object.values(row).some((cellValue) => {
           const cellStr = this.normalizeSpaces(
             String(cellValue ?? '').toLowerCase(),
           );
           return cellStr.includes(searchLower);
-        });
-      });
+        }),
+      );
     }
+
+    // Solo tokens numéricos separados por espacios → múltiples cédulas
+    const tokens = this.normalizeSpaces(search)
+      .split(' ')
+      .filter((t) => t.length > 0);
+
+    if (tokens.length === 1) {
+      // Un solo token numérico: contains simple
+      return rows.filter((row) =>
+        Object.values(row).some((cellValue) =>
+          String(cellValue ?? '').includes(tokens[0]),
+        ),
+      );
+    }
+
+    // Varios tokens numéricos: OR — al menos uno coincide (contains)
+    return rows.filter((row) =>
+      tokens.some((token) =>
+        Object.values(row).some((cellValue) =>
+          String(cellValue ?? '').includes(token),
+        ),
+      ),
+    );
   }
 
   // Maneja cambio en el input de búsqueda
@@ -206,12 +245,14 @@ export class TableToolbarComponent implements OnDestroy {
     this.searchTerm.set(value);
 
     if (this.serverSearchMode()) {
+      const normalizedForServer = this.normalizeSpaces(value);
+
       // Debounce the server search emission
       if (this._debounceTimer !== null) {
         clearTimeout(this._debounceTimer);
       }
       this._debounceTimer = setTimeout(() => {
-        this.serverSearch.emit(value.trim());
+        this.serverSearch.emit(normalizedForServer);
         this._debounceTimer = null;
       }, 400);
     }
@@ -233,13 +274,40 @@ export class TableToolbarComponent implements OnDestroy {
     this.appliedFilters.set(filters);
 
     if (this.serverFilterMode()) {
-      // Convert Set<string> → string[] and emit for backend
+      // Convert Set<string> → string[] and emit for backend.
+      // If externalFilterOptions are present, expand each selected normalized value to
+      // all its raw DB variants so the backend query matches all case/space variants.
+      const extOptions = this.externalFilterOptions();
       const serialized: Record<string, string[]> = {};
+
       for (const [key, values] of Object.entries(filters)) {
-        if (values.size > 0) {
-          serialized[key] = Array.from(values);
+        if (values.size === 0) continue;
+
+        if (extOptions !== null) {
+          // Build a map from normalized value → rawVariants for this column
+          const colFilter = extOptions.find((f) => f.key === key);
+          if (colFilter) {
+            const rawVariantsMap = new Map<string, string[]>();
+            for (const opt of colFilter.options) {
+              rawVariantsMap.set(opt.value, opt.rawVariants ?? [opt.value]);
+            }
+            const expanded = new Set<string>();
+            for (const v of values) {
+              const variants = rawVariantsMap.get(v);
+              if (variants && variants.length > 0) {
+                variants.forEach((rv) => expanded.add(rv));
+              } else {
+                expanded.add(v); // fallback: keep as-is (e.g. __EMPTY__)
+              }
+            }
+            serialized[key] = Array.from(expanded);
+            continue;
+          }
         }
+
+        serialized[key] = Array.from(values);
       }
+
       this.serverFiltersApplied.emit(serialized);
     }
   }

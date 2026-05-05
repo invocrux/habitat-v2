@@ -53,6 +53,10 @@ export class App {
     const consolidadoRoutes = DependencyInjectionContainer.obtenerConsolidadoRoutes();
     this.app.use("/api/proyectos", consolidadoRoutes.obtenerRouter());
 
+    // Rutas protegidas de historial de auditoría de beneficiarios
+    const historialRoutes = DependencyInjectionContainer.obtenerHistorialRoutes();
+    this.app.use("/api/proyectos", historialRoutes.obtenerRouter());
+
     // Rutas protegidas de historial de conversaciones
     const chatHistorialRoutes = DependencyInjectionContainer.obtenerConversacionHistorialRoutes();
     this.app.use("/api/chat-historial", chatHistorialRoutes.obtenerRouter());

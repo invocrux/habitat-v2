@@ -81,6 +81,8 @@ export interface DatosTablaResponse {
 export interface ValoresUnicosCampoResponse {
   valores: string[];
   tieneVacios: boolean;
+  conteos?: { valor: string; count: number }[];
+  countVacios?: number;
 }
 
 @Injectable({

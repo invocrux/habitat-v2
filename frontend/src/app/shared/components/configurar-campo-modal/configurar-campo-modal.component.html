@@ -1,0 +1,285 @@
+@if (true) {
+  <div class="ccm-wrapper" @backdrop>
+    <!-- Backdrop -->
+    <div class="ccm-backdrop" (click)="close()"></div>
+
+    <!-- Modal -->
+    <div class="ccm-panel" @modalContent>
+
+      <!-- Header -->
+      <div class="ccm-header">
+        <h2 class="ccm-header__title">Configurar campo</h2>
+      </div>
+
+      <!-- Step indicator -->
+      <div class="ccm-stepper">
+        <div class="ccm-stepper__track">
+          <div class="ccm-stepper__track-line"></div>
+          <div class="ccm-stepper__track-progress" [style.width]="progressWidth"></div>
+
+          @for (stepItem of steps; track stepItem.key) {
+            <div class="ccm-stepper__item">
+              <div
+                class="ccm-stepper__bubble"
+                [class]="getStepClasses(stepItem.number)"
+              >
+                @if (isStepCompleted(stepItem.number)) {
+                  <ng-icon name="lucideCheck" size="16" />
+                } @else {
+                  {{ stepItem.number }}
+                }
+              </div>
+              <span
+                class="ccm-stepper__label"
+                [class]="getLabelClasses(stepItem.number)"
+              >
+                {{ stepItem.label }}
+              </span>
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- Body -->
+      <div class="ccm-body">
+
+        <!-- ── STEP 1: SELECT ── -->
+        @if (step() === 'select') {
+          <p class="ccm-hint">Seleccioná el campo que querés configurar. El campo identificador no se puede editar.</p>
+
+          @if (editableCampos().length === 0) {
+            <p class="ccm-empty">El proyecto no tiene campos configurables todavía.</p>
+          }
+
+          <ul class="ccm-field-list">
+            @for (col of editableCampos(); track col.id) {
+              <li
+                class="ccm-field-item"
+                [class.ccm-field-item--selected]="selectedCampoId() === col.id"
+                (click)="selectCampo(col.id)"
+              >
+                <span class="ccm-field-item__name">{{ col.fieldName }}</span>
+                <span class="ccm-field-item__type">{{ getDataTypeLabel(col.dataType) }}</span>
+              </li>
+            }
+          </ul>
+        }
+
+        <!-- ── STEP 2: EDIT ── -->
+        @if (step() === 'edit') {
+          <div class="ccm-form">
+
+            <!-- Field name -->
+            <div class="ccm-form__group">
+              <label class="ccm-form__label">Nombre del campo</label>
+              <input
+                type="text"
+                class="ccm-form__input"
+                [ngModel]="fieldName()"
+                (ngModelChange)="fieldName.set($event)"
+                placeholder="Ej: Fecha de ingreso"
+                maxlength="80"
+              />
+            </div>
+
+            <!-- Data type -->
+            <div class="ccm-form__group">
+              <label class="ccm-form__label">Tipo de dato</label>
+              <div class="ccm-type-grid">
+                @for (type of dataTypes; track type.value) {
+                  <button
+                    type="button"
+                    class="ccm-type-btn"
+                    [class.ccm-type-btn--active]="dataType() === type.value"
+                    (click)="setDataType(type.value)"
+                  >
+                    {{ type.label }}
+                  </button>
+                }
+              </div>
+            </div>
+
+            <!-- List options -->
+            @if (dataType() === 'LIST') {
+              <div class="ccm-form__group">
+                <label class="ccm-form__label">Opciones de lista</label>
+
+                <div class="ccm-opts-input-row">
+                  <input
+                    type="text"
+                    class="ccm-form__input"
+                    [ngModel]="newOptionInput()"
+                    (ngModelChange)="newOptionInput.set($event)"
+                    (keydown.enter)="addOption()"
+                    placeholder="Nueva opción…"
+                  />
+                  <button class="ccm-opts-add-btn" type="button" (click)="addOption()">
+                    <ng-icon name="lucidePlus" size="16" />
+                  </button>
+                </div>
+
+                @if (listOptions().length > 0) {
+                  <ul class="ccm-opts-list">
+                    @for (opt of listOptions(); track opt; let i = $index) {
+                      <li class="ccm-opts-item">
+                        <span>{{ opt }}</span>
+                        <button type="button" class="ccm-opts-remove" (click)="removeOption(i)">
+                          <ng-icon name="lucideTrash2" size="14" />
+                        </button>
+                      </li>
+                    }
+                  </ul>
+                } @else {
+                  <p class="ccm-hint ccm-hint--warn">Agregá al menos una opción.</p>
+                }
+              </div>
+            }
+
+            <!-- Type change warning -->
+            @if (typeChanged()) {
+              <div class="ccm-alert ccm-alert--warn">
+                <ng-icon name="lucideCircleAlert" size="16" />
+                <span>Estás cambiando el tipo de dato. En el siguiente paso podrás ver qué valores son incompatibles.</span>
+              </div>
+            }
+          </div>
+        }
+
+        <!-- ── STEP 3: PREVIEW ── -->
+        @if (step() === 'preview') {
+          @if (isLoadingPreview()) {
+            <p class="ccm-hint">Analizando valores existentes…</p>
+          }
+
+          @if (previewError()) {
+            <div class="ccm-alert ccm-alert--error">
+              <ng-icon name="lucideCircleAlert" size="16" />
+              <span>{{ previewError() }}</span>
+            </div>
+          }
+
+          @if (previewData(); as prev) {
+            <div class="ccm-preview">
+              <div class="ccm-preview__summary">
+                <div class="ccm-preview__stat ccm-preview__stat--ok">
+                  <span class="ccm-preview__stat-val">{{ prev.compatibleCount }}</span>
+                  <span class="ccm-preview__stat-label">Compatibles</span>
+                </div>
+                <div class="ccm-preview__stat ccm-preview__stat--warn">
+                  <span class="ccm-preview__stat-val">{{ prev.incompatibleCount }}</span>
+                  <span class="ccm-preview__stat-label">Se borrarán</span>
+                </div>
+                <div class="ccm-preview__stat">
+                  <span class="ccm-preview__stat-val">{{ prev.totalWithValue }}</span>
+                  <span class="ccm-preview__stat-label">Total con valor</span>
+                </div>
+              </div>
+
+              @if (prev.incompatibleCount > 0) {
+                <div class="ccm-alert ccm-alert--warn">
+                  <ng-icon name="lucideCircleAlert" size="16" />
+                  <span>{{ prev.incompatibleCount }} valor(es) serán limpiados al confirmar el cambio.</span>
+                </div>
+              } @else {
+                <div class="ccm-alert ccm-alert--ok">
+                  <ng-icon name="lucideCheck" size="16" />
+                  <span>Todos los valores son compatibles con el nuevo tipo.</span>
+                </div>
+              }
+
+              @if (prev.incompatibleSamples.length > 0) {
+                <div>
+                  <p class="ccm-hint">Ejemplos de valores incompatibles:</p>
+                  <ul class="ccm-preview__list">
+                    @for (val of prev.incompatibleSamples; track val) {
+                      <li class="ccm-preview__item ccm-preview__item--incompat">
+                        <span class="ccm-preview__item-val">{{ val }}</span>
+                        <span class="ccm-preview__item-badge">✗ se borrará</span>
+                      </li>
+                    }
+                  </ul>
+                </div>
+              }
+            </div>
+          }
+        }
+
+        <!-- ── STEP 4: CONFIRM ── -->
+        @if (step() === 'confirm') {
+          <div class="ccm-confirm">
+            <p class="ccm-hint">Revisá los cambios antes de guardar:</p>
+
+            <dl class="ccm-confirm__dl">
+              <dt>Campo</dt>
+              <dd>{{ selectedCampo()?.fieldName }} → <strong>{{ fieldName() }}</strong></dd>
+              <dt>Tipo</dt>
+              <dd>{{ getDataTypeLabel(selectedCampo()?.dataType ?? '') }} → <strong>{{ getDataTypeLabel(dataType()) }}</strong></dd>
+              @if (dataType() === 'LIST') {
+                <dt>Opciones</dt>
+                <dd>{{ listOptions().join(', ') }}</dd>
+              }
+            </dl>
+
+            @if (typeChanged() && hasIncompatible()) {
+              <div class="ccm-alert ccm-alert--warn">
+                <ng-icon name="lucideCircleAlert" size="16" />
+                <span>{{ previewData()?.incompatibleCount }} valor(es) incompatibles serán limpiados.</span>
+              </div>
+            }          </div>
+        }
+
+      </div>
+
+      <!-- Footer -->
+      <div class="ccm-footer">
+        @if (step() !== 'select') {
+          <button class="ccm-btn ccm-btn--ghost" (click)="back()" [disabled]="isSaving()">
+            Atrás
+          </button>
+        }
+        <div class="ccm-footer__spacer"></div>
+
+        @if (step() === 'select') {
+          <button
+            class="ccm-btn ccm-btn--primary"
+            [disabled]="!selectedCampoId()"
+            (click)="goToEdit()"
+          >
+            Siguiente
+          </button>
+        }
+
+        @if (step() === 'edit') {
+          <button
+            class="ccm-btn ccm-btn--primary"
+            [disabled]="!isEditFormValid"
+            (click)="goToPreviewOrConfirm()"
+          >
+            Siguiente
+          </button>
+        }
+
+        @if (step() === 'preview') {
+          <button
+            class="ccm-btn ccm-btn--primary"
+            [disabled]="isLoadingPreview() || !!previewError()"
+            (click)="continueToConfirm()"
+          >
+            Continuar
+          </button>
+        }
+
+        @if (step() === 'confirm') {
+          <button
+            class="ccm-btn ccm-btn--primary"
+            [disabled]="isSaving()"
+            (click)="save()"
+          >
+            @if (isSaving()) { Guardando… } @else { Guardar cambios }
+          </button>
+        }
+      </div>
+
+    </div>
+  </div>
+}

@@ -405,12 +405,12 @@ export class ImportProjectsModalComponent {
       nombre: this.projectName() || 'Proyecto',
       columnMappings,
       data,
+      fase: faseActual ?? undefined,
     };
 
     const duplicateAction = this.selectedDuplicateAction();
     if (duplicateAction) {
       payload.duplicateAction = duplicateAction;
-      payload.fase = faseActual ?? undefined;
     }
 
     this.service

@@ -7,6 +7,8 @@ import {
   CambiarFaseBeneficiariosDTO,
   CambiarFaseBeneficiariosResponse,
 } from "../../application/dtos/cambiar-fase-beneficiarios.dto.js";
+import { IAuditBeneficiarioRepository } from "../ports/repositories/audit-beneficiario.repository.port.js";
+import { TipoEventoAudit } from "../entities/audit-beneficiario.entity.js";
 
 export class CambiarFaseBeneficiariosUseCase {
   constructor(
@@ -14,6 +16,7 @@ export class CambiarFaseBeneficiariosUseCase {
     private readonly valorCampoRepository: IValorCampoBeneficiarioRepository,
     private readonly beneficiarioRepository: IBeneficiarioRepository,
     private readonly historialService: IHistorialService,
+    private readonly auditRepository?: IAuditBeneficiarioRepository,
   ) {}
 
   async ejecutar(
@@ -74,7 +77,7 @@ export class CambiarFaseBeneficiariosUseCase {
       usuarioId,
     );
 
-    // 7. Registrar en el historial
+    // 7. Registrar en el historial legacy
     await this.historialService.registrarEventosBulk({
       beneficiarioIds: encontrados,
       tipoEvento: TipoEventoHistorial.CAMBIO_FASE,
@@ -87,6 +90,40 @@ export class CambiarFaseBeneficiariosUseCase {
         proyectoId: dto.proyectoId,
       },
     });
+
+    // 8. Nuevo audit: CAMBIO_FASE por beneficiario
+    if (this.auditRepository && encontrados.length > 0) {
+      try {
+        const inputs = await Promise.all(
+          encontrados.map(async (beneficiarioId) => {
+            const subject = await this.auditRepository!.obtenerOCrearSubject(
+              dto.proyectoId,
+              beneficiarioId,
+            );
+            return {
+              auditSubjectId: subject.id,
+              proyectoId: dto.proyectoId,
+              eventType: TipoEventoAudit.CAMBIO_FASE,
+              source: "MANUAL" as const,
+              summary: `Cambio de fase: ${faseOrigen} → ${dto.faseDestino}`,
+              changes: [
+                {
+                  fieldKey: "fase",
+                  fieldLabel: "Fase",
+                  before: String(faseOrigen),
+                  after: dto.faseDestino,
+                },
+              ],
+              context: { faseOrigen, faseDestino: dto.faseDestino },
+              actorUserId: usuarioId,
+            };
+          }),
+        );
+        await this.auditRepository.registrarEventosBulk(inputs);
+      } catch (e) {
+        console.error("[CambiarFase] Error en audit:", e);
+      }
+    }
 
     return {
       moved: cantidadActualizada,

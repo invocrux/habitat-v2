@@ -76,6 +76,7 @@ model Usuario {
   campos_creados      CampoPersonalizado[]
   valores_modificados ValorCampoBeneficiario[]
   historial_acciones  HistorialBeneficiario[]
+  audit_eventos       AuditEventoBeneficiario[]
   tablas_consolidadas TablaConsolidada[]
   @@map("usuario")
   @@index([email])
@@ -139,6 +140,7 @@ model Proyecto {
   beneficiarios       Beneficiario[]
   campos_personalizados CampoPersonalizado[]
   tablas_consolidadas TablaConsolidada[]
+  audit_subjects      AuditBeneficiario[]
   @@map("proyecto")
   @@index([creado_by])
 }
@@ -154,6 +156,7 @@ model Beneficiario {
   usuario             Usuario   @relation(fields: [modificado_by], references: [id], onDelete: Restrict)
   valores_campos      ValorCampoBeneficiario[]
   historial           HistorialBeneficiario[]
+  audit_subjects      AuditBeneficiario[]
   @@map("beneficiario")
   @@index([proyecto_id])
   @@index([modificado_by])
@@ -208,8 +211,59 @@ enum TipoEventoHistorial {
   EDICION
   CAMBIO_FASE
   ELIMINACION
+  IMPORTACION
+  EDICION_CAMPO
 
   @@map("tipo_evento_historial")
+}
+
+/// Registro de auditoría desacoplado del beneficiario operativo.
+/// audit_subject_id es estable y sobrevive a la eliminación del beneficiario.
+model AuditBeneficiario {
+  id                  String   @id @default(uuid())
+  proyecto_id         String
+  beneficiario_id     String?  // null cuando el beneficiario fue eliminado
+  display_name        String?
+  identifier          String?
+  initials            String?
+  is_deleted          Boolean  @default(false)
+  deleted_at          DateTime?
+  subject_snapshot    Json?    // captura de valores al momento de eliminación
+  created_at          DateTime @default(now())
+  updated_at          DateTime @default(now()) @updatedAt
+
+  proyecto            Proyecto @relation(fields: [proyecto_id], references: [id], onDelete: Cascade)
+  beneficiario        Beneficiario? @relation(fields: [beneficiario_id], references: [id], onDelete: SetNull)
+  eventos             AuditEventoBeneficiario[]
+
+  @@map("audit_beneficiario")
+  @@index([proyecto_id])
+  @@index([beneficiario_id])
+}
+
+model AuditEventoBeneficiario {
+  id                  String   @id @default(uuid())
+  audit_subject_id    String
+  proyecto_id         String
+  event_type          TipoEventoHistorial
+  source              String?  // MANUAL | IMPORT | SYSTEM
+  summary             String
+  changes             Json?    // array of { fieldKey, fieldLabel, before, after, displayType }
+  context             Json?
+  actor_user_id       String?
+  actor_snapshot      Json?    // { nombre, apellido, rol }
+  group_id            String?  // para agrupar eventos de un proceso masivo
+  created_at          DateTime @default(now())
+
+  audit_subject       AuditBeneficiario @relation(fields: [audit_subject_id], references: [id], onDelete: Cascade)
+  actor               Usuario? @relation(fields: [actor_user_id], references: [id], onDelete: SetNull)
+
+  @@map("audit_evento_beneficiario")
+  @@index([audit_subject_id])
+  @@index([proyecto_id])
+  @@index([event_type])
+  @@index([created_at])
+  @@index([group_id])
 }
 
 model HistorialBeneficiario {

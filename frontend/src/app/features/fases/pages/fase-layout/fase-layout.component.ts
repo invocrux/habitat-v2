@@ -29,7 +29,7 @@ import { ExportService } from '@shared/services/export.service';
 import { SelectedProjectService } from '@core/services/selected-project.service';
 import { SupabaseRealtimeService } from '@core/services/supabase-realtime.service';
 
-import { FasesService, HistorialItemResponse, ActualizarCampoRequest, ToggleEsBasicoResponse } from '../../services/fases.service';
+import { FasesService, HistorialItemResponse, ActualizarCampoRequest, ToggleEsBasicoResponse, ValoresUnicosCampoResponse } from '../../services/fases.service';
 import { ExternalFilterOptions } from '@shared/components/filter-modal/filter-modal.component';
 import { FaseType, FASE_CONFIG } from '../../utils/fase.config';
 import { ImportProjectsModalComponent } from '@features/proyectos/components';
@@ -41,6 +41,7 @@ import { SelectOption } from '@shared/components/form-select/form-select.compone
 import { Process, ProcessTypeOption } from '@features/proyectos/utils/proyecto.interface';
 import { Header } from '@features/fases/utils';
 import { ConfigurarProyectoModalComponent } from '@shared/components/configurar-proyecto-modal/configurar-proyecto-modal.component';
+import { ConfigurarCampoModalComponent } from '@shared/components/configurar-campo-modal/configurar-campo-modal.component';
 import { Router } from '@angular/router';
 
 @Component({
@@ -61,6 +62,7 @@ import { Router } from '@angular/router';
     ColumnContextMenuComponent,
     ConfirmDeleteModalComponent,
     ConfigurarProyectoModalComponent,
+    ConfigurarCampoModalComponent,
   ],
   templateUrl: './fase-layout.component.html',
   styleUrl: './fase-layout.component.scss',
@@ -97,12 +99,18 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
   // Headers originales del backend (para validación de importación)
   private readonly rawHeaders = signal<Header[]>([]);
 
+  /** Expone las columnas del proyecto al template (para modales) */
+  readonly projectColumns = computed(() => this.rawHeaders());
+
   // Modal de importación
   readonly showImportModal = signal(false);
 
   // Modal de configuración
   readonly showConfigModal = signal(false);
   readonly configModalBloqueante = signal(false);
+
+  // Modal de configurar campo
+  readonly showConfigurarCampoModal = signal(false);
 
   // Modal de agregar campo
   readonly showAddFieldModal = signal(false);
@@ -170,6 +178,7 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
 
   // Opciones del modal de filtros cargadas desde backend (server-filter mode)
   readonly externalFilterOptions = signal<ExternalFilterOptions | null>(null);
+  readonly isLoadingExternalFilterOptions = signal(false);
 
   // Fase actual (desde route data)
   readonly fase = signal<FaseType>('FORMULACION');
@@ -500,15 +509,23 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
    */
   onFilterModalOpening(): void {
     const proyectoId = this.proyectoId();
-    if (!proyectoId) return;
+    if (!proyectoId) {
+      this.isLoadingExternalFilterOptions.set(false);
+      return;
+    }
 
     // Get headers that have an ID (campos personalizados)
     const headers = this.rawHeaders().filter(h => h.id);
-    if (headers.length === 0) return;
+    if (headers.length === 0) {
+      this.isLoadingExternalFilterOptions.set(false);
+      return;
+    }
+
+    this.isLoadingExternalFilterOptions.set(true);
 
     const requests: Record<string, ReturnType<typeof this.fasesService.obtenerValoresUnicosCampo>> = {};
     headers.forEach(h => {
-      requests[h.fieldName] = this.fasesService.obtenerValoresUnicosCampo(proyectoId, h.id!);
+      requests[h.fieldName] = this.fasesService.obtenerValoresUnicosCampo(proyectoId, h.id!, this.fase());
     });
 
     forkJoin(requests)
@@ -516,8 +533,9 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
         takeUntilDestroyed(this.destroyRef),
         catchError(() => {
           // If fetch fails, fall back to local derivation (don't block modal open)
-          return of({} as Record<string, { valores: string[]; tieneVacios: boolean }>);
+          return of({} as Record<string, ValoresUnicosCampoResponse>);
         }),
+        finalize(() => this.isLoadingExternalFilterOptions.set(false)),
       )
       .subscribe((results) => {
         const options: ExternalFilterOptions = [];
@@ -526,21 +544,21 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
           const result = results[h.fieldName];
           if (!result) return;
 
-          const allValues = [...result.valores];
-
           // Only show columns that have at least 2 distinct values
           // (includes empty sentinel if tieneVacios)
-          const totalDistinct = allValues.length + (result.tieneVacios ? 1 : 0);
+          const totalDistinct = (result.conteos ?? []).length + (result.tieneVacios ? 1 : 0);
           if (totalDistinct < 2) return;
 
-          const filterOptions = allValues.map(v => ({
-            value: v,
-            count: 0, // count not available here; show 0 or omit
+          const filterOptions = result.conteos.map(c => ({
+            value: c.valor,
+            count: c.count,
             selected: false,
+            rawVariants: c.rawVariants,
           }));
 
           if (result.tieneVacios) {
-            filterOptions.push({ value: '', count: 0, selected: false });
+            // Prepend Vacíos with its real count
+            filterOptions.unshift({ value: '__EMPTY__', count: result.countVacios ?? 0, selected: false, rawVariants: ['__EMPTY__'] });
           }
 
           options.push({
@@ -637,6 +655,15 @@ export class FaseLayoutComponent implements OnInit, OnDestroy {
   onConfigRequested(): void {
     this.configModalBloqueante.set(false);
     this.showConfigModal.set(true);
+  }
+
+  onConfigurarCampoRequested(): void {
+    this.showConfigurarCampoModal.set(true);
+  }
+
+  onConfigurarCampoSaved(): void {
+    this.showConfigurarCampoModal.set(false);
+    this.loadBeneficiarios();
   }
 
   onConfigModalClosed(): void {

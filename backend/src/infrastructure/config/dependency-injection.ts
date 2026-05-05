@@ -38,9 +38,16 @@ import { ObtenerColumnasProyectoUseCase } from "../../domain/use-cases/obtener-c
 import { ToggleEsBasicoUseCase } from "../../domain/use-cases/toggle-es-basico.use-case.js";
 import { EliminarBeneficiarioUseCase } from "../../domain/use-cases/eliminar-beneficiario.use-case.js";
 import { ConfigurarCamposFaseUseCase } from "../../domain/use-cases/configurar-campos-fase.use-case.js";
+import { PreviewTipoCampoUseCase } from "../../domain/use-cases/preview-tipo-campo.use-case.js";
+import { ConfigurarCampoUseCase } from "../../domain/use-cases/configurar-campo.use-case.js";
 import { SocketEventEmitterService } from "../adapters/services/socket-event-emitter.service.js";
 import { HistorialBeneficiarioPrismaRepository } from "../adapters/repositories/historial-beneficiario.prisma.repository.js";
 import { HistorialService } from "../adapters/services/historial.service.js";
+import { AuditBeneficiarioPrismaRepository } from "../adapters/repositories/audit-beneficiario.prisma.repository.js";
+import { ListarAuditSubjectsUseCase } from "../../domain/use-cases/listar-audit-subjects.use-case.js";
+import { ObtenerTimelineUseCase } from "../../domain/use-cases/obtener-timeline.use-case.js";
+import { HistorialController } from "../adapters/controllers/historial.controller.js";
+import { HistorialRoutes } from "../adapters/routes/historial.routes.js";
 import { ConversacionHistorialPrismaRepository } from "../adapters/repositories/conversacion-historial.prisma.repository.js";
 import { ConversacionHistorialController } from "../adapters/controllers/conversacion-historial.controller.js";
 import { ConversacionHistorialRoutes } from "../adapters/routes/conversacion-historial.routes.js";
@@ -154,6 +161,10 @@ export class DependencyInjectionContainer {
     return new HistorialBeneficiarioPrismaRepository(this.getPrismaClient());
   }
 
+  static obtenerAuditBeneficiarioRepository() {
+    return new AuditBeneficiarioPrismaRepository(this.getPrismaClient());
+  }
+
   // Services
   static obtenerContrasenaService() {
     return new BcryptContrasenaEncriptacionService();
@@ -221,6 +232,7 @@ export class DependencyInjectionContainer {
       this.obtenerValorCampoBeneficiarioRepository(),
       this.obtenerEventEmitter(),
       this.obtenerHistorialService(),
+      this.obtenerAuditBeneficiarioRepository(),
     );
   }
 
@@ -289,6 +301,7 @@ export class DependencyInjectionContainer {
       this.obtenerValorCampoBeneficiarioRepository(),
       this.obtenerBeneficiarioRepository(),
       this.obtenerHistorialService(),
+      this.obtenerAuditBeneficiarioRepository(),
     );
   }
 
@@ -297,6 +310,7 @@ export class DependencyInjectionContainer {
       this.obtenerCampoPersonalizadoRepository(),
       this.obtenerValorCampoBeneficiarioRepository(),
       this.obtenerHistorialBeneficiarioRepository(),
+      this.obtenerAuditBeneficiarioRepository(),
     );
   }
 
@@ -332,6 +346,20 @@ export class DependencyInjectionContainer {
     return new EliminarBeneficiarioUseCase(
       this.obtenerProyectoRepository(),
       this.obtenerBeneficiarioRepository(),
+      this.obtenerAuditBeneficiarioRepository(),
+    );
+  }
+
+  static obtenerListarAuditSubjectsUseCase() {
+    return new ListarAuditSubjectsUseCase(
+      this.obtenerProyectoRepository(),
+      this.obtenerAuditBeneficiarioRepository(),
+    );
+  }
+
+  static obtenerObtenerTimelineUseCase() {
+    return new ObtenerTimelineUseCase(
+      this.obtenerAuditBeneficiarioRepository(),
     );
   }
 
@@ -339,6 +367,22 @@ export class DependencyInjectionContainer {
     return new ConfigurarCamposFaseUseCase(
       this.obtenerProyectoRepository(),
       this.obtenerCampoPersonalizadoRepository(),
+    );
+  }
+
+  static obtenerPreviewTipoCampoUseCase() {
+    return new PreviewTipoCampoUseCase(
+      this.obtenerProyectoRepository(),
+      this.obtenerCampoPersonalizadoRepository(),
+      this.obtenerValorCampoBeneficiarioRepository(),
+    );
+  }
+
+  static obtenerConfigurarCampoUseCase() {
+    return new ConfigurarCampoUseCase(
+      this.obtenerProyectoRepository(),
+      this.obtenerCampoPersonalizadoRepository(),
+      this.obtenerValorCampoBeneficiarioRepository(),
     );
   }
 
@@ -375,6 +419,8 @@ export class DependencyInjectionContainer {
       this.obtenerToggleEsBasicoUseCase(),
       this.obtenerEliminarBeneficiarioUseCase(),
       this.obtenerConfigurarCamposFaseUseCase(),
+      this.obtenerPreviewTipoCampoUseCase(),
+      this.obtenerConfigurarCampoUseCase(),
     );
   }
 
@@ -485,6 +531,20 @@ export class DependencyInjectionContainer {
   static obtenerConsolidadoRoutes() {
     return new ConsolidadoRoutes(
       this.obtenerConsolidadoController(),
+      this.obtenerAutenticacionMiddleware(),
+    );
+  }
+
+  static obtenerHistorialController() {
+    return new HistorialController(
+      this.obtenerListarAuditSubjectsUseCase(),
+      this.obtenerObtenerTimelineUseCase(),
+    );
+  }
+
+  static obtenerHistorialRoutes() {
+    return new HistorialRoutes(
+      this.obtenerHistorialController(),
       this.obtenerAutenticacionMiddleware(),
     );
   }

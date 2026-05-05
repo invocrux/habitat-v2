@@ -19,6 +19,8 @@ import { ValorCampoBeneficiario } from "../entities/valor-campo-beneficiario.ent
 import { IEventEmitterService } from "../ports/services/event-emitter.service.port.js";
 import { IHistorialService } from "../ports/services/historial.service.port.js";
 import { TipoEventoHistorial } from "../entities/historial-beneficiario.entity.js";
+import { IAuditBeneficiarioRepository } from "../ports/repositories/audit-beneficiario.repository.port.js";
+import { TipoEventoAudit } from "../entities/audit-beneficiario.entity.js";
 
 export class ImportarProyectoUseCase {
   constructor(
@@ -28,6 +30,7 @@ export class ImportarProyectoUseCase {
     private readonly valorcampoRepository: IValorCampoBeneficiarioRepository,
     private readonly eventEmitter: IEventEmitterService,
     private readonly historialService: IHistorialService,
+    private readonly auditRepository?: IAuditBeneficiarioRepository,
   ) {}
 
   private normalizarNombreColumna(nombre: string): string {
@@ -326,6 +329,40 @@ export class ImportarProyectoUseCase {
             usuarioId,
             metadata: { origen: "importacion", faseDestino },
           });
+
+          // Nuevo audit: CAMBIO_FASE por importación para cada duplicado movido
+          if (this.auditRepository) {
+            try {
+              const auditInputs = await Promise.all(
+                beneficiarioIdsDuplicados.map(async (beneficiarioId) => {
+                  const subject = await this.auditRepository!.obtenerOCrearSubject(
+                    proyectoId,
+                    beneficiarioId,
+                  );
+                  return {
+                    auditSubjectId: subject.id,
+                    proyectoId,
+                    eventType: TipoEventoAudit.CAMBIO_FASE,
+                    source: "IMPORTACION" as const,
+                    summary: `Movido a fase ${faseDestino} por importación (duplicado)`,
+                    changes: [
+                      {
+                        fieldKey: "fase",
+                        fieldLabel: "Fase",
+                        before: null as string | null,
+                        after: faseDestino,
+                      },
+                    ],
+                    context: { origen: "importacion", faseDestino },
+                    actorUserId: usuarioId,
+                  };
+                }),
+              );
+              await this.auditRepository.registrarEventosBulk(auditInputs);
+            } catch (e) {
+              console.error("[ImportarProyecto] Error audit CAMBIO_FASE duplicados:", e);
+            }
+          }
         }
       }
       // Si OMITIR: simplemente no hacemos nada con los duplicados (ya están en filasNuevas excluidos)
@@ -412,6 +449,54 @@ export class ImportarProyectoUseCase {
       });
 
       await this.valorcampoRepository.crearMuchosValores(valores);
+
+      // Nuevo audit: CREACION para cada beneficiario nuevo importado
+      if (this.auditRepository && beneficiariosCreados.length > 0) {
+        try {
+          // Build identifier map from values we just created
+          const identifierCampoId = campoIdentificador.id;
+          const mappingIdent = dto.columnMappings.find(
+            (m) => m.fieldName === campoIdentificador.nombre,
+          ) || dto.columnMappings.find((m) => m.esIdentificador === true);
+
+          const auditInputs = await Promise.all(
+            beneficiariosCreados.map(async (beneficiario, rowIndex) => {
+              const fila = filasNuevas[rowIndex];
+              const filaKeysLower = new Map<string, string>();
+              Object.keys(fila).forEach((k) => filaKeysLower.set(k.toLowerCase(), k));
+
+              let identifierValor: string | null = null;
+              if (mappingIdent) {
+                const realKey = filaKeysLower.get(mappingIdent.excelColumn.toLowerCase());
+                identifierValor = realKey ? String(fila[realKey] ?? "").trim() || null : null;
+              }
+              if (!identifierValor) {
+                const realKey = filaKeysLower.get(campoIdentificador.nombre.toLowerCase());
+                identifierValor = realKey ? String(fila[realKey] ?? "").trim() || null : null;
+              }
+
+              const subject = await this.auditRepository!.obtenerOCrearSubject(
+                proyectoId,
+                beneficiario.id,
+                identifierValor,
+                identifierValor,
+              );
+              return {
+                auditSubjectId: subject.id,
+                proyectoId,
+                eventType: TipoEventoAudit.IMPORTACION,
+                source: "IMPORTACION" as const,
+                summary: `Beneficiario creado por importación en fase ${faseDestino}`,
+                context: { faseDestino, origen: "importacion" },
+                actorUserId: usuarioId,
+              };
+            }),
+          );
+          await this.auditRepository.registrarEventosBulk(auditInputs);
+        } catch (e) {
+          console.error("[ImportarProyecto] Error audit CREACION nuevos:", e);
+        }
+      }
 
       // Actualizar contador de beneficiarios del proyecto
       await this.proyectoRepository.actualizarTotalBeneficiarios(
@@ -553,6 +638,49 @@ export class ImportarProyectoUseCase {
     });
 
     await this.valorcampoRepository.crearMuchosValores(valores);
+
+    // Nuevo audit: CREACION para cada beneficiario del proyecto nuevo
+    if (this.auditRepository && beneficiariosCreados.length > 0) {
+      try {
+        const campoIdentificadorNuevo = camposCreados.find((c) => c.esIdentificador);
+        const mappingIdent = campoIdentificadorNuevo
+          ? dto.columnMappings.find((m) => m.fieldName === campoIdentificadorNuevo.nombre)
+          : undefined;
+
+        const auditInputs = await Promise.all(
+          beneficiariosCreados.map(async (beneficiario, rowIndex) => {
+            const fila = dto.data[rowIndex];
+            const filaKeysLower = new Map<string, string>();
+            Object.keys(fila).forEach((k) => filaKeysLower.set(k.toLowerCase(), k));
+
+            let identifierValor: string | null = null;
+            if (mappingIdent) {
+              const realKey = filaKeysLower.get(mappingIdent.excelColumn.toLowerCase());
+              identifierValor = realKey ? String(fila[realKey] ?? "").trim() || null : null;
+            }
+
+            const subject = await this.auditRepository!.obtenerOCrearSubject(
+              proyectoCreado.id,
+              beneficiario.id,
+              identifierValor,
+              identifierValor,
+            );
+            return {
+              auditSubjectId: subject.id,
+              proyectoId: proyectoCreado.id,
+              eventType: TipoEventoAudit.IMPORTACION,
+              source: "IMPORTACION" as const,
+              summary: `Beneficiario creado en proyecto nuevo por importación`,
+              context: { origen: "importacion_proyecto_nuevo" },
+              actorUserId: usuarioId,
+            };
+          }),
+        );
+        await this.auditRepository.registrarEventosBulk(auditInputs);
+      } catch (e) {
+        console.error("[ImportarProyecto] Error audit CREACION nuevo proyecto:", e);
+      }
+    }
 
     this.eventEmitter.emitirProgresoImportacion(usuarioId, {
       progress: 100,
